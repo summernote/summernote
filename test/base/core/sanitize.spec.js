@@ -29,6 +29,8 @@ const payloads = {
   'form': `<form action="javascript:${RUN}"><button formaction="javascript:${RUN}">a</button></form>`,
   'form that hides its properties': `<form onclick="${RUN}"><input name="attributes"><input name="childNodes">` +
     `<img name="replaceWith" src="data:image/png," onerror="${RUN}"></form>`,
+  'control outside of the form that it hides a property of': `<button form="f" name="replaceWith">a</button>` +
+    `<button form="f" name="childNodes">b</button><form id="f" onclick="${RUN}">c</form>`,
   'svg': `<svg onload="${RUN}"><script>${RUN}</script></svg>`,
   'svg link': `<svg><a xlink:href="javascript:${RUN}"><text>a</text></a></svg>`,
   'svg animate': `<svg><a><animate attributeName="href" values="javascript:${RUN}"/><text>a</text></a></svg>`,
@@ -69,7 +71,11 @@ const harmless = {
   'language': '<p dir="rtl" lang="ar">a</p>',
   'table': '<table border="1" class="table"><caption>a</caption><colgroup><col width="10"></colgroup><thead><tr>' +
     '<th scope="col">b</th></tr></thead><tbody><tr><td colspan="2" rowspan="1" valign="top">c</td></tr></tbody></table>',
-  'link': '<a href="https://example.com/?a=1&amp;b=2#c" target="_blank" rel="noopener" title="d">a</a>',
+  'link': '<a href="https://example.com/?a=1&amp;b=2#c" target="_blank" title="d">a</a>',
+  'link without access to the opener': [
+    '<a href="https://example.com/" target="_blank" rel="opener">a</a>',
+    '<a href="https://example.com/" target="_blank">a</a>',
+  ],
   'other links': '<a href="mailto:a@example.com">a</a><a href="tel:+123">b</a><a href="/c">c</a><a href="#d">d</a>',
   'image': '<img src="https://example.com/a.png" alt="a" width="1" height="2" style="float: left;">',
   'embedded image': '<img src="data:image/png;base64,iVBORw0KGgo=">',

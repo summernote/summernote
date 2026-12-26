@@ -11,10 +11,11 @@ const ALLOWED_TAGS = new Set([
 ]);
 
 // No id or name: they would shadow the globals of the page. No data-*: scripts
-// of the page may act on them, as those of Bootstrap do.
+// of the page may act on them, as those of Bootstrap do. No rel: "opener" hands
+// the page to the target of the link.
 const ALLOWED_ATTRIBUTES = new Set([
   'align', 'alt', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'class', 'color', 'colspan', 'datetime', 'dir',
-  'face', 'height', 'lang', 'nowrap', 'rel', 'reversed', 'rowspan', 'scope', 'size', 'span', 'start', 'style',
+  'face', 'height', 'lang', 'nowrap', 'reversed', 'rowspan', 'scope', 'size', 'span', 'start', 'style',
   'target', 'title', 'type', 'valign', 'value', 'width',
 ]);
 
@@ -56,7 +57,13 @@ function isAllowedAttribute(tagName, { name, value }) {
  * @return {HTMLElement} contents, in a document that runs and loads nothing
  */
 export default function sanitize(markup) {
-  const { body } = new DOMParser().parseFromString(markup, 'text/html');
+  // Take the body before it has contents: `document.body` may be a <form> or an
+  // <img> with that name afterwards.
+  const { body } = new DOMParser().parseFromString('', 'text/html');
+  body.innerHTML = markup;
+
+  // Controls outside of a form can hide its properties as well.
+  body.querySelectorAll('[form]').forEach((node) => node.removeAttribute('form'));
 
   body.querySelectorAll(REMOVED_WITH_CONTENTS).forEach((node) => node.remove());
 

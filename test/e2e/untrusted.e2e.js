@@ -47,6 +47,19 @@ test('drops html without its scripts', async({ editor, page }) => {
   await editor.expectHtml('<p>text</p>');
 });
 
+// Firefox and WebKit give such an element for `document.body`.
+test('drops html around an element with the name of the body', async({ editor, page }) => {
+  await open(editor);
+  await drop(page, editor, 'text/html', `<p>before</p><form name="body"><p>inside</p></form>${image()}<p>after</p>` +
+    `<img name="body" src="data:image/png," onerror="window.executed=true">`);
+
+  for (const text of ['before', 'inside', 'after']) {
+    await expect(editor.editable).toContainText(text);
+  }
+  expect(await isExecuted(page)).toBe(false);
+  await expect(editor.editable.locator('[onerror], [name]')).toHaveCount(0);
+});
+
 test('drops plain text as text, line by line', async({ editor, page }) => {
   await open(editor);
   await drop(page, editor, 'text/plain', `${image()}\ndropped`);

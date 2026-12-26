@@ -91,37 +91,54 @@ export default class Dropzone {
       // stop the browser from opening the dropped content
       event.preventDefault();
 
+      if (this.context.isDisabled()) {
+        return;
+      }
+
       if (dataTransfer && dataTransfer.files && dataTransfer.files.length) {
         this.$editable.trigger('focus');
         this.context.invoke('editor.insertImagesOrCallback', dataTransfer.files);
       } else {
-        // The types are alternatives of the same content, so insert only one:
-        // the richest that fits. Other types are not meant to be inserted.
-        const type = ['text/html', 'text/plain', 'text/uri-list'].find((type) => {
-          const { length } = dataTransfer.getData(type);
-          return length && !this.context.invoke('editor.isLimited', length);
-        });
-        if (type === 'text/html') {
-          this.insertHTML(dataTransfer.getData(type));
-        } else if (type) {
-          const text = dataTransfer.getData(type).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
-          this.context.invoke('editor.pasteText', text);
-        }
+        this.insertContents(dataTransfer);
       }
     }).on('dragover', false); // prevent default dragover event
   }
 
   /**
-   * Insert dropped HTML. It may come from any page or application, and unlike
-   * its own drop or paste, the browser does not sanitize what a script inserts.
+   * The types are alternatives of the same content, so insert only one: the
+   * richest that fits. Other types are not meant to be inserted.
+   *
+   * @param {DataTransfer} dataTransfer
+   */
+  insertContents(dataTransfer) {
+    const fits = (data) => data && !this.context.invoke('editor.isLimited', data.length);
+
+    const markup = dataTransfer.getData('text/html');
+    if (fits(markup)) {
+      const contents = this.sanitize(markup);
+      if (contents.hasChildNodes()) {
+        this.context.invoke('editor.insertContents', contents);
+        return;
+      }
+    }
+
+    const text = ['text/plain', 'text/uri-list'].map((type) => dataTransfer.getData(type)).find(fits);
+    if (text) {
+      this.context.invoke('editor.pasteText', text.replace(/\r\n?/g, '\n').replace(/\n+$/, ''));
+    }
+  }
+
+  /**
+   * Dropped HTML may come from any page or application, and unlike its own drop
+   * or paste, the browser does not sanitize what a script inserts.
    *
    * @param {String} markup
+   * @return {HTMLElement}
    */
-  insertHTML(markup) {
+  sanitize(markup) {
     // The filter of the code view may be customized, so it applies here as well.
     // It edits a string, which can turn an attribute into markup: sanitize last.
-    const filtered = this.context.invoke('codeview.purify', sanitize(markup).innerHTML);
-    this.context.invoke('editor.insertContents', sanitize(filtered));
+    return sanitize(this.context.invoke('codeview.purify', sanitize(markup).innerHTML));
   }
 
   destroy() {

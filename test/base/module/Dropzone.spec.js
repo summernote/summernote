@@ -194,6 +194,46 @@ describe('Dropzone', () => {
     expect($editable.html()).toBe('<p>hello</p>');
   });
 
+  it('should insert the plain text if nothing of the dropped html is left', () => {
+    createEditor();
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/html', '<iframe src="https://example.com/"></iframe>');
+    dataTransfer.setData('text/plain', 'dropped');
+
+    drag('drop', $dropzone[0], dataTransfer);
+    expect($editable.text().match(/dropped/g)).toHaveLength(1);
+  });
+
+  it('should not notify a change if there is nothing to insert', () => {
+    const onChange = vi.fn();
+    createEditor({ callbacks: { onChange } });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/html', '<svg></svg>');
+
+    drag('drop', $dropzone[0], dataTransfer);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('should not insert anything into a disabled editor', () => {
+    const onImageUpload = vi.fn();
+    createEditor({ callbacks: { onImageUpload } });
+    context.disable();
+    const before = $editable.html();
+
+    ['text/html', 'text/plain'].forEach((type) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData(type, 'dropped');
+      const event = drag('drop', $dropzone[0], dataTransfer);
+      expect(event.defaultPrevented, 'the browser does not open it').toBe(true);
+    });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['image'], 'dropped.png', { type: 'image/png' }));
+    drag('drop', $dropzone[0], dataTransfer);
+
+    expect($editable.html()).toBe(before);
+    expect(onImageUpload).not.toHaveBeenCalled();
+  });
+
   it('should insert plain text as text', () => {
     drop({ 'text/plain': '<b>a</b> &lt; b' });
 
