@@ -17,9 +17,6 @@ importers:
       '@vitest/browser':
         specifier: ^1.6.0
         version: 1.6.0(playwright@1.66.1)(vitest@1.6.0)(webdriverio@8.40.6)
-      adm-zip:
-        specifier: ^0.5.16
-        version: 0.5.16
       autoprefixer:
         specifier: ^10.2.4
         version: 10.4.20(postcss@8.4.47)
@@ -38,6 +35,9 @@ importers:
       eslint-plugin-chai-friendly:
         specifier: ^1.0.0
         version: 1.0.1(eslint@8.57.1)
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       jquery:
         specifier: 3.6.0
         version: 3.6.0
@@ -600,10 +600,6 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  adm-zip@0.5.16:
-    resolution: {integrity: sha512-TGw5yVi4saajsSEgz25grObGHEUaDrniwvA2qwSC060KfqGPdglhvPMA2lPIoxs3PQIItj2iag35fONcQqgUaQ==}
-    engines: {node: '>=12.0'}
-
   agent-base@7.1.1:
     resolution: {integrity: sha512-H0TSyFNDMomMNJQBn8wFV5YC/2eJ+VXECwOadZJT554xP6cODZHPX3H9QMQECxvrgiSOP1pHjy1sMWQVYJOUOA==}
     engines: {node: '>= 14'}
@@ -1129,6 +1125,9 @@ packages:
   fetch-blob@3.2.0:
     resolution: {integrity: sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ==}
     engines: {node: ^12.20 || >= 14.13}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   file-entry-cache@6.0.1:
     resolution: {integrity: sha512-7Gps/XWymbLk2QLYK4NzpMOrYjMhdIxXuIvy2QBsLE6ljuodKvdkWs/cpyJJ3CVIVpH0Oi1Hvg1ovbMzLdFBBg==}
@@ -2894,8 +2893,6 @@ snapshots:
 
   acorn@8.13.0: {}
 
-  adm-zip@0.5.16: {}
-
   agent-base@7.1.1:
     dependencies:
       debug: 4.3.7
@@ -3466,6 +3463,8 @@ snapshots:
     dependencies:
       node-domexception: 1.0.0
       web-streams-polyfill: 3.3.3
+
+  fflate@0.8.4: {}
 
   file-entry-cache@6.0.1:
     dependencies:
