@@ -1,36 +1,45 @@
 import $ from 'jquery';
 import lists from '../core/lists';
 import key from '../core/key';
+import type Context from '../Context';
+import type { WrappedRange } from '../core/range';
+import type { EventHandler, Settings } from '../types';
 
 const defaultScheme = 'http://';
 const linkPattern = /^([A-Za-z][A-Za-z0-9+-.]*\:[\/]{2}|tel:|mailto:[A-Z0-9._%+-]+@|xmpp:[A-Z0-9._%+-]+@)?(www\.)?(.+)$/i;
 
 export default class AutoLink {
-  constructor(context) {
+  context: Context;
+  options: Settings;
+  $editable: JQuery;
+  events: Record<string, EventHandler>;
+  lastWordRange!: WrappedRange | null;
+
+  constructor(context: Context) {
     this.context = context;
     this.options = context.options;
     this.$editable = context.layoutInfo.editable;
     this.events = {
-      'summernote.keyup': (we, event) => {
+      'summernote.keyup': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => {
         if (!event.isDefaultPrevented()) {
           this.handleKeyup(event);
         }
       },
-      'summernote.keydown': (we, event) => {
+      'summernote.keydown': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => {
         this.handleKeydown(event);
       },
     };
   }
 
-  initialize() {
+  initialize(): void {
     this.lastWordRange = null;
   }
 
-  destroy() {
+  destroy(): void {
     this.lastWordRange = null;
   }
 
-  replace() {
+  replace(): void {
     if (!this.lastWordRange) {
       return;
     }
@@ -55,14 +64,14 @@ export default class AutoLink {
     }
   }
 
-  handleKeydown(event) {
+  handleKeydown(event: JQuery.TriggeredEvent): void {
     if (lists.contains([key.code.ENTER, key.code.SPACE], event.keyCode)) {
-      const wordRange = this.context.invoke('editor.createRange').getWordRange();
+      const wordRange: WrappedRange = this.context.invoke('editor.createRange').getWordRange();
       this.lastWordRange = wordRange;
     }
   }
 
-  handleKeyup(event) {
+  handleKeyup(event: JQuery.TriggeredEvent): void {
     if (key.code.SPACE === event.keyCode || (key.code.ENTER === event.keyCode && !event.shiftKey)) {
       this.replace();
     }

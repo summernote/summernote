@@ -4,11 +4,27 @@ import lists from '../core/lists';
 import dom from '../core/dom';
 import range from '../core/range';
 import key from '../core/key';
+import type Context from '../Context';
+import type { WrappedRange } from '../core/range';
+import type { EventHandler, Hint, HintItem, Settings, UI } from '../types';
 
 const POPOVER_DIST = 5;
 
 export default class HintPopover {
-  constructor(context) {
+  context: Context;
+  ui: UI;
+  $editable: JQuery;
+  options: Settings;
+  hint: Hint | Hint[];
+  direction: Settings['hintDirection'];
+  hints: Hint[];
+  events: Record<string, EventHandler>;
+  lastWordRange!: WrappedRange | null;
+  matchingWord!: string | null;
+  $popover!: JQuery;
+  $content!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.ui = $.summernote.ui;
@@ -19,12 +35,12 @@ export default class HintPopover {
     this.hints = Array.isArray(this.hint) ? this.hint : [this.hint];
 
     this.events = {
-      'summernote.keyup': (we, event) => {
+      'summernote.keyup': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => {
         if (!event.isDefaultPrevented()) {
           this.handleKeyup(event);
         }
       },
-      'summernote.keydown': (we, event) => {
+      'summernote.keydown': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => {
         this.handleKeydown(event);
       },
       'summernote.disable summernote.dialog.shown summernote.blur': () => {
@@ -33,42 +49,42 @@ export default class HintPopover {
     };
   }
 
-  shouldInitialize() {
+  shouldInitialize(): boolean {
     return this.hints.length > 0;
   }
 
-  initialize() {
+  initialize(): void {
     this.lastWordRange = null;
     this.matchingWord = null;
     this.$popover = this.ui.popover({
       className: 'note-hint-popover',
       hideArrow: true,
       direction: '',
-    }).render().appendTo(this.options.container);
+    }).render().appendTo(this.options.container!);
 
     this.$popover.hide();
     this.$content = this.$popover.find('.popover-content,.note-popover-content');
-    this.$content.on('click', '.note-hint-item', (event) => {
+    this.$content.on('click', '.note-hint-item', (event: JQuery.TriggeredEvent) => {
       this.$content.find('.active').removeClass('active');
       $(event.currentTarget).addClass('active');
       this.replace();
     });
 
-    this.$popover.on('mousedown', (event) => { event.preventDefault(); });
+    this.$popover.on('mousedown', (event: JQuery.TriggeredEvent) => { event.preventDefault(); });
   }
 
-  destroy() {
+  destroy(): void {
     this.$popover.remove();
   }
 
-  selectItem($item) {
+  selectItem($item: JQuery): void {
     this.$content.find('.active').removeClass('active');
     $item.addClass('active');
 
-    this.$content[0].scrollTop = $item[0].offsetTop - (this.$content.innerHeight() / 2);
+    this.$content[0].scrollTop = $item[0].offsetTop - (this.$content.innerHeight()! / 2);
   }
 
-  moveDown() {
+  moveDown(): void {
     const $current = this.$content.find('.note-hint-item.active');
     const $next = $current.next();
 
@@ -85,7 +101,7 @@ export default class HintPopover {
     }
   }
 
-  moveUp() {
+  moveUp(): void {
     const $current = this.$content.find('.note-hint-item.active');
     const $prev = $current.prev();
 
@@ -102,22 +118,22 @@ export default class HintPopover {
     }
   }
 
-  replace() {
+  replace(): void {
     const $item = this.$content.find('.note-hint-item.active');
 
     if ($item.length) {
       var node = this.nodeFromItem($item);
       // If matchingWord length = 0 -> capture OK / open hint / but as mention capture "" (\w*)
       if (this.matchingWord !== null && this.matchingWord.length === 0) {
-        this.lastWordRange.so = this.lastWordRange.eo;
+        this.lastWordRange!.so = this.lastWordRange!.eo;
       // Else si > 0 and normal case -> adjust range "before" for correct position of insertion
-      } else if (this.matchingWord !== null && this.matchingWord.length > 0 && !this.lastWordRange.isCollapsed()) {
-        let rangeCompute = this.lastWordRange.eo - this.lastWordRange.so - this.matchingWord.length;
+      } else if (this.matchingWord !== null && this.matchingWord.length > 0 && !this.lastWordRange!.isCollapsed()) {
+        let rangeCompute = this.lastWordRange!.eo - this.lastWordRange!.so - this.matchingWord.length;
         if (rangeCompute > 0) {
-          this.lastWordRange.so += rangeCompute;
+          this.lastWordRange!.so += rangeCompute;
         }
       }
-      this.lastWordRange.insertNode(node);
+      this.lastWordRange!.insertNode(node);
 
       if (this.options.hintSelect === 'next') {
         var blank = document.createTextNode('');
@@ -134,9 +150,9 @@ export default class HintPopover {
     }
   }
 
-  nodeFromItem($item) {
+  nodeFromItem($item: JQuery): Node {
     const hint = this.hints[$item.data('index')];
-    const item = $item.data('item');
+    const item: HintItem = $item.data('item');
     let node = hint.content ? hint.content(item) : item;
     if (typeof node === 'string') {
       node = dom.createText(node);
@@ -144,7 +160,7 @@ export default class HintPopover {
     return node;
   }
 
-  createItemTemplates(hintIdx, items) {
+  createItemTemplates(hintIdx: number, items: HintItem[]): JQuery[] {
     const hint = this.hints[hintIdx];
     return items.map((item , idx) => {
       const $item = $('<div class="note-hint-item"></div>');
@@ -162,7 +178,7 @@ export default class HintPopover {
     });
   }
 
-  handleKeydown(event) {
+  handleKeydown(event: JQuery.TriggeredEvent): void {
     if (!this.$popover.is(':visible')) {
       return;
     }
@@ -179,10 +195,10 @@ export default class HintPopover {
     }
   }
 
-  searchKeyword(index, keyword, callback) {
+  searchKeyword(index: number, keyword: string, callback: (items?: HintItem[] | null) => void): void {
     const hint = this.hints[index];
     if (hint && hint.match.test(keyword) && hint.search) {
-      const matches = hint.match.exec(keyword);
+      const matches = hint.match.exec(keyword)!;
       this.matchingWord = matches[0];
       hint.search(matches[1], callback);
     } else {
@@ -190,12 +206,12 @@ export default class HintPopover {
     }
   }
 
-  createGroup(idx, keyword) {
+  createGroup(idx: number, keyword: string): JQuery {
     const $group = $('<div class="note-hint-group note-hint-group-' + idx + '"></div>');
     this.searchKeyword(idx, keyword, (items) => {
       items = items || [];
       if (items.length) {
-        $group.html(this.createItemTemplates(idx, items));
+        $group.html(this.createItemTemplates(idx, items) as unknown as JQuery.Node);
         this.show();
       }
     });
@@ -203,12 +219,12 @@ export default class HintPopover {
     return $group;
   }
 
-  handleKeyup(event) {
+  handleKeyup(event: JQuery.TriggeredEvent): void {
     if (!lists.contains([key.code.ENTER, key.code.UP, key.code.DOWN], event.keyCode)) {
-      let range = this.context.invoke('editor.getLastRange');
-      let wordRange, keyword;
+      let range: WrappedRange = this.context.invoke('editor.getLastRange');
+      let wordRange: WrappedRange | null, keyword: string;
       if (this.options.hintMode === 'words') {
-        wordRange = range.getWordsRange(range);
+        wordRange = range.getWordsRange(range as unknown as boolean);
         keyword = wordRange.toString();
 
         this.hints.forEach((hint) => {
@@ -233,7 +249,7 @@ export default class HintPopover {
         this.$content.empty();
 
         const bnd = func.rect2bnd(lists.last(wordRange.getClientRects()));
-        const containerOffset = $(this.options.container).offset();
+        const containerOffset = $(this.options.container as HTMLElement).offset()!;
         if (bnd) {
           bnd.top -= containerOffset.top;
           bnd.left -= containerOffset.left;
@@ -252,7 +268,7 @@ export default class HintPopover {
           if (this.direction === 'top') {
             this.$popover.css({
               left: bnd.left,
-              top: bnd.top - this.$popover.outerHeight() - POPOVER_DIST,
+              top: bnd.top - this.$popover.outerHeight()! - POPOVER_DIST,
             });
           } else {
             this.$popover.css({
@@ -267,11 +283,11 @@ export default class HintPopover {
     }
   }
 
-  show() {
+  show(): void {
     this.$popover.show();
   }
 
-  hide() {
+  hide(): void {
     this.$popover.hide();
   }
 }

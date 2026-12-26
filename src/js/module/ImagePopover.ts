@@ -1,6 +1,8 @@
 import $ from 'jquery';
 import lists from '../core/lists';
 import dom from '../core/dom';
+import type Context from '../Context';
+import type { EventHandler, Settings, UI } from '../types';
 
 /**
  * Image popover module
@@ -8,7 +10,14 @@ import dom from '../core/dom';
  *  Handle.js will receive the events and invoke 'imagePopover.update'.
  */
 export default class ImagePopover {
-  constructor(context) {
+  context: Context;
+  ui: UI;
+  editable: HTMLElement;
+  options: Settings;
+  events: Record<string, EventHandler>;
+  $popover!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
     this.ui = $.summernote.ui;
 
@@ -19,9 +28,9 @@ export default class ImagePopover {
       'summernote.disable summernote.dialog.shown': () => {
         this.hide();
       },
-      'summernote.blur': (we, event) => {
+      'summernote.blur': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent & { originalEvent?: FocusEvent }) => {
         if (event.originalEvent && event.originalEvent.relatedTarget) {
-          if (!this.$popover[0].contains(event.originalEvent.relatedTarget)) {
+          if (!this.$popover[0].contains(event.originalEvent.relatedTarget as Node)) {
             this.hide();
           }
         } else {
@@ -31,32 +40,32 @@ export default class ImagePopover {
     };
   }
 
-  shouldInitialize() {
+  shouldInitialize(): boolean {
     return !lists.isEmpty(this.options.popover.image);
   }
 
-  initialize() {
+  initialize(): void {
     this.$popover = this.ui.popover({
       className: 'note-image-popover',
-    }).render().appendTo(this.options.container);
+    }).render().appendTo(this.options.container!);
     const $content = this.$popover.find('.popover-content,.note-popover-content');
     this.context.invoke('buttons.build', $content, this.options.popover.image);
 
-    this.$popover.on('mousedown', (event) => { event.preventDefault(); });
+    this.$popover.on('mousedown', (event: JQuery.TriggeredEvent) => { event.preventDefault(); });
   }
 
-  destroy() {
+  destroy(): void {
     this.$popover.remove();
   }
 
-  update(target, event) {
+  update(target?: Node | null, event?: JQuery.TriggeredEvent): void {
     if (dom.isImg(target)) {
-      const position = $(target).offset();
-      const containerOffset = $(this.options.container).offset();
-      let pos = {};
+      const position = $(target as HTMLElement).offset()!;
+      const containerOffset = $(this.options.container as HTMLElement).offset()!;
+      let pos = {} as JQuery.Coordinates;
       if (this.options.popatmouse) {
-        pos.left = event.pageX - 20;
-        pos.top = event.pageY;
+        pos.left = event!.pageX! - 20;
+        pos.top = event!.pageY!;
       } else {
         pos = position;
       }
@@ -73,7 +82,7 @@ export default class ImagePopover {
     }
   }
 
-  hide() {
+  hide(): void {
     this.$popover.hide();
   }
 }

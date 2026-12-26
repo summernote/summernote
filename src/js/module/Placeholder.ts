@@ -1,6 +1,14 @@
 import $ from 'jquery';
+import type Context from '../Context';
+import type { EventHandler, Settings } from '../types';
 export default class Placeholder {
-  constructor(context) {
+  context: Context;
+  $editingArea: JQuery;
+  options: Settings;
+  events: Record<string, EventHandler>;
+  $placeholder!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.$editingArea = context.layoutInfo.editingArea;
@@ -21,24 +29,24 @@ export default class Placeholder {
     };
   }
 
-  shouldInitialize() {
+  shouldInitialize(): boolean {
     return !!this.options.placeholder;
   }
 
-  initialize() {
+  initialize(): void {
     this.$placeholder = $('<div class="note-placeholder"></div>');
     this.$placeholder.on('click', () => {
       this.context.invoke('focus');
-    }).html(this.options.placeholder).prependTo(this.$editingArea);
+    }).html(this.options.placeholder!).prependTo(this.$editingArea);
 
     this.update();
   }
 
-  destroy() {
+  destroy(): void {
     this.$placeholder.remove();
   }
 
-  update() {
+  update(): void {
     const isShow = !this.context.invoke('codeview.isActivated') && this.context.invoke('editor.isEmpty');
     this.$placeholder.toggle(isShow);
   }

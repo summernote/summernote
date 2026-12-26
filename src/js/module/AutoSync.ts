@@ -1,10 +1,15 @@
 import dom from '../core/dom';
+import type Context from '../Context';
+import type { EventHandler } from '../types';
 
 /**
  * textarea auto sync.
  */
 export default class AutoSync {
-  constructor(context) {
+  $note: JQuery;
+  events: Record<string, EventHandler>;
+
+  constructor(context: Context) {
     this.$note = context.layoutInfo.note;
     this.events = {
       'summernote.change': () => {
@@ -13,7 +18,7 @@ export default class AutoSync {
     };
   }
 
-  shouldInitialize() {
+  shouldInitialize(): boolean {
     return dom.isTextarea(this.$note[0]);
   }
 }

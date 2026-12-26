@@ -245,9 +245,21 @@ export type HintItem = any;
 
 export interface Hint {
   match: RegExp;
-  search: (keyword: string, callback: (items?: HintItem[]) => void) => void;
-  template?: (item: HintItem) => string;
-  content?: (item: HintItem) => string | Node | JQuery;
+  /** `keyword` is the first group of `match`. The callback may be called later. */
+  search(keyword: string, callback: (items?: HintItem[] | null) => void): void;
+  /** Returns the markup or element of an item in the list. */
+  template?(item: HintItem): JQuery.htmlString | JQuery.Node | JQuery;
+  /** Returns what is inserted. By default, it is the item itself. */
+  content?(item: HintItem): string | Node;
+  /** Data of the hint, which its functions can read from `this`. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [data: string]: any;
+}
+
+/** Replaces the last word when it is ended by a space, enter or a mark. */
+export interface Replace {
+  /** Calls `callback` with the replacement, or without one to keep the word. It may do so later. */
+  match(keyword: string, callback: (replacement?: string | Node | JQuery | null) => void): void;
 }
 
 /** The parts of the page that make up an editor. */
@@ -380,6 +392,7 @@ export interface Settings {
   historyLimit: number;
   showDomainOnlyForAutolink: boolean;
 
+  replace?: Replace;
   hint?: Hint | Hint[];
   hintMode: 'word' | 'words';
   hintSelect: 'after' | 'next';
