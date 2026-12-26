@@ -74,12 +74,34 @@ describe('Dropzone', () => {
     expect($editable.find('b').text()).toBe('dropped');
   });
 
-  // FIXME: A selection dragged from a page has text/plain and text/html, and both of them are inserted.
-  it.fails('should insert dropped contents once', () => {
+  // A selection dragged from a page has both text/plain and text/html.
+  it('should insert dropped contents once', () => {
     createEditor();
     const dataTransfer = new DataTransfer();
     dataTransfer.setData('text/plain', 'dropped');
     dataTransfer.setData('text/html', '<b>dropped</b>');
+
+    drag('drop', $dropzone[0], dataTransfer);
+    expect($editable.text().match(/dropped/g)).toHaveLength(1);
+    expect($editable.find('b').text()).toBe('dropped');
+  });
+
+  it('should insert a dropped link once', () => {
+    createEditor();
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/uri-list', 'https://summernote.org/');
+    dataTransfer.setData('text/plain', 'https://summernote.org/');
+    dataTransfer.setData('text/html', '<a href="https://summernote.org/">home</a>');
+
+    drag('drop', $dropzone[0], dataTransfer);
+    expect($editable.find('a').text()).toBe('home');
+    expect($editable.text()).not.toContain('https://');
+  });
+
+  it('should insert dropped plain text', () => {
+    createEditor();
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/plain', 'dropped');
 
     drag('drop', $dropzone[0], dataTransfer);
     expect($editable.text().match(/dropped/g)).toHaveLength(1);
