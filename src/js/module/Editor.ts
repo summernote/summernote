@@ -259,7 +259,9 @@ export default class Editor {
       }
       markup = this.context.invoke('codeview.purify', markup);
       const contents = this.getLastRange().pasteHTML(markup);
-      this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
+      if (contents.length) {
+        this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
+      }
     });
 
     /**

@@ -311,6 +311,12 @@ describe('Editor', () => {
       editor.pasteHTML('<span> world</span>');
       await expectContentsAwait(context, '<p>hello</p>');
     });
+
+    it('should change nothing for an empty markup', async() => {
+      editor.pasteHTML('');
+      editor.pasteHTML(' \n');
+      await expectContentsAwait(context, '<p>hello</p>');
+    });
   });
 
   describe('insertHorizontalRule', () => {
