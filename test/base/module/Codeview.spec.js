@@ -171,6 +171,23 @@ describe('Codeview', () => {
       ],
     };
 
+    const X = '<img src="data:image/png," onerror="window.executed=true">';
+
+    // They run only once they are parsed in another place, or again.
+    const mutations = {
+      'form in a form': '<x-a><form><math></x-a><![CDATA[><img src=x onerror=X=1>]]>',
+      'form in math': `<math><mtext><form><mglyph><xmp></math>${X}</xmp></mglyph></form></mtext></math>`,
+      'table in a paragraph': `<math><mtext><p><table></table><mglyph><xmp></math>${X}</xmp></mglyph></p></mtext></math>`,
+      'table in a paragraph with a noscript':
+        `<math><mtext><p><table></table><mglyph><noscript></math>${X}</noscript></mglyph></p></mtext></math>`,
+      'many rounds': '</p><form><desc><a><mtext></form>'.repeat(12) +
+        `<font size=1><a><math><mtext><form><mglyph><xmp></math>${X}</xmp>`,
+      'link that is removed later':
+        `<math><mtext><a href="#">link<mglyph><xmp></math>${X}</xmp></mglyph></a></mtext></math>`,
+      'escaped image in an attribute':
+        '<svg><xmp><a title="&lt;/xmp&gt;&lt;img src=x onerror=X=1&gt;"></a></xmp></svg>',
+    };
+
     const harmless = {
       'attributes': '<p id="a" class="b" style="color:red" data-c=\'{"d": 1}\' DIR=ltr>e</P>',
       'text': 'a & b &amp; c &nbsp;&copy; "d" < 5 > 4',
@@ -189,7 +206,12 @@ describe('Codeview', () => {
       'trusted iframe': '<iframe src="https://www.youtube.com/embed/a?b=1&c=2" allowfullscreen></iframe>',
       'lazy iframe': '<iframe data-src="https://www.youtube.com/embed/a"></iframe>',
       'template': '<template><b>a</b></template>',
-      'noscript': '<noscript><p>a<IMG src="data:image/png,?a&b" onerror="a()"/></noscript><p>b</p>',
+      'noscript': '<noscript><p>a<IMG src="data:image/png,?a&b"/></noscript><p>b</p>',
+      'trusted iframe next to code': '<iframe src="//vine.co/a?b&c"></iframe><pre>&lt;img onerror="a()"&gt;</pre>',
+      'placeholder links': '<a href="javascript:void(0)">a</a><a href=javascript:;>b</a><a href="javascript:">c</a>',
+      'icon': '<svg viewBox="0 0 1 1"><defs><g id="a"><path d="M0 0"/></g></defs><use href="#a"/><text>a &lt; b</text></svg>',
+      'formula': '<math><mfrac><mi>a</mi><mtext>b <b>c</b></mtext></mfrac></math>',
+      'diagram': '<svg><foreignObject width="1" height="1"><div class="a"><p>b<br>c</p></div></foreignObject></svg>',
     };
 
     beforeEach(() => {
@@ -227,6 +249,56 @@ describe('Codeview', () => {
         $editable.html($editable.html());
         await expectNotExecuted();
       });
+    });
+
+    Object.keys(mutations).forEach((name) => {
+      it(`should disarm in every place: ${name}`, () => {
+        const contents = codeview.purify(mutations[name]);
+        const quirks = new DOMParser().parseFromString('', 'text/html');
+        const standards = new DOMParser().parseFromString('<!DOCTYPE html>', 'text/html');
+
+        [quirks, standards].forEach((doc) => ['div', 'form'].forEach((parent) => {
+          const root = doc.body.appendChild(doc.createElement(parent)).appendChild(doc.createElement('div'));
+          root.innerHTML = contents;
+          for (let i = 0; i < 20; i++) {
+            expect(root.querySelector('[onerror]')).toBeNull();
+            root.innerHTML = root.innerHTML; // eslint-disable-line no-self-assign
+            root.querySelectorAll('a').forEach((node) => i === 10 && node.replaceWith(...node.childNodes));
+          }
+        }));
+      });
+    });
+
+    it('should not touch the names of old elements in text next to what it removes', () => {
+      const text = '<code>&lt;noembed&gt;</code> <code>&lt;noframes&gt;</code><a href="https://noembed.com/">a</a><!-- noscript -->';
+      expect(codeview.purify(`${text}<noscript>b</noscript>${IMG}`))
+        .toBe(`${text}<noscript>b</noscript><img src="data:image/png,">`);
+    });
+
+    it('should keep the line breaks of a pre and what is next to it', () => {
+      const pre = `<pre>${'\n'.repeat(12)}a</pre><iframe src="//www.youtube.com/a"></iframe><svg><path d="M0 0"></path></svg>`;
+      expect(codeview.purify(`${pre}<b onclick="a()">b</b>`)).toBe(`${pre}<b>b</b>`);
+    });
+
+    it('should disarm what an old version of jQuery makes of an attribute', () => {
+      const { htmlPrefilter } = $;
+      $.htmlPrefilter = (html) => html.replace(/<(([a-z][^/\0>\x20\t\r\n\f]*)[^>]*)\/>/gi, '<$1></$2>');
+      const $div = $('<div>').html(codeview.purify(`<b title='<x" title="/>${IMG.replace(/"/g, '')}>'>a</b>${IMG}`));
+      $.htmlPrefilter = htmlPrefilter;
+      expect($div.find('[onerror]')).toHaveLength(0);
+      expect($div.text()).toBe('a');
+    });
+
+    it('should keep what a custom regex keeps, and the text of what it removes', () => {
+      codeview.options = $.extend({}, options, { codeviewFilterRegex: /<\/?(?:script[^>]*|span)>/gi });
+      expect(codeview.purify(`<span class="k">keep</span>${IMG}`))
+        .toBe('<span class="k">keep<img src="data:image/png,"></span>'); // without the end tag
+      expect(codeview.purify('<sp<span>an>keep</sp</span>an>')).toBe('keep');
+    });
+
+    it('should paste nothing if nothing is left', () => {
+      context.invoke('editor.pasteHTML', '<iframe\nsrc="//example.com/a"></iframe>');
+      expect(context.layoutInfo.editable.html()).toBe('<p>hello</p>');
     });
 
     Object.keys(harmless).forEach((name) => {

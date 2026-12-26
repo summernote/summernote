@@ -133,13 +133,12 @@ export default class CodeView {
     if (/<script/i.test(filter('<script src="a.js">a()</script>'))) {
       return value;
     }
-    return disarm(value, (node, localName) => {
-      if (localName === 'iframe' && codeviewIframeFilter) {
-        const src = node.getAttribute('src');
+    return disarm(value, (name, src, tag) => {
+      if (name === 'iframe' && codeviewIframeFilter) {
         return !!src && !isTrustedIframe(`src="${src.replace(/"/g, '%22')}"`, whitelist);
       }
       // The regex may have joined the parts of a tag that it removes.
-      return !filter(`<${localName}>`);
+      return !filter(tag).startsWith('<');
     });
   }
 

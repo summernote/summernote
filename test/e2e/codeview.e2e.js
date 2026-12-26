@@ -51,3 +51,20 @@ test('switches back from the code view with harmless contents as they are', asyn
   await edit(editor, source);
   await editor.expectHtml(source);
 });
+
+test('undoes pasted html in a form without running what the form reveals', async({ editor, page }) => {
+  await editor.open({ html: '<p>text</p>', options: { height: 200 } });
+  await page.evaluate((run) => {
+    const $note = window.$('#summernote');
+    $note.summernote('destroy');
+    $note.wrap('<form></form>').summernote();
+    $note.summernote('focus');
+    $note.summernote('pasteHTML', '<math><mtext><form><mglyph><xmp></math>' +
+      `<img src="data:image/png," onerror="${run}"></xmp></mglyph></form></mtext></math>`);
+    for (let i = 0; i < 3; i++) {
+      $note.summernote('undo');
+      $note.summernote('redo');
+    }
+  }, RUN);
+  expect(await isExecuted(page)).toBe(false);
+});

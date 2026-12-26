@@ -3,21 +3,38 @@ import $ from 'jquery';
 // No shorter names: "on", "once" and "only" are options of custom elements.
 const HANDLER = /^on[a-z]{3,}$/;
 const URL_ATTRIBUTE = /^(?:(?:xlink:)?href|src|action|formaction|data|poster|background|lowsrc|dynsrc|code|codebase)$/;
+const PLACEHOLDER = /^javascript:(?:void\(0\))?;?$/i;
 // They hold URLs if they animate the href of a link.
+const ANIMATION = /^(?:animate(?:motion|transform)?|set)$/;
 const ANIMATED_ATTRIBUTE = /^(?:from|to|by|values)$/;
-const ANIMATION = 'animate, set, animateMotion, animateTransform';
 
-// The only elements whose contents can turn into other elements when they are
-// written as a string and parsed again.
-const AMBIGUOUS = 'svg, math, noscript, style, xmp, noembed, noframes, iframe, plaintext';
-// Parsed like <noscript> is where scripts run: up to the first end tag, as text.
-const STAND_INS = ['noembed', 'noframes'];
-const MAX_ROUNDS = 10;
+// Their contents are text in one place and elements in another, e.g. in an svg.
+const RAW_NAMES = 'iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp';
+const RAW = new RegExp(`^(?:${RAW_NAMES})$`);
+const RAW_TAG = new RegExp(`<(?:${RAW_NAMES})(?![^\\s/>])`, 'i');
+const EMPTY_FRAME = /<iframe(?:\s[^<>]*)?><\/iframe>/gi;
 
-// jQuery parses markup that starts with a part of a table in one of these, and
-// drops what the parser moves out of the table.
-const TABLE_PART = /^[^<]*(?:<(?![a-z])[^<]*)*<(?:caption|col|colgroup|t(?:body|d|foot|h|head|r))/i;
-const TABLES = ['<table>', '<table><colgroup>', '<table><tbody>', '<table><tbody><tr>'];
+// Not text to read, unlike the contents of other elements that are not allowed.
+const REMOVED_WITH_CONTENTS = new RegExp(`^(?:${RAW_NAMES}|applet|embed|frame|frameset|object|svg|math|template)$`);
+
+// How the parser reads a tag, wherever it is
+const TAG_NAME = /<([a-z][^\t\n\f\r />]*)/gi;
+const ATTRIBUTE = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >"'][^\t\n\f\r >]*)))?/y;
+
+// <noembed> is parsed everywhere like <noscript> is where scripts run.
+const STAND_IN = 'noembed data-note-noscript';
+
+/** Whether to remove an element for another reason, given its start tag */
+type IsForbidden = (name: string, src: string | undefined, tag: string) => boolean;
+
+function decode(text: string) {
+  if (!text.includes('&')) {
+    return text;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = text.replace(/</g, '&lt;');
+  return textarea.value;
+}
 
 function isScriptUrl(url: string, isDataAllowed: boolean) {
   // Browsers skip these characters in or before a scheme.
@@ -25,119 +42,177 @@ function isScriptUrl(url: string, isDataAllowed: boolean) {
   return !!scheme && (/^(?:java|vb)script$/i.test(scheme[0]) || (!isDataAllowed && /^data$/i.test(scheme[0])));
 }
 
-function isScriptAttribute(node: Element, name: string) {
-  const { getAttribute, matches } = Element.prototype;
-  const value = getAttribute.call(node, name)!;
-
+function isScriptAttribute(tagName: string, name: string, value: string) {
   if (HANDLER.test(name) || name === 'srcdoc') {
     return true;
   }
-  if (matches.call(node, ANIMATION) && ANIMATED_ATTRIBUTE.test(name)) {
+  if (ANIMATION.test(tagName) && ANIMATED_ATTRIBUTE.test(name)) {
     return value.split(';').some((url) => isScriptUrl(url, false));
   }
   // <use> copies the document of a data URL into the page.
-  return URL_ATTRIBUTE.test(name) && isScriptUrl(value, !matches.call(node, 'use'));
+  return URL_ATTRIBUTE.test(name) && isScriptUrl(value, tagName !== 'use') &&
+    !(tagName === 'a' && name === 'href' && PLACEHOLDER.test(value));
 }
 
-/** Remove what runs a script, and return whether there was anything. */
-function clean(root: ParentNode, isForbidden: (node: Element, localName: string) => boolean): boolean {
-  // Not of the node: a control named "remove" hides the method of its form.
-  const { getAttributeNames, remove, removeAttribute } = Element.prototype;
-  let isChanged = false;
+/**
+ * Whether no "<" of the markup starts a tag that runs a script, even one in an
+ * attribute, a comment or text. So it does not matter how a parser gets there.
+ */
+function isHarmless(markup: string, isForbidden: IsForbidden) {
+  for (const match of markup.matchAll(TAG_NAME)) {
+    const tagName = match[1].toLowerCase();
+    let src: string | undefined;
+    let attribute: RegExpExecArray | null;
 
+    ATTRIBUTE.lastIndex = match.index + match[0].length;
+    let end = ATTRIBUTE.lastIndex;
+    while ((attribute = ATTRIBUTE.exec(markup))) {
+      end = ATTRIBUTE.lastIndex;
+      const name = attribute[1].toLowerCase();
+      const value = decode(attribute[2] ?? attribute[3] ?? attribute[4] ?? '');
+      if (isScriptAttribute(tagName, name, value)) {
+        return false;
+      }
+      src = name === 'src' ? src ?? value : src;
+    }
+    if (/^(?:script|plaintext)$/.test(tagName) || isForbidden(tagName, src, markup.slice(match.index, end) + '>')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Whether that is still so after other parsers have read and written it. */
+function isStable(markup: string, isForbidden: IsForbidden) {
+  // before jQuery 3.5, .html() changes the markup first
+  const markups = [markup, $.htmlPrefilter(markup)];
+  if (RAW_TAG.test(markup.replace(EMPTY_FRAME, ''))) {
+    // Not every browser escapes the "<" of an attribute.
+    markups.push(...markups.map(decode));
+  }
+  return Array.from(new Set(markups)).every((item) => isHarmless(item, isForbidden));
+}
+
+function forEachElement(root: ParentNode, callback: (node: Element, name: string) => void) {
   root.querySelectorAll('*').forEach((node) => {
-    const localName: string = Reflect.get(Element.prototype, 'localName', node);
+    // Not of the node: a control with that name hides the property of its form.
+    callback(node, Reflect.get(Element.prototype, 'localName', node).toLowerCase());
+    if (node instanceof HTMLTemplateElement) {
+      forEachElement(node.content, callback);
+    }
+  });
+}
 
-    if (localName === 'script' || isForbidden(node, localName)) {
-      remove.call(node);
-      isChanged = true;
-      return;
+function parse(markup: string) {
+  // <table> closes a <p>, but only in a page with a doctype.
+  const doctype = document.compatMode === 'BackCompat' ? '' : '<!DOCTYPE html>';
+  const inert = new DOMParser().parseFromString(doctype, 'text/html');
+  const contents = inert.createElement('div');
+  try {
+    // like .html() does, which keeps e.g. a <tr> without a table
+    $.parseHTML(markup, inert, true).forEach((node) => contents.appendChild(node));
+  } catch (e) {
+    // jQuery cannot unwrap e.g. "<td></table>"
+    contents.innerHTML = markup;
+  }
+  return contents;
+}
+
+function write(contents: HTMLElement) {
+  return contents.innerHTML
+    .replace(new RegExp(`<${STAND_IN}=""([\\s\\S]*?)</noembed>`, 'g'), '<noscript$1</noscript>')
+    .split(STAND_IN).join('noscript');
+}
+
+function clean(contents: HTMLElement, isForbidden: IsForbidden) {
+  const { getAttribute, getAttributeNames, remove, removeAttribute, replaceWith } = Element.prototype;
+  const { cloneNode } = Node.prototype;
+
+  forEachElement(contents, (node, tagName) => {
+    const tag = (cloneNode.call(node, false) as Element).outerHTML.replace(/<\/[^<]*$/, '');
+    const src = getAttribute.call(node, 'src') ?? undefined;
+    if (/^(?:script|plaintext)$/.test(tagName) || isForbidden(tagName, src, tag)) {
+      if (REMOVED_WITH_CONTENTS.test(tagName)) {
+        remove.call(node);
+      } else {
+        replaceWith.call(node, ...Array.from(Reflect.get(Node.prototype, 'childNodes', node) as NodeList));
+      }
+    } else if (RAW.test(tagName) && !node.firstElementChild && node.textContent!.includes('<')) {
+      node.textContent = disarm(node.textContent!, isForbidden);
+    } else if (/^(?:pre|listing)$/.test(tagName) && /^\n/.test(node.textContent!)) {
+      node.prepend('\n'); // The parser skips the first one.
     }
 
     getAttributeNames.call(node)
-      .filter((name) => isScriptAttribute(node, name))
-      .forEach((name) => {
-        removeAttribute.call(node, name);
-        isChanged = true;
-      });
+      .filter((name) => isScriptAttribute(tagName, name, getAttribute.call(node, name)!))
+      .forEach((name) => removeAttribute.call(node, name));
+  });
+}
 
-    if (node instanceof HTMLTemplateElement) {
-      isChanged = clean(node.content, isForbidden) || isChanged;
+function removeMarkupInRaw(contents: HTMLElement) {
+  forEachElement(contents, (node, tagName) => {
+    if (RAW.test(tagName) && decode(node.innerHTML).includes('<')) {
+      node.remove();
     }
   });
+}
 
-  return isChanged;
+/** Remove what looks like a tag in attributes and comments as well. */
+function removeMarkupInData(contents: HTMLElement) {
+  const { getAttribute, getAttributeNames, removeAttribute } = Element.prototype;
+  const removeComments = (root: Node) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+    const comments: Comment[] = [];
+    while (walker.nextNode()) {
+      comments.push(walker.currentNode as Comment);
+    }
+    comments.forEach((comment) => comment.remove());
+  };
+
+  removeComments(contents);
+  forEachElement(contents, (node) => {
+    if (node instanceof HTMLTemplateElement) {
+      removeComments(node.content);
+    }
+    getAttributeNames.call(node)
+      .filter((name) => getAttribute.call(node, name)!.includes('<'))
+      .forEach((name) => removeAttribute.call(node, name));
+  });
 }
 
 /**
  * Remove only what runs a script from HTML, unlike sanitize(), which keeps only
  * what is known to be harmless.
  *
- * @param markup
- * @param isForbidden - whether to remove an element for another reason
- * @return the same markup if there is nothing to remove. Otherwise it is written
- *   by the browser, and still runs nothing when it is parsed again and again.
+ * The result is parsed again in places that are not known here: in a form, by
+ * undo, or on another page. There the same tags can end up in other elements, and
+ * text can become tags. So this checks all that could be a tag, not only what is
+ * one here.
+ *
+ * @return the same markup if it is harmless, or else what is left of it, written
+ *   by the browser
  */
-export default function disarm(
-  markup: string,
-  isForbidden: (node: Element, localName: string) => boolean
-): string {
-  const inert = new DOMParser().parseFromString('', 'text/html');
-  const original = markup;
-  let result = markup;
-
-  const cleanMarkup = (html: string, isLast: boolean) => {
-    // An inert document parses the contents of <noscript>, but the page does not.
-    const unused = STAND_INS.find((name) => !html.toLowerCase().includes(name));
-    const standIn = unused || STAND_INS[0];
-    const source = (unused ? html : html.replace(new RegExp(standIn, 'gi'), 'div'))
-      .replace(/(<\/?)noscript/gi, `$1${standIn}`);
-
-    const contents = inert.createElement('div');
-    let isChanged = !unused || isLast;
-    try {
-      // Parse like .html() does, which keeps e.g. a <tr> without a table and,
-      // before jQuery 3.5, changes the markup first.
-      $.parseHTML(source, inert, true).forEach((node) => contents.appendChild(node));
-    } catch (e) {
-      // jQuery cannot unwrap e.g. "<td></table>", and in the page it would only
-      // fail after an image of it has run its handler.
-      contents.innerHTML = source;
-      isChanged = true;
-    }
-
-    // What is dropped would run in the page all the same.
-    if (TABLE_PART.test(source)) {
-      TABLES.forEach((table) => {
-        const root = inert.createElement('div');
-        root.innerHTML = table + $.htmlPrefilter(source);
-        isChanged = clean(root, isForbidden) || isChanged;
-      });
-    }
-
-    if (isLast) {
-      contents.querySelectorAll(AMBIGUOUS).forEach((node) => node.remove());
-    }
-    isChanged = clean(contents, isForbidden) || isChanged;
-    const output = contents.innerHTML.split(standIn).join('noscript');
-    if (isChanged) {
-      result = output;
-    }
-    return output;
-  };
-
-  // The page parses the result, and so do undo and the code view later. That may
-  // bring back what was hidden before, so go on until parsing changes nothing.
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    const output = cleanMarkup(markup, false);
-    if (output === markup) {
-      return result;
-    }
-    markup = output;
+export default function disarm(markup: string, isForbidden: IsForbidden): string {
+  if (isStable(markup, isForbidden)) {
+    return markup;
   }
 
-  if (result !== original) {
-    cleanMarkup(markup, true);
+  const contents = parse(markup.replace(/<(\/?)noscript(?![^\s/>])/gi, `<$1${STAND_IN}`));
+  clean(contents, isForbidden);
+  let result = write(contents);
+
+  if (!isStable(result, isForbidden)) {
+    // Without these, every parser finds the same tags.
+    removeMarkupInRaw(contents);
+    result = write(contents);
+  }
+
+  const filtered = $.htmlPrefilter(result);
+  if (filtered !== result && !isHarmless(filtered, isForbidden)) {
+    // It takes what looks like a tag in an attribute or a comment for one.
+    removeMarkupInRaw(contents);
+    removeMarkupInData(contents);
+    result = write(contents);
   }
   return result;
 }
