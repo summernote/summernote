@@ -142,7 +142,7 @@ export const test = base.extend({
    * Everything that went wrong on the page. Checked after every test, so a
    * script error fails it even when the assertions pass.
    */
-  problems: [async({ page }, use) => {
+  problems: [async({ page }, use, testInfo) => {
     const problems = [];
     page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
@@ -161,6 +161,10 @@ export const test = base.extend({
 
     await use(problems);
 
+    // test.fail() expects its own assertion to fail, not the page to break.
+    if (problems.length) {
+      testInfo.expectedStatus = 'passed';
+    }
     expect(problems, 'errors on the page').toEqual([]);
   }, { auto: true }],
 

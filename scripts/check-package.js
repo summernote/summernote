@@ -150,7 +150,7 @@ function checkScriptTag(file, code, version, style) {
   if (added.length) report(`${file}: adds unexpected globals: ${added.join(', ')}`);
 }
 
-function checkAMD(file, code, version, style) {
+function checkAMD(file, code, findProblem) {
   const calls = [];
   const define = (...args) => calls.push(args);
   define.amd = {};
@@ -167,7 +167,7 @@ function checkAMD(file, code, version, style) {
     report(`${file}: failed to load as an AMD module: ${error.message}`);
     return;
   }
-  const problem = describe(jQuery, version, style);
+  const problem = findProblem(jQuery);
   if (problem) report(`${file}: loaded as an AMD module, it ${problem}`);
 }
 
@@ -211,7 +211,7 @@ function createProject(dir, packageDir) {
       env: cleanEnv(),
       encoding: 'utf-8',
     });
-    const label = `require('${ids[ids.length - 1]}')`;
+    const label = ids.map(id => `require('${id}')`).join(', ');
     if (result.status !== 0) {
       report(`${label}: failed: ${result.error || result.stderr.slice(-500)}`);
       return null;
@@ -354,9 +354,17 @@ function checkPackage(tarball, tempDir) {
       if (!files.includes(file)) continue; // already reported
       const code = read(file);
       checkScriptTag(file, code, version, style);
-      checkAMD(file, code, version, style);
+      checkAMD(file, code, ($) => describe($, version, style));
       requireFrom(version, style, `summernote/${file}`);
     }
+  }
+
+  // Unlike the other languages, English is UMD. It is loaded first, as the
+  // bundles contain it as well.
+  for (const file of ['dist/lang/summernote-en-US.js', 'dist/lang/summernote-en-US.min.js']) {
+    if (!files.includes(file)) continue; // already reported
+    checkAMD(file, read(file), ($) => ($.summernote && $.summernote.lang['en-US'] ? null : 'did not add en-US'));
+    requireFrom(version, 'bs3', `summernote/${file}`, 'summernote');
   }
 
   // the rest needs a working summernote
