@@ -898,7 +898,7 @@ export default {
       if (!wrappedRange && arguments.length === 1) {
         let bodyElement: Node = arguments[0];
         if (dom.isEditable(bodyElement)) {
-          bodyElement = bodyElement.lastChild!;
+          bodyElement = bodyElement.lastChild || bodyElement;
         }
         return this.createFromBodyElement(bodyElement, dom.emptyPara === arguments[0].innerHTML);
       }

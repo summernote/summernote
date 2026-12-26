@@ -216,6 +216,21 @@ describe('base:core.range', () => {
     });
   });
 
+  describe('create', () => {
+    it('should return a point in an editable without children when there is no selection', () => {
+      const $cont = $('<div class="note-editable"></div>').appendTo('body');
+      document.getSelection().removeAllRanges();
+
+      const rng = range.create($cont[0]);
+      expect(rng.sc).toBe($cont[0]);
+      rng.select();
+      rng.insertNode($('<b>bold</b>')[0]);
+      expect($cont.html()).toBe('<p><b>bold</b><br></p>');
+
+      $cont.remove();
+    });
+  });
+
   describe('insertNode', () => {
     it('should split paragraph when inserting a block element', () => {
       var $cont = $('<div class="note-editable"><p><b>bold</b></p></div>');
