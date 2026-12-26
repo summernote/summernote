@@ -1,0 +1,78 @@
+/**
+ * AutoLink.spec.js
+ * (c) 2015~ Summernote Team
+ * summernote may be freely distributed under the MIT license./
+ */
+
+import { describe, it, expect, vi } from 'vitest';
+import { dispatchKey, select } from '/test/util';
+import $ from 'jquery';
+import key from '@/js/core/key';
+import Context from '@/js/Context';
+import '@/styles/lite/summernote-lite';
+
+describe('AutoLink', () => {
+  let context, $editable;
+
+  // create an editor which has the text, and press the key at the end of it
+  function typeAfter(text, keyName, { options, modifiers } = {}) {
+    $('body').empty(); // important !
+    const $note = $('<div></div>').append($('<p></p>').text(text)).appendTo('body');
+    context = new Context($note, $.extend(true, {}, $.summernote.options, options));
+    $editable = context.layoutInfo.editable;
+    context.invoke('editor.focus');
+    select($editable.find('p')[0].firstChild, text.length);
+
+    dispatchKey($editable[0], 'keydown', key.code[keyName], modifiers);
+    dispatchKey($editable[0], 'keyup', key.code[keyName], modifiers);
+  }
+
+  it('should link the last word by SPACE', () => {
+    const onChange = vi.fn();
+    typeAfter('see www.summernote.org', 'SPACE', { options: { callbacks: { onChange } } });
+
+    const contents = '<p>see <a href="http://www.summernote.org" target="_blank">www.summernote.org</a></p>';
+    expect($editable.html()).toBe(contents);
+    expect(onChange.mock.lastCall[0]).toBe(contents);
+  });
+
+  it('should link the last word by ENTER', () => {
+    typeAfter('https://summernote.org', 'ENTER');
+    expect($editable.find('p')).toHaveLength(2);
+    expect($editable.find('p').first().html())
+      .toBe('<a href="https://summernote.org" target="_blank">https://summernote.org</a>');
+  });
+
+  it('should keep the scheme of the word', () => {
+    ['ftp://summernote.org', 'mailto:hello@summernote.org', 'tel:123456'].forEach((url) => {
+      typeAfter(url, 'SPACE');
+      expect($editable.find('a').attr('href'), `link of ${url}`).toBe(url);
+    });
+  });
+
+  it('should not link ordinary words', () => {
+    ['summernote', 'summernote.org', '10:30'].forEach((text) => {
+      typeAfter(text, 'SPACE');
+      expect($editable.html()).toBe(`<p>${text}</p>`);
+    });
+  });
+
+  it('should not link by the other keys', () => {
+    typeAfter('www.summernote.org', 'RIGHT');
+    expect($editable.html()).toBe('<p>www.summernote.org</p>');
+  });
+
+  it('should respect linkTargetBlank and showDomainOnlyForAutolink', () => {
+    typeAfter('https://www.summernote.org/deep/dive', 'SPACE', {
+      options: { linkTargetBlank: false, showDomainOnlyForAutolink: true },
+    });
+    expect($editable.html()).toBe('<p><a href="https://www.summernote.org/deep/dive">summernote.org</a></p>');
+  });
+
+  // FIXME: AutoLink puts the typed text by `.html()`, so that it is parsed as markup: &copy= becomes ©=
+  it.fails('should keep the typed text as it is', () => {
+    typeAfter('www.summernote.org/?a=1&copy=2', 'SPACE');
+    expect($editable.find('a')).toHaveLength(1);
+    expect($editable.find('a').text()).toBe('www.summernote.org/?a=1&copy=2');
+  });
+});
