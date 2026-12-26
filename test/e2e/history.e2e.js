@@ -1,7 +1,7 @@
 import { test, expect } from './support/fixtures.js';
 
 // Typing is recorded late: on Space, Enter, Backspace, Delete and mouseup, and
-// by undo() itself when the content differs from the last record. Every step
+// before a command and by undo() itself when the content differs from the last record. Every step
 // below is therefore a word or a paragraph, never a single character.
 
 test('undo and redo walk through the typed paragraphs', async({ editor }) => {
@@ -13,9 +13,14 @@ test('undo and redo walk through the typed paragraphs', async({ editor }) => {
 
   await editor.undo();
   await editor.expectHtml('<p>one</p><p><br></p>');
+  // Undoing Enter only joins the paragraphs, it keeps the typed text.
+  await editor.undo();
+  await editor.expectHtml('<p>one</p>');
   await editor.undo();
   await editor.expectHtml('<p><br></p>');
 
+  await editor.redo();
+  await editor.expectHtml('<p>one</p>');
   await editor.redo();
   await editor.expectHtml('<p>one</p><p><br></p>');
   await editor.redo();
@@ -76,9 +81,9 @@ test('undoing a command keeps the text typed before it', async({ editor }) => {
   await editor.expectHtml('<p>one <b>two</b></p>');
   await editor.undo();
   await expect(editor.editable.locator('b')).toHaveCount(0);
+  await expect(editor.editable).toHaveText('one two');
+  expect(await editor.selectedText()).toBe('two');
 
-  // Bug: beforeCommand() does not record the text typed since the last record,
-  // so the first undo after a command takes back that text along with it.
-  test.fail();
-  await expect(editor.editable).toHaveText('one two', { timeout: 1000 });
+  await editor.redo();
+  await editor.expectHtml('<p>one <b>two</b></p>');
 });

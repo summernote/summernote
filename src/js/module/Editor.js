@@ -681,6 +681,10 @@ export default class Editor {
 
     // keep focus on editable before command execution
     this.focus();
+
+    // record what was typed since the last record, so that undoing the command
+    // does not take it back as well
+    this.history.recordChanges();
   }
 
   /**
