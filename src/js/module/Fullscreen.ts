@@ -34,8 +34,8 @@ export default class Fullscreen {
   resizeTo(size: { h: number | string }) {
     this.$editable.css('height', size.h);
     this.$codable.css('height', size.h);
-    if (this.$codable.data('cmeditor')) {
-      this.$codable.data('cmeditor').setsize(null, size.h);
+    if (this.$codable.data('cmEditor')) {
+      this.$codable.data('cmEditor').setSize(null, size.h);
     }
   }
 
@@ -47,14 +47,15 @@ export default class Fullscreen {
     const isFullscreen = this.isFullscreen();
     this.$scrollbar.toggleClass(this.scrollbarClassName, isFullscreen);
     if (isFullscreen) {
-      this.$editable.data('orgHeight', this.$editable.css('height'));
-      this.$editable.data('orgMaxHeight', this.$editable.css('maxHeight'));
+      // jQuery measures it without its padding while the code view hides it
+      this.$editable.data('orgHeight', this.$editable[0].style.height || this.$editable.css('height'));
+      this.$editable.data('orgMaxHeight', this.$editable[0].style.maxHeight);
       this.$editable.css('maxHeight', '');
       this.$window.on('resize', this.onResize).trigger('resize');
     } else {
       this.$window.off('resize', this.onResize);
       this.resizeTo({ h: this.$editable.data('orgHeight') });
-      this.$editable.css('maxHeight', this.$editable.css('orgMaxHeight'));
+      this.$editable.css('maxHeight', this.$editable.data('orgMaxHeight'));
     }
 
     this.context.invoke('toolbar.updateFullscreen', isFullscreen);
