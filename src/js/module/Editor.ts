@@ -165,7 +165,7 @@ export default class Editor {
     });
 
     this.fontSize = this.wrapCommand((value) => {
-      const unit = this.currentStyle()['font-size-unit'];
+      const unit = this.currentStyle()['font-size-unit'] || 'px';
       return this.fontStyling('font-size', (value as string) + unit);
     });
 

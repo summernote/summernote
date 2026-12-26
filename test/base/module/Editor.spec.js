@@ -737,4 +737,17 @@ describe('Editor', () => {
       expect($editable[0].contains(editor.getLastRange().sc)).toBe(true);
     });
   });
+
+  describe('fontSize', () => {
+    it('should use px if the current size has no unit', () => {
+      $editable.appendTo('body');
+      context.invoke('code', '<p style="font-size: calc(10px + 1vw)">hello</p>');
+      range.createFromNode($editable.find('p')[0].firstChild).select();
+      editor.setLastRange();
+
+      editor.fontSize('18');
+
+      expect($editable.find('span')[0].style.fontSize).toBe('18px');
+    });
+  });
 });
