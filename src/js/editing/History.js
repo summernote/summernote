@@ -83,10 +83,7 @@ export default class History {
    * undo
    */
   undo() {
-    // Create snap shot if not yet recorded
-    if (this.$editable.html() !== this.stack[this.stackOffset].contents) {
-      this.recordUndo();
-    }
+    this.recordChanges();
 
     if (this.stackOffset > 0) {
       this.stackOffset--;
@@ -102,6 +99,30 @@ export default class History {
       this.stackOffset++;
       this.applySnapshot(this.stack[this.stackOffset]);
     }
+  }
+
+  /**
+   * Create a snapshot if the contents are not yet recorded
+   */
+  recordChanges() {
+    if (this.stack.length && !this.isRecorded()) {
+      this.recordUndo();
+    }
+  }
+
+  /**
+   * Record the result of a command. If it changed nothing, update the last
+   * record instead of adding a step that undoes nothing.
+   */
+  recordCommand() {
+    if (this.stack.length && this.isRecorded()) {
+      this.stackOffset--;
+    }
+    this.recordUndo();
+  }
+
+  isRecorded() {
+    return this.$editable.html() === this.stack[this.stackOffset].contents;
   }
 
   /**

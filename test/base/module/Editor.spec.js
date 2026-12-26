@@ -62,6 +62,31 @@ describe('Editor', () => {
     });
   });
 
+  describe('editable attributes', () => {
+    function createEditable(extraOptions) {
+      const options = $.extend({}, $.summernote.options, extraOptions);
+      return new Context($('<div><p>hello</p></div>'), options).layoutInfo.editable;
+    }
+
+    it('should set spellcheck and autocorrect to "true" by default', () => {
+      const $customEditable = createEditable({});
+      expect($customEditable.attr('spellcheck')).toEqual('true');
+      expect($customEditable.attr('autocorrect')).toEqual('true');
+    });
+
+    // jQuery 4 removes an attribute for .attr(name, false)
+    it('should set spellcheck and autocorrect to "false" when spellCheck is false', () => {
+      const $customEditable = createEditable({ spellCheck: false });
+      expect($customEditable.attr('spellcheck')).toEqual('false');
+      expect($customEditable.attr('autocorrect')).toEqual('false');
+    });
+
+    it('should set data-gramm to "false" when disableGrammar is true', () => {
+      const $customEditable = createEditable({ disableGrammar: true });
+      expect($customEditable.attr('data-gramm')).toEqual('false');
+    });
+  });
+
   describe('undo and redo', () => {
     it('should control history', async() => {
       editor.insertText(' world');
@@ -510,6 +535,21 @@ describe('Editor', () => {
       });
 
       await expectContentsAwait(context, '<p><a href="http://summernote.org" target="_blank">summernote</a></p>');
+    });
+
+    it('should add noopener by the option in the settings', async() => {
+      expect($.summernote.options).toHaveProperty('linkAddNoOpener', false);
+      context.options.linkAddNoOpener = true;
+      range.createFromNode($editable.find('p')[0].childNodes[0]).select();
+
+      editor.createLink({
+        url: 'http://summernote.org',
+        text: 'summernote',
+        range: range.createFromNode($editable.find('p')[0].childNodes[0]),
+        isNewWindow: true,
+      });
+
+      await expectContentsAwait(context, '<p><a href="http://summernote.org" target="_blank" rel="noopener">summernote</a></p>');
     });
 
     it('should create a relative link without scheme', async() => {

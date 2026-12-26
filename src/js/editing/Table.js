@@ -366,8 +366,6 @@ export default class Table {
   addCol(rng, position) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell);
     const row = $(cell).closest('tr');
-    const rowsGroup = $(row).siblings();
-    rowsGroup.push(row);
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Column,
       TableResultAction.requestAction.Add, $(row).closest('table')[0]);
@@ -418,7 +416,9 @@ export default class Table {
       }
 
       if (attrList[i].specified) {
-        resultStr += ' ' + attrList[i].name + '=\'' + attrList[i].value + '\'';
+        // the value is parsed again: a quote in it must not end it
+        const value = attrList[i].value.replace(/[&'<>]/g, (char) => '&#' + char.charCodeAt(0) + ';');
+        resultStr += ' ' + attrList[i].name + '=\'' + value + '\'';
       }
     }
 

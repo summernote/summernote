@@ -1,11 +1,13 @@
-# dot files
-.agignore
-.jshintignore
-.jshintrc
-.travis.yml
+# Publish only what is listed here. Everything else at the root (tests, docs,
+# tooling, editor and agent settings) stays out without having to be named.
+# scripts/check-package.js verifies the result.
+/*
+!/dist
+!/src
+!/CHANGES.md
+!/LICENSE
+!/README.md
 
-Gruntfile.js
-MAINTAIN.md
-grunts/
-test/
-coverage/
+# attached to the GitHub release instead
+/dist/*.zip
+.DS_Store
