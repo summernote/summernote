@@ -369,4 +369,23 @@ describe('Buttons', () => {
       expect($editable.find('p').css('text-align')).to.equal('center');
     });
   });
+
+  describe('current font name', () => {
+    it('should not keep the previous font if none of the selection is installed', () => {
+      const $name = $toolbar.find('.note-current-fontname');
+      const buttons = context.modules.buttons;
+      buttons.isFontInstalled = (name) => name === 'Arial';
+      const show = (fonts) => {
+        $editable.find('p').css('font-family', fonts);
+        range.createFromNode($editable.find('p')[0]).normalize().select();
+        buttons.updateCurrentStyle();
+      };
+
+      show('Arial');
+      expect($name.text()).to.equal('Arial');
+      show('Missing');
+      expect($name.text()).to.equal('');
+      expect($name[0].style.fontFamily).to.equal('');
+    });
+  });
 });
