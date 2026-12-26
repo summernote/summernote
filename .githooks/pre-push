@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run lint and the unit tests on the working tree before a push. CI also
+# builds and runs the browser tests; `yarn verify:full` does that locally.
+# Bypass with `git push --no-verify`.
+set -euo pipefail
+
+# Deleting a remote branch pushes no code. Git sends one line per ref:
+# <local ref> <local sha> <remote ref> <remote sha>, all zeros to delete.
+pushes_code=
+while read -r _ local_sha _; do
+  case "$local_sha" in
+    *[!0]*) pushes_code=1 ;;
+  esac
+done
+if [ -z "$pushes_code" ]; then
+  exit 0
+fi
+
+# Refuse rather than skip: a skipped check looks the same as a passed one.
+if ! command -v yarn >/dev/null 2>&1 || [ ! -d node_modules ]; then
+  echo "pre-push: yarn or node_modules not found; run 'yarn install'." >&2
+  exit 1
+fi
+
+exec yarn -s verify
