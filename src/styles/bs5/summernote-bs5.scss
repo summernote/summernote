@@ -5,6 +5,21 @@
   background: $background-color;
 }
 
+// Bootstrap 5.2 and later leave the position to Popper, which summernote does
+// not use for its popovers.
+.note-popover.popover {
+  position: absolute;
+
+  &[data-popper-placement^="bottom"] {
+    margin-top: 0.5rem; // the height of the arrow
+  }
+
+  .popover-arrow {
+    position: absolute;
+    left: 20px;
+  }
+}
+
 .note-btn-group .note-btn {
   border-color: $border-color;
   padding: 0.28rem 0.65rem;

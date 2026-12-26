@@ -68,6 +68,34 @@ for (const style of Object.keys(styles)) {
       await editor.expectHtml('<p>hello<a href="http://example.com" target="_blank">site</a></p>');
     });
 
+    test('shows the popovers below their target', async({ editor, page }) => {
+      const image = '<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="50" height="50">';
+      await editor.open({
+        style,
+        html: `<p><a href="#">link</a></p><table><tbody><tr><td>cell</td></tr></tbody></table><p>${image}</p>`,
+        options: { height: 400, popatmouse: false },
+      });
+
+      for (const [name, selector] of [['link', 'a'], ['table', 'td'], ['image', 'img']]) {
+        const popover = page.locator(`.note-${name}-popover`);
+        const node = editor.editable.locator(selector);
+        await node.click();
+        await expect(popover).toBeVisible();
+
+        const box = await popover.boundingBox();
+        const target = await node.boundingBox();
+        // An image popover starts at the top of the image.
+        const top = target.y + (name === 'image' ? 0 : target.height);
+        expect(Math.abs(box.x - target.x), `${name}: left`).toBeLessThan(20);
+        expect(box.y - top, `${name}: top`).toBeGreaterThan(-5);
+        expect(box.y - top, `${name}: top`).toBeLessThan(30);
+        expect(box.width, `${name}: width`).toBeLessThan(500);
+
+        // It may cover the next target.
+        await page.evaluate(() => window.$('.note-popover').hide());
+      }
+    });
+
     test('gives the element back on destroy', async({ editor, page }) => {
       await editor.open({ style, html: '<p>hello</p>' });
       await editor.focus();
