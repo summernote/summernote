@@ -7,6 +7,7 @@ import type dom from './core/dom';
 import type lists from './core/lists';
 import type range from './core/range';
 import type { CodeMirrorEditor } from './module/Codeview';
+import type Editor from './module/Editor';
 
 export type { Context };
 export type { WrappedRange } from './core/range';
@@ -300,8 +301,9 @@ export type Memo = any;
 type Callback<Args extends unknown[] = []> = ((this: HTMLElement, ...args: Args) => unknown) | null;
 
 export interface Callbacks {
-  /** Replaces `formatBlock`. Called with the editor module as `this`. */
+  /** Replaces `formatBlock`. Unlike the others, it gets the editor module as `this`. */
   onApplyCustomStyle: ((
+    this: Editor,
     $target: JQuery | undefined,
     context: Context,
     onFormatBlock: (tagName: string, $target?: JQuery) => void
@@ -328,7 +330,7 @@ export interface Callbacks {
   onScroll: Callback<[event: JQuery.TriggeredEvent]>;
   /** The callback of an event that a plugin triggers. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [name: `on${string}`]: ((this: HTMLElement, ...args: any[]) => unknown) | null;
+  [name: `on${string}`]: ((this: any, ...args: any[]) => unknown) | null;
 }
 
 /** The options as an editor sees them, with every default filled in. */
@@ -355,6 +357,8 @@ export interface Settings {
     link: ToolbarGroup[];
     table: ToolbarGroup[];
     air: ToolbarGroup[];
+    /** The popover of a plugin. */
+    [name: string]: ToolbarGroup[];
   };
 
   linkAddNoReferrer: boolean;

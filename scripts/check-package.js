@@ -348,7 +348,11 @@ function checkTypes(dir) {
     const options: Options = {
       height: 300,
       toolbar: [['font', ['bold', 'clear']]],
-      callbacks: { onChange(contents) { contents.trim(); } },
+      popover: { plugin: [['group', ['button']]] },
+      callbacks: {
+        onChange(contents) { contents.trim(); },
+        onApplyCustomStyle($target) { return $target && this.options.styleTags; },
+      },
       optionOfPlugin: true,
     };
     $('#editor').summernote(options).addClass('ready');
