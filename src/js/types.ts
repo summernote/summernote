@@ -306,7 +306,8 @@ export interface Callbacks {
     this: Editor,
     $target: JQuery | undefined,
     context: Context,
-    onFormatBlock: (tagName: string, $target?: JQuery) => void
+    onFormatBlock: (tagName: string, $target?: JQuery) => void,
+    tagName: string
   ) => unknown) | null;
   onBeforeCommand: Callback<[contents: string]>;
   onBlur: Callback<[event: JQuery.TriggeredEvent]>;

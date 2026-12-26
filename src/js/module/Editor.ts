@@ -284,7 +284,7 @@ export default class Editor {
     this.formatBlock = this.wrapCommand((tagName, $target) => {
       const onApplyCustomStyle = this.options.callbacks.onApplyCustomStyle;
       if (onApplyCustomStyle) {
-        onApplyCustomStyle.call(this, $target, this.context, this.onFormatBlock);
+        onApplyCustomStyle.call(this, $target, this.context, this.onFormatBlock.bind(this), tagName);
       } else {
         this.onFormatBlock(tagName, $target);
       }

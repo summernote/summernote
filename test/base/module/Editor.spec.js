@@ -646,4 +646,29 @@ describe('Editor', () => {
       await expectContentsAwait(context, '<a href="http://summernote.org">hello</a>');
     });
   });
+
+  describe('onApplyCustomStyle', () => {
+    function selectAll() {
+      $editable.appendTo('body');
+      range.createFromNode($editable.find('p')[0]).normalize().select();
+    }
+
+    it('should get an onFormatBlock that applies the class of the target', () => {
+      context.options.callbacks = {
+        onApplyCustomStyle: ($target, context, onFormatBlock) => onFormatBlock('h4', $target),
+      };
+      selectAll();
+      editor.formatBlock('h4', $('<h4 class="custom"></h4>'));
+      expectContents(context, '<h4 class="custom">hello</h4>');
+    });
+
+    it('should get the tag name last, as a shortcut has no target', () => {
+      context.options.callbacks = {
+        onApplyCustomStyle: ($target, context, onFormatBlock, tagName) => onFormatBlock(tagName, $target),
+      };
+      selectAll();
+      editor.formatH2();
+      expectContents(context, '<h2>hello</h2>');
+    });
+  });
 });
