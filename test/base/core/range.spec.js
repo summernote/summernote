@@ -570,6 +570,12 @@ describe('base:core.range', () => {
       expect($(last).text()).toBe('');
     });
 
+    it('should keep the blank lines behind a caret', () => {
+      const node = editable('<p>ab<br><br></p>');
+      range.create(node.firstChild.firstChild, 2).pasteHTML('<p>X</p>');
+      expect(node.innerHTML).toBe('<p>ab</p><p>X</p><p><br><br></p>');
+    });
+
     it('should delete a table that is selected as a whole', () => {
       const node = editable('<p>ab</p><table><tbody><tr><td>x</td></tr></tbody></table><p>cd</p>');
       range.create(node.firstChild.firstChild, 1, node.lastChild.firstChild, 1).deleteContents();

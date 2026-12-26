@@ -153,7 +153,9 @@ function isBlankText(node: Node): boolean {
 
 /** Whether splitting or deleting left nothing in the node but empty elements. */
 function isLeftover(node: Node): boolean {
-  return dom.listDescendant(node, (child) => !dom.hasChildren(child)).every((leaf) => (
+  const leaves = dom.listDescendant(node, (child) => !dom.hasChildren(child));
+  // one <br> only holds the line open, more are blank lines
+  return leaves.filter(dom.isBR).length < 2 && leaves.every((leaf) => (
     dom.isBR(leaf) || isBlankText(leaf) ||
     (dom.isElement(leaf) && !dom.isVoid(leaf) && !leaf.attributes.length)
   ));
