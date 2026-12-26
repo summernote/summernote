@@ -285,6 +285,33 @@ describe('Editor', () => {
       );
     });
 
+    [
+      ['a part of a paragraph', 1, 3, 'one <b>bravo</b> end', '<p>hone <b>bravo</b> end|lo</p>'],
+      ['a whole paragraph', 0, 5, 'one <b>bravo</b>', '<p>one <b>bravo|</b></p>'],
+      ['the start of a paragraph', 0, 2, 'x<p>a</p>', '<p>x</p><p>a|</p><p>llo</p>'],
+    ].forEach(([name, so, eo, markup, expected]) => {
+      it('should replace ' + name + ' and put the caret behind', () => {
+        context.layoutInfo.editor.appendTo('body');
+        const text = $editable.find('p')[0].firstChild;
+        editor.setLastRange(range.create(text, so, text, eo).select());
+        editor.pasteHTML(markup);
+
+        const selection = document.getSelection();
+        expect(selection.isCollapsed).toBe(true);
+        selection.getRangeAt(0).insertNode(document.createTextNode('|'));
+        expectContents(context, expected);
+      });
+    });
+
+    it('should paste inline nodes into an empty editor', () => {
+      context.layoutInfo.editor.appendTo('body');
+      $editable.empty();
+      editor.setLastRange(range.create($editable[0], 0).select());
+      editor.pasteHTML('one <b>bravo</b> end');
+
+      expectContents(context, '<p>one <b>bravo</b> end<br></p>');
+    });
+
     it('should not call change event more than once per paste event', () => {
       var generateLargeHtml = () => {
         var html = '<div>';

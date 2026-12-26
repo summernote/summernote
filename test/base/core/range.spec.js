@@ -282,6 +282,59 @@ describe('base:core.range', () => {
 
       expect($cont.html()).to.equalsIgnoreCase('<p><b>bo</b><span>span</span></p><p><i>italic</i></p><p><b>ld</b></p>');
     });
+
+    const inline = 'one <b>bravo</b> end';
+    const text = (node) => node.nodeType === 3 ? node : node.firstChild;
+
+    // the range starts in the first and ends in the last of `nodes`
+    [
+      ['inside a paragraph', '<p>hello</p>', 'p', 2, 4, inline, '<p>heone <b>bravo</b> endo</p>'],
+      ['at the start of a paragraph', '<p>hello</p>', 'p', 0, 3, inline, '<p>one <b>bravo</b> endlo</p>'],
+      ['of a whole paragraph', '<p>hello</p>', 'p', 0, 5, inline, '<p>one <b>bravo</b> end</p>'],
+      ['over two paragraphs', '<p>one</p><p>two</p>', 'p', 2, 1, inline, '<p>onone <b>bravo</b> end</p><p>wo</p>'],
+      ['of styled text', '<p>he<i>bold</i>lo</p>', 'i', 1, 3, inline, '<p>he<i>b</i>one <b>bravo</b> end<i>d</i>lo</p>'],
+      ['of all styled text', '<p>he<i>bold</i></p>', 'i', 0, 4, inline, '<p>heone <b>bravo</b> end<i></i></p>'],
+      ['of text without a paragraph', '<blockquote>hello</blockquote>', 'blockquote', 2, 4, inline, '<blockquote><p>heone <b>bravo</b> endo</p></blockquote>'],
+      ['with inline and block nodes', '<p>hello</p>', 'p', 2, 4, 'x<p>a</p>y<hr>z', '<p>hex</p><p>a</p><p>y</p><hr><p>zo</p>'],
+    ].forEach(([name, html, selector, so, eo, markup, expected]) => {
+      it('should replace a selection ' + name, () => {
+        const $cont = $('<div class="note-editable"></div>').html(html);
+        const $nodes = $cont.find(selector);
+        const contents = range.create(text($nodes[0]), so, text($nodes.last()[0]), eo).pasteHTML(markup);
+
+        expect($cont.html()).toBe(expected);
+        expect(contents.map((node) => node.outerHTML || node.data).join('')).toBe(markup);
+      });
+    });
+
+    [
+      ['a paragraph', '<p>text</p>', 'p', inline, '<p>one <b>bravo</b> endtext</p>'],
+      ['styled text', '<p><i>text</i></p>', 'i', inline, '<p>one <b>bravo</b> end<i>text</i></p>'],
+      ['a paragraph with block nodes', '<p>text</p>', 'p', '<p>a</p><p>b</p>', '<p><br></p><p>a</p><p>b</p><p>text</p>'],
+      ['a paragraph with inline and block nodes', '<p>text</p>', 'p', 'x<p>a</p>y', '<p>x</p><p>a</p><p>ytext</p>'],
+      ['a cell', '<table><tbody><tr><td>text</td></tr></tbody></table>', 'td', '<p>a</p><p>b</p>', '<table><tbody><tr><td><p>a</p><p>b</p>text</td></tr></tbody></table>'],
+    ].forEach(([name, html, selector, markup, expected]) => {
+      it('should keep the order at the start of ' + name, () => {
+        const $cont = $('<div class="note-editable"></div>').html(html);
+        range.create(text($cont.find(selector)[0]), 0).pasteHTML(markup);
+
+        expect($cont.html()).toBe(expected);
+      });
+    });
+
+    it('should not leave an empty list between block nodes', () => {
+      const $cont = $('<div class="note-editable"><ul><li>text</li></ul></div>');
+      range.create($cont.find('li')[0].firstChild, 2).pasteHTML('<p>a</p><p>b</p>');
+
+      expect($cont.html()).toBe('<ul><li>te</li></ul><p>a</p><p>b</p><ul><li>xt</li></ul>');
+    });
+
+    it('should not remove an inserted node that is empty', () => {
+      const $cont = $('<div class="note-editable"><hr><p>text</p></div>');
+      range.create($cont[0], 0).pasteHTML('<p>a</p><hr>');
+
+      expect($cont.html()).toBe('<p>a</p><hr><hr><p>text</p>');
+    });
   });
 
   describe('deleteContents', () => {

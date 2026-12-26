@@ -599,7 +599,9 @@ class WrappedRange {
     const info = dom.splitPoint(rng.getStartPoint(), dom.isInline(node));
     if (info.rightNode) {
       info.rightNode.parentNode!.insertBefore(node, info.rightNode);
-      if (dom.isEmpty(info.rightNode) && (doNotInsertPara || dom.isPara(node))) {
+      // an <hr> or a video has no children either, but is not empty
+      const isBlank = dom.isEmpty(info.rightNode) && (!dom.isVoid(info.rightNode) || dom.isBR(info.rightNode));
+      if (isBlank && (doNotInsertPara || dom.isPara(node))) {
         info.rightNode.parentNode!.removeChild(info.rightNode);
       }
     } else {
@@ -647,24 +649,37 @@ class WrappedRange {
    * @return {Node[]}
    */
   insertContents(container: Node): Node[] {
-    let childNodes: Node[] = lists.from(container.childNodes);
+    const childNodes: Node[] = lists.from(container.childNodes);
 
-    // const rng = this.wrapBodyInlineWithPara().deleteContents();
-    const rng = this;
-    let reversed = false;
+    // Delete the contents once: the range is stale after that.
+    const rng = childNodes.some(dom.isInline) ? this.wrapBodyInlineWithPara().deleteContents() : this;
 
-    if (rng.so >= 0) {
-      childNodes = childNodes.reverse();
-      reversed = true;
+    // Splitting at the start of a text leaves the text on the right, so move the
+    // point out to where it stays on the left of everything that is inserted.
+    let point = rng.getStartPoint();
+    while (dom.isLeftEdgePoint(point) && dom.isInline(point.node)) {
+      point = { node: point.node.parentNode!, offset: dom.position(point.node) };
     }
 
-    childNodes = childNodes.map(function(childNode) {
-      return rng.insertNode(childNode, !dom.isInline(childNode));
+    // from the last to the first
+    let next: Node | undefined;
+    childNodes.slice().reverse().forEach((node) => {
+      const isInline = dom.isInline(node);
+      if (!next) {
+        rng.insertNode(node, !isInline);
+      } else if (isInline === dom.isInline(next)) {
+        next.parentNode!.insertBefore(node, next);
+      } else {
+        const info = dom.splitPoint(point, isInline);
+        info.container.insertBefore(node, info.rightNode || null);
+        // the split left a <br> to hold the empty paragraph open
+        if (isInline && dom.isBR(node.nextSibling) && !node.previousSibling && !node.nextSibling.nextSibling) {
+          dom.remove(node.nextSibling);
+        }
+      }
+      next = node;
     });
 
-    if (reversed) {
-      childNodes = childNodes.reverse();
-    }
     return childNodes;
   }
 
