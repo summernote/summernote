@@ -4,6 +4,44 @@ import func from './func';
 import lists from './lists';
 import dom from './dom';
 
+/** A point of the DOM tree. */
+type BoundaryPoint = { node: Node; offset: number };
+
+/** The start and the end of a range. */
+export interface BoundaryPoints {
+  sc: Node;
+  so: number;
+  ec: Node;
+  eo: number;
+}
+
+/** A range as offsets from an ancestor, which outlives changes of the nodes. */
+export interface Bookmark {
+  s: { path: number[]; offset: number };
+  e: { path: number[]; offset: number };
+}
+
+type NodePredicate = (node: Node) => boolean;
+
+/** The range of old IE, which the types of the DOM no longer have. */
+interface TextRange {
+  text: string;
+  collapse(toStart?: boolean): void;
+  compareEndPoints(how: string, sourceRange: TextRange): number;
+  duplicate(): TextRange;
+  moveStart(unit: string, count?: number): number;
+  moveToElementText(element: Node): void;
+  parentElement(): Element;
+  select(): void;
+  setEndPoint(how: string, sourceRange: TextRange): void;
+}
+
+type TextRangeBody = HTMLElement & { createTextRange(): TextRange };
+type TextRangeDocument = Document & { selection: { createRange(): TextRange } };
+
+/** `node` is never set, but `createFromSelection` reads it. */
+type TextRangePoint = { cont: Node; offset: number; node?: Node };
+
 /**
  * return boundaryPoint from TextRange, inspired by Andy Na's HuskyRange.js
  *
@@ -13,13 +51,13 @@ import dom from './dom';
  *
  * @see http://msdn.microsoft.com/en-us/library/ie/ms535872(v=vs.85).aspx
  */
-function textRangeToPoint(textRange, isStart) {
-  let container = textRange.parentElement();
+function textRangeToPoint(textRange: TextRange, isStart: boolean): TextRangePoint {
+  let container: Node = textRange.parentElement();
   let offset;
 
-  const tester = document.body.createTextRange();
-  let prevContainer;
-  const childNodes = lists.from(container.childNodes);
+  const tester = (document.body as TextRangeBody).createTextRange();
+  let prevContainer: Node | undefined;
+  const childNodes: Node[] = lists.from(container.childNodes);
   for (offset = 0; offset < childNodes.length; offset++) {
     if (dom.isText(childNodes[offset])) {
       continue;
@@ -32,8 +70,8 @@ function textRangeToPoint(textRange, isStart) {
   }
 
   if (offset !== 0 && dom.isText(childNodes[offset - 1])) {
-    const textRangeStart = document.body.createTextRange();
-    let curTextNode = null;
+    const textRangeStart = (document.body as TextRangeBody).createTextRange();
+    let curTextNode: Node | null = null;
     textRangeStart.moveToElementText(prevContainer || container);
     textRangeStart.collapse(!prevContainer);
     curTextNode = prevContainer ? prevContainer.nextSibling : container.firstChild;
@@ -42,21 +80,21 @@ function textRangeToPoint(textRange, isStart) {
     pointTester.setEndPoint('StartToStart', textRangeStart);
     let textCount = pointTester.text.replace(/[\r\n]/g, '').length;
 
-    while (textCount > curTextNode.nodeValue.length && curTextNode.nextSibling) {
-      textCount -= curTextNode.nodeValue.length;
-      curTextNode = curTextNode.nextSibling;
+    while (textCount > curTextNode!.nodeValue!.length && curTextNode!.nextSibling) {
+      textCount -= curTextNode!.nodeValue!.length;
+      curTextNode = curTextNode!.nextSibling;
     }
 
     // [workaround] enforce IE to re-reference curTextNode, hack
-    const dummy = curTextNode.nodeValue; // eslint-disable-line
+    const dummy = curTextNode!.nodeValue; // eslint-disable-line
 
-    if (isStart && curTextNode.nextSibling && dom.isText(curTextNode.nextSibling) &&
-      textCount === curTextNode.nodeValue.length) {
-      textCount -= curTextNode.nodeValue.length;
-      curTextNode = curTextNode.nextSibling;
+    if (isStart && curTextNode!.nextSibling && dom.isText(curTextNode!.nextSibling) &&
+      textCount === curTextNode!.nodeValue!.length) {
+      textCount -= curTextNode!.nodeValue!.length;
+      curTextNode = curTextNode!.nextSibling;
     }
 
-    container = curTextNode;
+    container = curTextNode!;
     offset = textCount;
   }
 
@@ -71,14 +109,14 @@ function textRangeToPoint(textRange, isStart) {
  * @param {BoundaryPoint} point
  * @return {TextRange}
  */
-function pointToTextRange(point) {
-  const textRangeInfo = function(container, offset) {
-    let node, isCollapseToStart;
+function pointToTextRange(point: BoundaryPoint): TextRange {
+  const textRangeInfo = function(container: Node, offset: number): { node: Node; collapseToStart: boolean; offset: number } {
+    let node: Node, isCollapseToStart: boolean;
 
     if (dom.isText(container)) {
-      const prevTextNodes = dom.listPrev(container, func.not(dom.isText));
-      const prevContainer = lists.last(prevTextNodes).previousSibling;
-      node = prevContainer || container.parentNode;
+      const prevTextNodes: Node[] = dom.listPrev(container, func.not(dom.isText));
+      const prevContainer = lists.last(prevTextNodes)!.previousSibling;
+      node = prevContainer || container.parentNode!;
       offset += lists.sum(lists.tail(prevTextNodes), dom.nodeLength);
       isCollapseToStart = !prevContainer;
     } else {
@@ -98,7 +136,7 @@ function pointToTextRange(point) {
     };
   };
 
-  const textRange = document.body.createTextRange();
+  const textRange = (document.body as TextRangeBody).createTextRange();
   const info = textRangeInfo(point.node, point.offset);
 
   textRange.moveToElementText(info.node);
@@ -117,7 +155,17 @@ function pointToTextRange(point) {
    * @param {Number} eo - end offset
    */
 class WrappedRange {
-  constructor(sc, so, ec, eo) {
+  sc: Node;
+  so: number;
+  ec: Node;
+  eo: number;
+  isOnEditable: () => boolean;
+  isOnList: () => boolean;
+  isOnAnchor: () => boolean;
+  isOnCell: () => boolean;
+  isOnData: () => boolean;
+
+  constructor(sc: Node, so: number, ec: Node, eo: number) {
     this.sc = sc;
     this.so = so;
     this.ec = ec;
@@ -136,11 +184,11 @@ class WrappedRange {
   }
 
   // nativeRange: get nativeRange from sc, so, ec, eo
-  nativeRange() {
+  nativeRange(): Range {
     if (env.isW3CRangeSupport) {
       const w3cRange = document.createRange();
       w3cRange.setStart(this.sc, this.so);
-      w3cRange.setEnd(this.ec, this.ec.data ? Math.min(this.eo, this.ec.data.length) : this.eo);
+      w3cRange.setEnd(this.ec, (this.ec as Text).data ? Math.min(this.eo, (this.ec as Text).data.length) : this.eo);
 
       return w3cRange;
     } else {
@@ -154,11 +202,11 @@ class WrappedRange {
         offset: this.eo,
       }));
 
-      return textRange;
+      return textRange as unknown as Range;
     }
   }
 
-  getPoints() {
+  getPoints(): BoundaryPoints {
     return {
       sc: this.sc,
       so: this.so,
@@ -167,14 +215,14 @@ class WrappedRange {
     };
   }
 
-  getStartPoint() {
+  getStartPoint(): BoundaryPoint {
     return {
       node: this.sc,
       offset: this.so,
     };
   }
 
-  getEndPoint() {
+  getEndPoint(): BoundaryPoint {
     return {
       node: this.ec,
       offset: this.eo,
@@ -187,13 +235,13 @@ class WrappedRange {
   select() {
     const nativeRng = this.nativeRange();
     if (env.isW3CRangeSupport) {
-      const selection = document.getSelection();
+      const selection = document.getSelection()!;
       if (selection.rangeCount > 0) {
         selection.removeAllRanges();
       }
       selection.addRange(nativeRng);
     } else {
-      nativeRng.select();
+      (nativeRng as unknown as TextRange).select();
     }
 
     return this;
@@ -204,10 +252,10 @@ class WrappedRange {
    *
    * @return {WrappedRange}
    */
-  scrollIntoView(container) {
-    const height = $(container).height();
-    if (container.scrollTop + height < this.sc.offsetTop) {
-      container.scrollTop += Math.abs(container.scrollTop + height - this.sc.offsetTop);
+  scrollIntoView(container: HTMLElement) {
+    const height = $(container).height()!;
+    if (container.scrollTop + height < (this.sc as HTMLElement).offsetTop) {
+      container.scrollTop += Math.abs(container.scrollTop + height - (this.sc as HTMLElement).offsetTop);
     }
 
     return this;
@@ -216,14 +264,14 @@ class WrappedRange {
   /**
    * @return {WrappedRange}
    */
-  normalize() {
+  normalize(): WrappedRange {
     /**
      * @param {BoundaryPoint} point
      * @param {Boolean} isLeftToRight - true: prefer to choose right node
      *                                - false: prefer to choose left node
      * @return {BoundaryPoint}
      */
-    const getVisiblePoint = function(point, isLeftToRight) {
+    const getVisiblePoint = function(point: BoundaryPoint, isLeftToRight: boolean): BoundaryPoint {
       if (!point) {
         return point;
       }
@@ -247,17 +295,17 @@ class WrappedRange {
       }
 
       // point on block's edge
-      const block = dom.ancestor(point.node, dom.isBlock);
+      const block = dom.ancestor(point.node, dom.isBlock) as Node;
       let hasRightNode = false;
 
       if (!hasRightNode) {
-        const prevPoint = dom.prevPoint(point) || { node: null };
+        const prevPoint: { node: Node | null } = dom.prevPoint(point) || { node: null };
         hasRightNode = (dom.isLeftEdgePointOf(point, block) || dom.isVoid(prevPoint.node)) && !isLeftToRight;
       }
 
       let hasLeftNode = false;
       if (!hasLeftNode) {
-        const nextPoint = dom.nextPoint(point) || { node: null };
+        const nextPoint: { node: Node | null } = dom.nextPoint(point) || { node: null };
         hasLeftNode = (dom.isRightEdgePointOf(point, block) || dom.isVoid(nextPoint.node)) && isLeftToRight;
       }
 
@@ -270,8 +318,8 @@ class WrappedRange {
         isLeftToRight = !isLeftToRight;
       }
 
-      const nextPoint = isLeftToRight ? dom.nextPointUntil(dom.nextPoint(point), dom.isVisiblePoint)
-        : dom.prevPointUntil(dom.prevPoint(point), dom.isVisiblePoint);
+      const nextPoint: BoundaryPoint | null = isLeftToRight ? dom.nextPointUntil(dom.nextPoint(point)!, dom.isVisiblePoint)
+        : dom.prevPointUntil(dom.prevPoint(point)!, dom.isVisiblePoint);
       return nextPoint || point;
     };
 
@@ -295,7 +343,7 @@ class WrappedRange {
    * @param {Boolean} [options.fullyContains]
    * @return {Node[]}
    */
-  nodes(pred, options) {
+  nodes(pred?: NodePredicate | null, options?: { includeAncestor?: boolean; fullyContains?: boolean }): Node[] {
     pred = pred || func.ok;
 
     const includeAncestor = options && options.includeAncestor;
@@ -305,15 +353,15 @@ class WrappedRange {
     const startPoint = this.getStartPoint();
     const endPoint = this.getEndPoint();
 
-    const nodes = [];
-    const leftEdgeNodes = [];
+    const nodes: Node[] = [];
+    const leftEdgeNodes: Node[] = [];
 
-    dom.walkPoint(startPoint, endPoint, function(point) {
+    dom.walkPoint(startPoint, endPoint, function(point: BoundaryPoint) {
       if (dom.isEditable(point.node)) {
         return;
       }
 
-      let node;
+      let node: Node | null | undefined;
       if (fullyContains) {
         if (dom.isLeftEdgePoint(point)) {
           leftEdgeNodes.push(point.node);
@@ -339,7 +387,7 @@ class WrappedRange {
    * returns commonAncestor of range
    * @return {Element} - commonAncestor
    */
-  commonAncestor() {
+  commonAncestor(): Node | null {
     return dom.commonAncestor(this.sc, this.ec);
   }
 
@@ -349,9 +397,9 @@ class WrappedRange {
    * @param {Function} pred - predicate function
    * @return {WrappedRange}
    */
-  expand(pred) {
-    const startAncestor = dom.ancestor(this.sc, pred);
-    const endAncestor = dom.ancestor(this.ec, pred);
+  expand(pred: NodePredicate): WrappedRange {
+    const startAncestor: Node | null = dom.ancestor(this.sc, pred);
+    const endAncestor: Node | null = dom.ancestor(this.ec, pred);
 
     if (!startAncestor && !endAncestor) {
       return new WrappedRange(this.sc, this.so, this.ec, this.eo);
@@ -381,7 +429,7 @@ class WrappedRange {
    * @param {Boolean} isCollapseToStart
    * @return {WrappedRange}
    */
-  collapse(isCollapseToStart) {
+  collapse(isCollapseToStart?: boolean): WrappedRange {
     if (isCollapseToStart) {
       return new WrappedRange(this.sc, this.so, this.sc, this.so);
     } else {
@@ -392,16 +440,16 @@ class WrappedRange {
   /**
    * splitText on range
    */
-  splitText() {
+  splitText(): WrappedRange {
     const isSameContainer = this.sc === this.ec;
     const boundaryPoints = this.getPoints();
 
     if (dom.isText(this.ec) && !dom.isEdgePoint(this.getEndPoint())) {
-      this.ec.splitText(this.eo);
+      (this.ec as Text).splitText(this.eo);
     }
 
     if (dom.isText(this.sc) && !dom.isEdgePoint(this.getStartPoint())) {
-      boundaryPoints.sc = this.sc.splitText(this.so);
+      boundaryPoints.sc = (this.sc as Text).splitText(this.so);
       boundaryPoints.so = 0;
 
       if (isSameContainer) {
@@ -422,7 +470,7 @@ class WrappedRange {
    * delete contents on range
    * @return {WrappedRange}
    */
-  deleteContents() {
+  deleteContents(): WrappedRange {
     if (this.isCollapsed()) {
       return this;
     }
@@ -433,14 +481,14 @@ class WrappedRange {
     });
 
     // find new cursor point
-    const point = dom.prevPointUntil(rng.getStartPoint(), function(point) {
+    const point: BoundaryPoint = dom.prevPointUntil(rng.getStartPoint(), function(point: BoundaryPoint) {
       return !lists.contains(nodes, point.node);
-    });
+    })!;
 
-    const emptyParents = [];
+    const emptyParents: Node[] = [];
     $.each(nodes, function(idx, node) {
       // find empty parents
-      const parent = node.parentNode;
+      const parent = node.parentNode!;
       if (point.node !== parent && dom.nodeLength(parent) === 1) {
         emptyParents.push(parent);
       }
@@ -463,9 +511,9 @@ class WrappedRange {
   /**
    * makeIsOn: return isOn(pred) function
    */
-  makeIsOn(pred) {
-    return function() {
-      const ancestor = dom.ancestor(this.sc, pred);
+  makeIsOn(pred: NodePredicate): () => boolean {
+    return function(this: WrappedRange) {
+      const ancestor: Node | null = dom.ancestor(this.sc, pred);
       return !!ancestor && (ancestor === dom.ancestor(this.ec, pred));
     };
   }
@@ -474,19 +522,19 @@ class WrappedRange {
    * @param {Function} pred
    * @return {Boolean}
    */
-  isLeftEdgeOf(pred) {
+  isLeftEdgeOf(pred: NodePredicate): boolean | null {
     if (!dom.isLeftEdgePoint(this.getStartPoint())) {
       return false;
     }
 
-    const node = dom.ancestor(this.sc, pred);
+    const node: Node | null = dom.ancestor(this.sc, pred);
     return node && dom.isLeftEdgeOf(this.sc, node);
   }
 
   /**
    * returns whether range was collapsed or not
    */
-  isCollapsed() {
+  isCollapsed(): boolean {
     return this.sc === this.ec && this.so === this.eo;
   }
 
@@ -495,10 +543,10 @@ class WrappedRange {
    *
    * @return {WrappedRange}
    */
-  wrapBodyInlineWithPara() {
+  wrapBodyInlineWithPara(): WrappedRange {
     if (dom.isBodyContainer(this.sc) && dom.isEmpty(this.sc)) {
-      this.sc.innerHTML = dom.emptyPara;
-      return new WrappedRange(this.sc.firstChild, 0, this.sc.firstChild, 0);
+      (this.sc as HTMLElement).innerHTML = dom.emptyPara;
+      return new WrappedRange(this.sc.firstChild!, 0, this.sc.firstChild!, 0);
     }
 
     /**
@@ -512,9 +560,9 @@ class WrappedRange {
     }
 
     // find inline top ancestor
-    let topAncestor;
+    let topAncestor: Node | undefined;
     if (dom.isInline(rng.sc)) {
-      const ancestors = dom.listAncestor(rng.sc, func.not(dom.isInline));
+      const ancestors: Node[] = dom.listAncestor(rng.sc, func.not(dom.isInline));
       topAncestor = lists.last(ancestors);
       if (!dom.isInline(topAncestor)) {
         topAncestor = ancestors[ancestors.length - 2] || rng.sc.childNodes[rng.so];
@@ -525,12 +573,12 @@ class WrappedRange {
 
     if (topAncestor) {
       // siblings not in paragraph
-      let inlineSiblings = dom.listPrev(topAncestor, dom.isParaInline).reverse();
-      inlineSiblings = inlineSiblings.concat(dom.listNext(topAncestor.nextSibling, dom.isParaInline));
+      let inlineSiblings: Node[] = dom.listPrev(topAncestor, dom.isParaInline).reverse();
+      inlineSiblings = inlineSiblings.concat(dom.listNext(topAncestor.nextSibling!, dom.isParaInline));
 
       // wrap with paragraph
       if (inlineSiblings.length) {
-        const para = dom.wrap(lists.head(inlineSiblings), 'p');
+        const para = dom.wrap(lists.head(inlineSiblings)!, 'p');
         dom.appendChildNodes(para, lists.tail(inlineSiblings));
       }
     }
@@ -545,8 +593,8 @@ class WrappedRange {
    * @param {Boolean} doNotInsertPara - default is false, removes added <p> that's added if true
    * @return {Node}
    */
-  insertNode(node, doNotInsertPara = false) {
-    let rng = this;
+  insertNode<T extends Node>(node: T, doNotInsertPara = false): T {
+    let rng: WrappedRange = this;
 
     if (dom.isText(node) || dom.isInline(node)) {
       rng = this.wrapBodyInlineWithPara().deleteContents();
@@ -554,12 +602,12 @@ class WrappedRange {
 
     const info = dom.splitPoint(rng.getStartPoint(), dom.isInline(node));
     if (info.rightNode) {
-      info.rightNode.parentNode.insertBefore(node, info.rightNode);
+      info.rightNode.parentNode!.insertBefore(node, info.rightNode);
       if (dom.isEmpty(info.rightNode) && (doNotInsertPara || dom.isPara(node))) {
-        info.rightNode.parentNode.removeChild(info.rightNode);
+        info.rightNode.parentNode!.removeChild(info.rightNode);
       }
     } else {
-      info.container.appendChild(node);
+      info.container!.appendChild(node);
     }
 
     return node;
@@ -572,13 +620,13 @@ class WrappedRange {
    *
    * @param {Node} node - a text is merged with the ones next to it
    */
-  replaceWithNode(node) {
-    const selection = document.getSelection();
+  replaceWithNode(node: Node): void {
+    const selection = document.getSelection()!;
     const caret = selection.rangeCount && selection.isCollapsed ? selection.getRangeAt(0).cloneRange() : null;
 
     this.insertNode(node);
     if (dom.isText(node)) {
-      node.parentNode.normalize();
+      node.parentNode!.normalize();
     }
 
     if (caret && (selection.anchorNode !== caret.startContainer || selection.anchorOffset !== caret.startOffset)) {
@@ -590,7 +638,7 @@ class WrappedRange {
   /**
    * insert html at current cursor
    */
-  pasteHTML(markup) {
+  pasteHTML(markup: string): Node[] {
     markup = ((markup || '') + '').trim();
 
     return this.insertContents($('<div></div>').html(markup)[0]);
@@ -602,8 +650,8 @@ class WrappedRange {
    * @param {Node} container
    * @return {Node[]}
    */
-  insertContents(container) {
-    let childNodes = lists.from(container.childNodes);
+  insertContents(container: Node): Node[] {
+    let childNodes: Node[] = lists.from(container.childNodes);
 
     // const rng = this.wrapBodyInlineWithPara().deleteContents();
     const rng = this;
@@ -629,9 +677,9 @@ class WrappedRange {
    *
    * @return {String}
    */
-  toString() {
+  toString(): string {
     const nativeRng = this.nativeRange();
-    return env.isW3CRangeSupport ? nativeRng.toString() : nativeRng.text;
+    return env.isW3CRangeSupport ? nativeRng.toString() : (nativeRng as unknown as TextRange).text;
   }
 
   /**
@@ -640,21 +688,21 @@ class WrappedRange {
    * @param {Boolean} [findAfter] - find after cursor, default: false
    * @return {WrappedRange}
    */
-  getWordRange(findAfter) {
+  getWordRange(findAfter?: boolean): WrappedRange {
     let endPoint = this.getEndPoint();
 
     if (!dom.isCharPoint(endPoint)) {
       return this;
     }
 
-    const startPoint = dom.prevPointUntil(endPoint, function(point) {
+    const startPoint: BoundaryPoint = dom.prevPointUntil(endPoint, function(point: BoundaryPoint) {
       return !dom.isCharPoint(point);
-    });
+    })!;
 
     if (findAfter) {
-      endPoint = dom.nextPointUntil(endPoint, function(point) {
+      endPoint = dom.nextPointUntil(endPoint, function(point: BoundaryPoint) {
         return !dom.isCharPoint(point);
-      });
+      })!;
     }
 
     return new WrappedRange(
@@ -671,10 +719,10 @@ class WrappedRange {
    * @param {Boolean} [findAfter] - find after cursor, default: false
    * @return {WrappedRange}
    */
-  getWordsRange(findAfter) {
+  getWordsRange(findAfter?: boolean): WrappedRange {
     var endPoint = this.getEndPoint();
 
-    var isNotTextPoint = function(point) {
+    var isNotTextPoint = function(point: BoundaryPoint) {
       return !dom.isCharPoint(point) && !dom.isSpacePoint(point);
     };
 
@@ -682,10 +730,10 @@ class WrappedRange {
       return this;
     }
 
-    var startPoint = dom.prevPointUntil(endPoint, isNotTextPoint);
+    var startPoint: BoundaryPoint = dom.prevPointUntil(endPoint, isNotTextPoint)!;
 
     if (findAfter) {
-      endPoint = dom.nextPointUntil(endPoint, isNotTextPoint);
+      endPoint = dom.nextPointUntil(endPoint, isNotTextPoint)!;
     }
 
     return new WrappedRange(
@@ -707,10 +755,10 @@ class WrappedRange {
    * @param {RegExp} [regex]
    * @return {WrappedRange|null}
    */
-  getWordsMatchRange(regex) {
+  getWordsMatchRange(regex: RegExp): WrappedRange | null {
     var endPoint = this.getEndPoint();
 
-    var startPoint = dom.prevPointUntil(endPoint, function(point) {
+    var startPoint: BoundaryPoint = dom.prevPointUntil(endPoint, function(point: BoundaryPoint) {
       if (!dom.isCharPoint(point) && !dom.isSpacePoint(point)) {
         return true;
       }
@@ -721,8 +769,8 @@ class WrappedRange {
         endPoint.offset
       );
       var result = regex.exec(rng.toString());
-      return result && result.index === 0;
-    });
+      return (result && result.index === 0) as boolean;
+    })!;
 
     var rng = new WrappedRange(
       startPoint.node,
@@ -746,7 +794,7 @@ class WrappedRange {
    *
    * @param {Node} editable
    */
-  bookmark(editable) {
+  bookmark(editable: Node): Bookmark {
     return {
       s: {
         path: dom.makeOffsetPath(editable, this.sc),
@@ -764,14 +812,14 @@ class WrappedRange {
    *
    * @param {Node[]} paras
    */
-  paraBookmark(paras) {
+  paraBookmark(paras: Node[]): Bookmark {
     return {
       s: {
-        path: lists.tail(dom.makeOffsetPath(lists.head(paras), this.sc)),
+        path: lists.tail(dom.makeOffsetPath(lists.head(paras)!, this.sc)),
         offset: this.so,
       },
       e: {
-        path: lists.tail(dom.makeOffsetPath(lists.last(paras), this.ec)),
+        path: lists.tail(dom.makeOffsetPath(lists.last(paras)!, this.ec)),
         offset: this.eo,
       },
     };
@@ -781,10 +829,28 @@ class WrappedRange {
    * getClientRects
    * @return {Rect[]}
    */
-  getClientRects() {
+  getClientRects(): DOMRectList {
     const nativeRng = this.nativeRange();
     return nativeRng.getClientRects();
   }
+}
+
+export type { WrappedRange };
+
+interface CreateRange {
+  (sc: Node, so: number, ec: Node, eo: number): WrappedRange;
+  /** Collapsed at the point. */
+  (sc: Node, so: number): WrappedRange;
+  /** The selection, or a point in the element if there is none. */
+  (bodyElement: Element): WrappedRange;
+  /** The selection, if there is one. */
+  (): WrappedRange | null;
+}
+
+/** What `create` calls on the object that it belongs to. */
+interface SelectionRanges {
+  createFromBodyElement(bodyElement: Node, isCollapseToStart?: boolean): WrappedRange;
+  createFromSelection(): WrappedRange | null;
 }
 
 /**
@@ -804,34 +870,34 @@ export default {
    * @param {Number} eo - end offset
    * @return {WrappedRange}
    */
-  create: function(sc, so, ec, eo) {
+  create: function(this: SelectionRanges, sc?: Node, so?: number, ec?: Node, eo?: number): WrappedRange | null {
     if (arguments.length === 4) {
-      return new WrappedRange(sc, so, ec, eo);
+      return new WrappedRange(sc!, so!, ec!, eo!);
     } else if (arguments.length === 2) { // collapsed
       ec = sc;
       eo = so;
-      return new WrappedRange(sc, so, ec, eo);
+      return new WrappedRange(sc!, so!, ec!, eo!);
     } else {
       let wrappedRange = this.createFromSelection();
 
       if (!wrappedRange && arguments.length === 1) {
-        let bodyElement = arguments[0];
+        let bodyElement: Node = arguments[0];
         if (dom.isEditable(bodyElement)) {
-          bodyElement = bodyElement.lastChild;
+          bodyElement = bodyElement.lastChild!;
         }
         return this.createFromBodyElement(bodyElement, dom.emptyPara === arguments[0].innerHTML);
       }
       return wrappedRange;
     }
-  },
+  } as CreateRange,
 
-  createFromBodyElement: function(bodyElement, isCollapseToStart = false) {
+  createFromBodyElement: function(bodyElement: Node, isCollapseToStart = false): WrappedRange {
     var wrappedRange = this.createFromNode(bodyElement);
     return wrappedRange.collapse(isCollapseToStart);
   },
 
-  createFromSelection: function() {
-    let sc, so, ec, eo;
+  createFromSelection: function(): WrappedRange | null {
+    let sc: Node, so: number, ec: Node, eo: number;
     if (env.isW3CRangeSupport) {
       const selection = document.getSelection();
       if (!selection || selection.rangeCount === 0) {
@@ -848,7 +914,7 @@ export default {
       ec = nativeRng.endContainer;
       eo = nativeRng.endOffset;
     } else { // IE8: TextRange
-      const textRange = document.selection.createRange();
+      const textRange = (document as TextRangeDocument).selection.createRange();
       const textRangeEnd = textRange.duplicate();
       textRangeEnd.collapse(false);
       const textRangeStart = textRange;
@@ -858,9 +924,9 @@ export default {
       let endPoint = textRangeToPoint(textRangeEnd, false);
 
       // same visible point case: range was collapsed.
-      if (dom.isText(startPoint.node) && dom.isLeftEdgePoint(startPoint) &&
-        dom.isTextNode(endPoint.node) && dom.isRightEdgePoint(endPoint) &&
-        endPoint.node.nextSibling === startPoint.node) {
+      if (dom.isText(startPoint.node) && dom.isLeftEdgePoint(startPoint as BoundaryPoint) &&
+        (dom as unknown as { isTextNode: NodePredicate }).isTextNode(endPoint.node!) && dom.isRightEdgePoint(endPoint as BoundaryPoint) &&
+        endPoint.node!.nextSibling === startPoint.node) {
         startPoint = endPoint;
       }
 
@@ -881,23 +947,23 @@ export default {
    * @param {Node} node
    * @return {WrappedRange}
    */
-  createFromNode: function(node) {
+  createFromNode: function(node: Node): WrappedRange {
     let sc = node;
     let so = 0;
     let ec = node;
-    let eo = dom.nodeLength(ec);
+    let eo: number = dom.nodeLength(ec);
 
     // browsers can't target a picture or void node
     if (dom.isVoid(sc)) {
       so = dom.listPrev(sc).length - 1;
-      sc = sc.parentNode;
+      sc = sc.parentNode!;
     }
     if (dom.isBR(ec)) {
       eo = dom.listPrev(ec).length - 1;
-      ec = ec.parentNode;
+      ec = ec.parentNode!;
     } else if (dom.isVoid(ec)) {
       eo = dom.listPrev(ec).length;
-      ec = ec.parentNode;
+      ec = ec.parentNode!;
     }
 
     return this.create(sc, so, ec, eo);
@@ -909,7 +975,7 @@ export default {
    * @param {Node} node
    * @return {WrappedRange}
    */
-  createFromNodeBefore: function(node) {
+  createFromNodeBefore: function(node: Node): WrappedRange {
     return this.createFromNode(node).collapse(true);
   },
 
@@ -919,7 +985,7 @@ export default {
    * @param {Node} node
    * @return {WrappedRange}
    */
-  createFromNodeAfter: function(node) {
+  createFromNodeAfter: function(node: Node): WrappedRange {
     return this.createFromNode(node).collapse();
   },
 
@@ -932,7 +998,7 @@ export default {
    * @param {Object} bookmark
    * @return {WrappedRange}
    */
-  createFromBookmark: function(editable, bookmark) {
+  createFromBookmark: function(editable: Node, bookmark: Bookmark): WrappedRange {
     const sc = dom.fromOffsetPath(editable, bookmark.s.path);
     const so = bookmark.s.offset;
     const ec = dom.fromOffsetPath(editable, bookmark.e.path);
@@ -949,11 +1015,11 @@ export default {
    * @param {Node[]} paras
    * @return {WrappedRange}
    */
-  createFromParaBookmark: function(bookmark, paras) {
+  createFromParaBookmark: function(bookmark: Bookmark, paras: Node[]): WrappedRange {
     const so = bookmark.s.offset;
     const eo = bookmark.e.offset;
-    const sc = dom.fromOffsetPath(lists.head(paras), bookmark.s.path);
-    const ec = dom.fromOffsetPath(lists.last(paras), bookmark.e.path);
+    const sc = dom.fromOffsetPath(lists.head(paras)!, bookmark.s.path);
+    const ec = dom.fromOffsetPath(lists.last(paras)!, bookmark.e.path);
 
     return new WrappedRange(sc, so, ec, eo);
   },

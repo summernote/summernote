@@ -1,7 +1,20 @@
+import type Context from '../Context';
+import type { Bookmark } from '../core/range';
 import range from '../core/range';
 
+interface Snapshot {
+  contents: string;
+  bookmark: Bookmark;
+}
+
 export default class History {
-  constructor(context) {
+  stack: Snapshot[];
+  stackOffset: number;
+  context: Context;
+  $editable: JQuery;
+  editable: HTMLElement;
+
+  constructor(context: Context) {
     this.stack = [];
     this.stackOffset = -1;
     this.context = context;
@@ -9,7 +22,7 @@ export default class History {
     this.editable = this.$editable[0];
   }
 
-  makeSnapshot() {
+  makeSnapshot(): Snapshot {
     const rng = range.create(this.editable);
     const emptyBookmark = { s: { path: [], offset: 0 }, e: { path: [], offset: 0 } };
 
@@ -19,7 +32,7 @@ export default class History {
     };
   }
 
-  applySnapshot(snapshot) {
+  applySnapshot(snapshot: Snapshot) {
     if (snapshot.contents !== null) {
       this.$editable.html(snapshot.contents);
     }
@@ -121,7 +134,7 @@ export default class History {
     this.recordUndo();
   }
 
-  isRecorded() {
+  isRecorded(): boolean {
     return this.$editable.html() === this.stack[this.stackOffset].contents;
   }
 
