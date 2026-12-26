@@ -40,6 +40,19 @@ describe('History', () => {
     expect(nativeRange.startOffset, 'start offset').toBe(startOffset);
   }
 
+  it('should restore a caret in an empty text, which the contents do not have', () => {
+    $editable.html('<p><b></b></p>');
+    const text = $editable.find('b')[0].appendChild(document.createTextNode(''));
+    select(text, 0);
+    context.invoke('editor.commit');
+    context.invoke('editor.setLastRange');
+    context.invoke('editor.insertText', 'x');
+    context.invoke('editor.undo');
+
+    expect($editable.html()).toBe('<p><b></b></p>');
+    expect(window.getSelection().anchorNode).toBe($editable.find('b')[0]);
+  });
+
   it('should restore the selection as well as the contents by undo and redo', () => {
     select(textNodeOf(1), 1, textNodeOf(1), 4);
     // the selection made by mouse is recorded on mouseup

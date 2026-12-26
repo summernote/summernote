@@ -756,7 +756,7 @@ function makeOffsetPath(ancestor: Node, node: Node): number[] {
  */
 function fromOffsetPath(ancestor: Node, offsets: number[]): Node {
   let current = ancestor;
-  for (let i = 0, len = offsets.length; i < len; i++) {
+  for (let i = 0, len = offsets.length; i < len && hasChildren(current); i++) {
     if (current.childNodes.length <= offsets[i]) {
       current = current.childNodes[current.childNodes.length - 1];
     } else {
