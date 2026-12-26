@@ -16,6 +16,7 @@
     "email": "susukang98@gmail.com"
   },
   "main": "dist/summernote.js",
+  "types": "dist/summernote.d.ts",
   "type": "module",
   "packageManager": "pnpm@10.34.10",
   "engines": {
@@ -34,6 +35,14 @@
     "check:package": "node ./scripts/check-package.js",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "verify:full": "pnpm verify && pnpm build && pnpm check:package && pnpm test:e2e"
+  },
+  "peerDependencies": {
+    "@types/jquery": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "@types/jquery": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

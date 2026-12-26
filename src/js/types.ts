@@ -7,6 +7,9 @@ import type dom from './core/dom';
 import type lists from './core/lists';
 import type range from './core/range';
 
+export type { Context };
+export type { WrappedRange } from './core/range';
+
 /** The texts of the editor. Every language is merged into the English ones. */
 export interface LangInfo {
   font: {
