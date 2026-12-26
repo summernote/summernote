@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: read
+  # npm trusts this workflow (trusted publishing), so there is no token to keep.
+  # The trust is bound to the name of this file: see MAINTAINING.md.
+  id-token: write
 
 jobs:
   build:
@@ -18,11 +21,11 @@ jobs:
           persist-credentials: false
       # the version comes from `packageManager` in package.json
       - uses: pnpm/action-setup@v4
-      - name: Use Node.js 20.x
+      # trusted publishing needs npm 11.5.1 or later, which comes with Node.js 24
+      - name: Use Node.js 24.x
         uses: actions/setup-node@v4
         with:
-          node-version: 20.x
-          registry-url: 'https://registry.npmjs.org/'
+          node-version: 24.x
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       # the unit tests run in Chromium
@@ -30,15 +33,8 @@ jobs:
       - run: pnpm verify
       - run: pnpm build
       - run: pnpm check:package
-      # `pnpm publish` packs the files on its own, so check its tarball as well
-      - name: Check the tarball made by pnpm
+      - name: Check the tarball that is published
         run: |
           pnpm pack --out "$RUNNER_TEMP/summernote.tgz"
           pnpm check:package "$RUNNER_TEMP/summernote.tgz"
-      # Only now, so that the scripts above do not see the token
-      - name: Configure npm for authentication
-        run: echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
-      # a release checks out a tag, and pnpm only publishes from a branch by default
-      - run: pnpm publish --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish "$RUNNER_TEMP/summernote.tgz"
