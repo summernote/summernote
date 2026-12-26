@@ -1,0 +1,99 @@
+import { describe, it, expect, vi } from 'vitest';
+import { select } from '/test/util';
+import $ from 'jquery';
+
+/**
+ * describe what every style should provide
+ *
+ * A style overwrites the global `$.summernote`. Vitest runs each spec file in its own iframe,
+ * so test only one style in a file.
+ *
+ * @param {String} name - $.summernote.interface
+ * @param {Object} classNames - classes specific to the style: { editor, toolbar, button, dialog }
+ */
+export default function describeStyle(name, classNames) {
+  describe(`Style ${name}`, () => {
+    let $container, $note;
+
+    beforeEach(() => {
+      $('body').empty(); // important !
+      $container = $('<div></div>').appendTo('body');
+      $note = $('<div class="note"><p>hello</p></div>').appendTo($container);
+    });
+
+    function regionsOf($editor) {
+      return $editor.children('.note-toolbar, .note-editing-area, .note-statusbar').toArray()
+        .map((node) => node.className.match(/note-(toolbar|editing-area|statusbar)/)[1]);
+    }
+
+    it('should be the only loaded style', () => {
+      expect($.summernote.interface).toBe(name);
+    });
+
+    it('should create the layout', () => {
+      $note.summernote();
+
+      const $editor = $note.next('.note-editor');
+      expect($editor, 'editor next to the note').toHaveLength(1);
+      expect($note.is(':visible'), 'note is visible').toBe(false);
+      expect(regionsOf($editor)).toEqual(['toolbar', 'editing-area', 'statusbar']);
+      expect($editor.find('.note-editable').attr('contenteditable')).toBe('true');
+      expect($editor.find('.note-editable').html()).toBe('<p>hello</p>');
+      expect($editor.find('.note-codable')).toHaveLength(1);
+      expect($editor[0].className).toContain(classNames.editor);
+      expect($editor.find('.note-toolbar')[0].className).toContain(classNames.toolbar);
+    });
+
+    it('should create the layout for toolbarPosition and airMode', () => {
+      $note.summernote({ toolbarPosition: 'bottom' });
+      expect(regionsOf($note.next())).toEqual(['editing-area', 'toolbar', 'statusbar']);
+      $note.summernote('destroy');
+
+      $note.summernote({ airMode: true });
+      expect($note.next().hasClass('note-airframe'), 'editor is airframe').toBe(true);
+      expect(regionsOf($note.next())).toEqual(['editing-area']);
+    });
+
+    it('should run a command by the toolbar button', () => {
+      $note.summernote();
+      const $editor = $note.next();
+      const textNode = $editor.find('.note-editable p')[0].firstChild;
+      $editor.find('.note-editable').trigger('focus');
+      select(textNode, 0, textNode, 5);
+
+      const $button = $editor.find('.note-btn-bold');
+      expect($button, 'bold button').toHaveLength(1);
+      expect($button[0].className).toContain(classNames.button);
+      $button.trigger('click');
+      expect($note.summernote('code')).toBe('<p><b>hello</b></p>');
+    });
+
+    it('should show and hide the dialog', async() => {
+      const onDialogShown = vi.fn();
+      $note.summernote({ callbacks: { onDialogShown } });
+      const $dialog = $note.next().find('.note-image-input').closest('.note-modal');
+      expect($dialog, 'image dialog').toHaveLength(1);
+      expect($dialog.find(classNames.dialog), 'dialog content').toHaveLength(1);
+      expect($dialog.is(':visible'), 'dialog is visible').toBe(false);
+
+      $note.summernote('imageDialog.show');
+      await vi.waitFor(() => expect(onDialogShown).toHaveBeenCalledTimes(1));
+      expect($dialog.is(':visible'), 'dialog is visible').toBe(true);
+
+      $dialog.find('.modal-header button, .close').first().trigger('click');
+      await vi.waitFor(() => expect($dialog.is(':visible'), 'dialog is visible').toBe(false));
+    });
+
+    it('should restore the DOM by destroy', () => {
+      $note.summernote();
+      $note.summernote('code', '<p>changed</p>');
+      $note.summernote('destroy');
+
+      expect($container.children().toArray()).toEqual([$note[0]]);
+      expect($note.is(':visible'), 'note is visible').toBe(true);
+      expect($note.html()).toBe('<p>changed</p>');
+      expect($note.data('summernote')).toBeUndefined();
+      expect($('.note-editor, .note-modal, .note-popover')).toHaveLength(0);
+    });
+  });
+}

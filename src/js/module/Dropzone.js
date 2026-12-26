@@ -94,21 +94,14 @@ export default class Dropzone {
         this.$editable.trigger('focus');
         this.context.invoke('editor.insertImagesOrCallback', dataTransfer.files);
       } else {
-        $.each(dataTransfer.types, (idx, type) => {
-          // skip moz-specific types
-          if (type.toLowerCase().indexOf('_moz_') > -1) {
-            return;
-          }
-          const content = dataTransfer.getData(type);
-
-          if (type.toLowerCase().indexOf('text') > -1) {
-            this.context.invoke('editor.pasteHTML', content);
-          } else {
-            $(content).each((idx, item) => {
-              this.context.invoke('editor.insertNode', item);
-            });
-          }
-        });
+        // The types are alternatives of the same content, so insert only one:
+        // the richest that fits. Other types are not meant to be read as HTML.
+        const content = ['text/html', 'text/plain', 'text/uri-list']
+          .map((type) => dataTransfer.getData(type))
+          .find((content) => content && !this.context.invoke('editor.isLimited', content.length));
+        if (content) {
+          this.context.invoke('editor.pasteHTML', content);
+        }
       }
     }).on('dragover', false); // prevent default dragover event
   }

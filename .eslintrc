@@ -12,6 +12,37 @@
     "chai-friendly/no-unused-expressions": 2,
     "comma-dangle": ["error", "always-multiline"]
   },
+  "overrides": [
+    // Layers: core <- editing <- module, and no style imports from src/js.
+    // Only the last matching override applies to a file, so each layer
+    // repeats the restrictions of the ones above it.
+    {
+      "files": ["src/js/**/*.js"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "src/js must not import src/styles."}
+        ]}]
+      }
+    },
+    {
+      "files": ["src/js/editing/**/*.js"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
+          {"group": ["**/module"], "message": "src/js/editing must not import src/js/module."}
+        ]}]
+      }
+    },
+    {
+      "files": ["src/js/core/**/*.js"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
+          {"group": ["**/editing", "**/module"], "message": "src/js/core must not import src/js/editing or src/js/module."}
+        ]}]
+      }
+    }
+  ],
   "env": {
     "amd": true,
     "browser": true,

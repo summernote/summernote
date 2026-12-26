@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Check the format in .github/CONTRIBUTING.md: subject of 70 characters or
+# less, a blank line, then a body wrapped at 80.
+set -euo pipefail
+
+# Count characters, not bytes, whatever the locale: work in bytes and drop
+# UTF-8 continuation bytes, which leaves one byte per character.
+export LC_ALL=C
+
+# Drop the diff that `git commit -v` appends, then comments.
+msg=$(sed '/^.* -\{24\} >8 -\{24\}$/,$d' "$1" |
+  git stripspace --strip-comments | tr -d '\200-\277')
+
+fail() {
+  echo "commit-msg: $1" >&2
+  exit 1
+}
+
+n=0
+while IFS= read -r line; do
+  n=$((n + 1))
+  if [ "$n" -eq 1 ]; then
+    case "$line" in
+      # Written by git, not by the author.
+      "Merge branch "* | "Merge branches "* | "Merge remote-tracking branch "* | \
+      "Merge tag "* | "Merge commit "* | "Merge pull request "*) exit 0 ;;
+      # Git prepends these to a subject that was already checked.
+      "fixup! "* | "squash! "* | "amend! "* | "Revert \""* | "Reapply \""*) continue ;;
+    esac
+    [ "${#line}" -le 70 ] || fail "subject is ${#line} characters (max 70)"
+  elif [ "$n" -eq 2 ]; then
+    [ -z "$line" ] || fail "line 2 must be blank"
+  else
+    case "$line" in
+      # URLs and trailers cannot be wrapped.
+      *://* | [A-Z]*-[Bb]y:\ *) continue ;;
+    esac
+    [ "${#line}" -le 80 ] || fail "body line $n is ${#line} characters (max 80)"
+  fi
+done <<< "$msg"

@@ -386,6 +386,7 @@ export default class Editor {
       this.context.triggerEvent('scroll', event);
     }).on('paste', (event) => {
       this.setLastRange();
+      this.history.recordChanges();
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
@@ -681,6 +682,10 @@ export default class Editor {
 
     // keep focus on editable before command execution
     this.focus();
+
+    // record what was typed since the last record, so that undoing the command
+    // does not take it back as well
+    this.history.recordChanges();
   }
 
   /**
@@ -689,7 +694,7 @@ export default class Editor {
    */
   afterCommand(isPreventTrigger) {
     this.normalizeContent();
-    this.history.recordUndo();
+    this.history.recordCommand();
     if (!isPreventTrigger) {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
     }
