@@ -595,9 +595,15 @@ class WrappedRange {
     }
 
     const rng = this.splitText();
-    const nodes = rng.nodes(null, {
+    const contained = rng.nodes(null, {
       fullyContains: true,
     });
+    // Cells are emptied, unless their table is deleted as well.
+    const isKept = (node: Node) => (
+      /^(?:T[DHR]|TBODY|THEAD|TFOOT|CAPTION|COL|COLGROUP)$/.test(node.nodeName) &&
+      !lists.contains(contained, dom.ancestor(node, dom.isTable))
+    );
+    const nodes = contained.filter((node) => !isKept(node));
 
     // find new cursor point
     const point: BoundaryPoint = dom.prevPointUntil(rng.getStartPoint(), function(point: BoundaryPoint) {
@@ -608,7 +614,7 @@ class WrappedRange {
     $.each(nodes, function(idx, node) {
       // find empty parents
       const parent = node.parentNode!;
-      if (point.node !== parent && dom.nodeLength(parent) === 1) {
+      if (point.node !== parent && dom.nodeLength(parent) === 1 && !isKept(parent)) {
         emptyParents.push(parent);
       }
       dom.remove(node, false);
@@ -618,6 +624,10 @@ class WrappedRange {
     $.each(emptyParents, function(idx, node) {
       dom.remove(node, false);
     });
+
+    // a caret needs a line in the cell
+    contained.filter((node) => dom.isCell(node) && isKept(node) && !node.firstChild)
+      .forEach((node) => { (node as HTMLElement).innerHTML = dom.blank; });
 
     return new WrappedRange(
       point.node,

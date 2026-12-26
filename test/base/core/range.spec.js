@@ -557,6 +557,26 @@ describe('base:core.range', () => {
       expect(node.innerHTML).toBe('<p>TT</p>');
     });
 
+    it.each([
+      ['<td><br></td><td><br></td>', '<p>X</p>\n<p>Y</p>'],
+      ['<td>a</td><td>b</td>', 'T<p>X</p>'],
+      ['<td>a</td><td><b>b</b></td>', 'T'],
+    ])('should keep the cells of %s when pasting %s over them', (cells, markup) => {
+      const node = editable(`<table><tbody><tr>${cells}</tr></tbody></table>`);
+      const [first, last] = $(node).find('td');
+      range.create(first, 0, last, last.childNodes.length).pasteHTML(markup);
+      expect($(node).find('tr > td').length).toBe(2);
+      expect($(first).text().replace(/\s/g, '')).toBe($('<div>').html(markup).text().replace(/\s/g, ''));
+      expect($(last).text()).toBe('');
+    });
+
+    it('should delete a table that is selected as a whole', () => {
+      const node = editable('<p>ab</p><table><tbody><tr><td>x</td></tr></tbody></table><p>cd</p>');
+      range.create(node.firstChild.firstChild, 1, node.lastChild.firstChild, 1).deleteContents();
+      expect($(node).find('table, td').length).toBe(0);
+      expect($(node).text()).toBe('ad');
+    });
+
     it('should find nothing at a caret between blocks', () => {
       const node = editable('<p>ab</p><hr><p>cd</p><p>ef</p>');
       expect(range.create(node, 1, node, 1).nodes(dom.isPara, { includeAncestor: true })).toEqual([]);
