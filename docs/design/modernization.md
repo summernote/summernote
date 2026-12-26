@@ -58,8 +58,9 @@ Step 4 goes slowly because commands carry more than markup:
 
 1. Fix the packaging (file names and module format) and support jQuery 4 next
    to jQuery 3. This helps existing users now.
-2. Review how code view and paste handle untrusted HTML. This should not wait
-   for the refactoring. Details are handled privately until fixed.
+2. Keep untrusted HTML from running scripts. Done: dropped HTML keeps only what
+   `core/sanitize.ts` allows, and `core/disarm.ts` removes what runs scripts from
+   the source in the code view.
 3. Start the replacement above, with browser tests for real typing, paste and
    shortcuts in place first.
 
