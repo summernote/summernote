@@ -773,6 +773,7 @@ export default class Editor {
   undo() {
     this.context.triggerEvent('before.command', this.$editable.html());
     this.history.undo();
+    this.setLastRange(); // the nodes of the old one are gone
     this.context.triggerEvent('change', this.$editable.html(), this.$editable);
   }
 
@@ -791,6 +792,7 @@ export default class Editor {
   redo() {
     this.context.triggerEvent('before.command', this.$editable.html());
     this.history.redo();
+    this.setLastRange();
     this.context.triggerEvent('change', this.$editable.html(), this.$editable);
   }
 

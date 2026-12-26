@@ -129,9 +129,10 @@ export default class History {
    */
   recordCommand() {
     if (this.stack.length && this.isRecorded()) {
-      this.stackOffset--;
+      this.stack[this.stackOffset] = this.makeSnapshot();
+    } else {
+      this.recordUndo();
     }
-    this.recordUndo();
   }
 
   isRecorded(): boolean {

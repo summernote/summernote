@@ -76,6 +76,7 @@ describe('History', () => {
     context.invoke('editor.undo');
     context.invoke('editor.insertText', 'second ');
     const contents = $editable.html();
+    expect(contents).toContain('second ');
 
     context.invoke('editor.redo');
     expect($editable.html()).toBe(contents);

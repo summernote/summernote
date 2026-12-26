@@ -303,6 +303,15 @@ describe('Editor', () => {
       });
     });
 
+    it('should keep the undone steps when it pastes nothing', () => {
+      editor.pasteHTML('<p>x</p>');
+      const contents = $editable.html();
+      editor.undo();
+      editor.pasteHTML('');
+      editor.redo();
+      expect($editable.html()).toBe(contents);
+    });
+
     it('should paste inline nodes into an empty editor', () => {
       context.layoutInfo.editor.appendTo('body');
       $editable.empty();
