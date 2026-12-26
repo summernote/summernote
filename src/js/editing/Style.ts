@@ -2,6 +2,44 @@ import $ from 'jquery';
 import func from '../core/func';
 import lists from '../core/lists';
 import dom from '../core/dom';
+import type { NonEmptyArray } from '../core/lists';
+import type { WrappedRange } from '../core/range';
+
+/**
+ * The style of a node, and with `Style.current()` also that of the selection:
+ * the optional properties come only from there.
+ */
+export interface StyleInfo {
+  'font-family': string;
+  /** `NaN` if the font size does not start with a number. */
+  'font-size': number;
+  /** The match of the unit in the font size, such as `['px']`. */
+  'font-size-unit': RegExpMatchArray | null;
+  'text-align': string;
+  'list-style-type': string;
+  'line-height': string;
+
+  // missing too if the browser cannot tell the state of its commands
+  'font-bold'?: 'bold' | 'normal';
+  'font-italic'?: 'italic' | 'normal';
+  'font-underline'?: 'underline' | 'normal';
+  'font-subscript'?: 'subscript' | 'normal';
+  'font-superscript'?: 'superscript' | 'normal';
+  'font-strikethrough'?: 'strikethrough' | 'normal';
+
+  'list-style'?: 'none' | 'ordered' | 'unordered';
+  /** The link around the start of the selection, `false` or `null` if there is none. */
+  anchor?: HTMLAnchorElement | false | null;
+  /** From the start of the selection up to the editable, which is left out. */
+  ancestors?: Node[];
+  range?: WrappedRange;
+}
+
+export interface StyleNodesOptions {
+  nodeName?: string;
+  expandClosestSibling?: boolean;
+  onlyPartialContains?: boolean;
+}
 
 export default class Style {
   /**
@@ -17,8 +55,8 @@ export default class Style {
    * @param  {Array} propertyNames - An array of one or more CSS properties.
    * @return {Object}
    */
-  jQueryCSS($obj, propertyNames) {
-    const result = {};
+  jQueryCSS<Name extends string>($obj: JQuery, propertyNames: Name[]): Record<Name, string> {
+    const result = {} as Record<Name, string>;
     $.each(propertyNames, (idx, propertyName) => {
       result[propertyName] = $obj.css(propertyName);
     });
@@ -31,11 +69,11 @@ export default class Style {
    * @param {jQuery} $node
    * @return {Object}
    */
-  fromNode($node) {
+  fromNode($node: JQuery): StyleInfo {
     const properties = ['font-family', 'font-size', 'text-align', 'list-style-type', 'line-height'];
-    const styleInfo = this.jQueryCSS($node, properties) || {};
+    const styleInfo = (this.jQueryCSS($node, properties) || {}) as unknown as StyleInfo;
 
-    const fontSize = $node[0].style.fontSize || styleInfo['font-size'];
+    const fontSize = $node[0].style.fontSize || (styleInfo['font-size'] as unknown as string);
 
     styleInfo['font-size'] = parseInt(fontSize, 10);
     styleInfo['font-size-unit'] = fontSize.match(/[a-z%]+$/);
@@ -49,11 +87,11 @@ export default class Style {
    * @param {WrappedRange} rng
    * @param {Object} styleInfo
    */
-  stylePara(rng, styleInfo) {
+  stylePara(rng: WrappedRange, styleInfo: JQuery.PlainObject<string | number>) {
     $.each(rng.nodes(dom.isPara, {
       includeAncestor: true,
     }), (idx, para) => {
-      $(para).css(styleInfo);
+      $(para as HTMLElement).css(styleInfo);
     });
   }
 
@@ -67,7 +105,7 @@ export default class Style {
    * @param {Boolean} [options.onlyPartialContains] - default: `false`
    * @return {Node[]}
    */
-  styleNodes(rng, options) {
+  styleNodes(rng: WrappedRange, options?: StyleNodesOptions): HTMLElement[] {
     rng = rng.splitText();
 
     const nodeName = (options && options.nodeName) || 'SPAN';
@@ -91,11 +129,11 @@ export default class Style {
         // compose with partial contains predication
         pred = func.and(pred, (node) => {
           return lists.contains(nodesInRange, node);
-        });
+        }) as typeof pred;
       }
 
       return nodes.map((node) => {
-        const siblings = dom.withClosestSiblings(node, pred);
+        const siblings = dom.withClosestSiblings(node, pred) as NonEmptyArray<HTMLElement>;
         const head = lists.head(siblings);
         const tails = lists.tail(siblings);
         $.each(tails, (idx, elem) => {
@@ -115,8 +153,8 @@ export default class Style {
    * @param {WrappedRange} rng
    * @return {Object} - object contains style properties.
    */
-  current(rng) {
-    const $cont = $(!dom.isElement(rng.sc) ? rng.sc.parentNode : rng.sc);
+  current(rng: WrappedRange): StyleInfo {
+    const $cont = $((!dom.isElement(rng.sc) ? rng.sc.parentNode : rng.sc) as HTMLElement);
     let styleInfo = this.fromNode($cont);
 
     // document.queryCommandState for toggle state
@@ -145,10 +183,10 @@ export default class Style {
     }
 
     const para = dom.ancestor(rng.sc, dom.isPara);
-    if (para && para.style['line-height']) {
+    if (para && (para.style as unknown as Record<string, string>)['line-height']) {
       styleInfo['line-height'] = para.style.lineHeight;
     } else {
-      const lineHeight = parseInt(styleInfo['line-height'], 10) / parseInt(styleInfo['font-size'], 10);
+      const lineHeight = parseInt(styleInfo['line-height'], 10) / parseInt(styleInfo['font-size'] as unknown as string, 10);
       styleInfo['line-height'] = lineHeight.toFixed(1);
     }
 

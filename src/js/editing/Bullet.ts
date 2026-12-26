@@ -8,21 +8,21 @@ export default class Bullet {
   /**
    * toggle ordered list
    */
-  insertOrderedList(editable) {
+  insertOrderedList(editable: HTMLElement) {
     this.toggleList('OL', editable);
   }
 
   /**
    * toggle unordered list
    */
-  insertUnorderedList(editable) {
+  insertUnorderedList(editable: HTMLElement) {
     this.toggleList('UL', editable);
   }
 
   /**
    * indent
    */
-  indent(editable) {
+  indent(editable: HTMLElement) {
     const rng = range.create(editable).wrapBodyInlineWithPara();
 
     const paras = rng.nodes(dom.isPara, { includeAncestor: true });
@@ -35,12 +35,12 @@ export default class Bullet {
         if (previousList) {
           paras.map((para) => previousList.appendChild(para));
         } else {
-          this.wrapList(paras, head.parentNode.nodeName);
-          paras.map((para) => para.parentNode).map((para) => this.appendToPrevious(para));
+          this.wrapList(paras, head.parentNode!.nodeName);
+          paras.map((para) => para.parentNode).map((para) => this.appendToPrevious(para!));
         }
       } else {
         $.each(paras, (idx, para) => {
-          $(para).css('marginLeft', (idx, val) => {
+          $(para as HTMLElement).css('marginLeft', (idx, val) => {
             return (parseInt(val, 10) || 0) + 25;
           });
         });
@@ -53,7 +53,7 @@ export default class Bullet {
   /**
    * outdent
    */
-  outdent(editable) {
+  outdent(editable: HTMLElement) {
     const rng = range.create(editable).wrapBodyInlineWithPara();
 
     const paras = rng.nodes(dom.isPara, { includeAncestor: true });
@@ -65,8 +65,8 @@ export default class Bullet {
         this.releaseList([paras]);
       } else {
         $.each(paras, (idx, para) => {
-          $(para).css('marginLeft', (idx, val) => {
-            val = parseInt(val, 10) || 0;
+          $(para as HTMLElement).css('marginLeft', (idx, val: string | number) => {
+            val = parseInt(val as string, 10) || 0;
             return val > 25 ? val - 25 : '';
           });
         });
@@ -81,8 +81,8 @@ export default class Bullet {
    *
    * @param {String} listName - OL or UL
    */
-  toggleList(listName, editable) {
-    const rng = range.create(editable).wrapBodyInlineWithPara();
+  toggleList(listName: string, editable?: HTMLElement) {
+    const rng = range.create(editable!).wrapBodyInlineWithPara();
 
     let paras = rng.nodes(dom.isPara, { includeAncestor: true });
     const bookmark = rng.paraBookmark(paras);
@@ -90,7 +90,7 @@ export default class Bullet {
 
     // paragraph to list
     if (lists.find(paras, dom.isPurePara)) {
-      let wrappedParas = [];
+      let wrappedParas: Node[] = [];
       $.each(clustereds, (idx, paras) => {
         wrappedParas = wrappedParas.concat(this.wrapList(paras, listName));
       });
@@ -107,7 +107,7 @@ export default class Bullet {
 
       if (diffLists.length) {
         $.each(diffLists, (idx, listNode) => {
-          dom.replace(listNode, listName);
+          dom.replace(listNode as HTMLElement, listName);
         });
       } else {
         paras = this.releaseList(clustereds, true);
@@ -122,9 +122,9 @@ export default class Bullet {
    * @param {String} listName
    * @return {Node[]}
    */
-  wrapList(paras, listName) {
-    const head = lists.head(paras);
-    const last = lists.last(paras);
+  wrapList(paras: Node[], listName?: string): Node[] {
+    const head = lists.head(paras)!;
+    const last = lists.last(paras)!;
 
     const prevList = dom.isList(head.previousSibling) && head.previousSibling;
     const nextList = dom.isList(last.nextSibling) && last.nextSibling;
@@ -154,29 +154,29 @@ export default class Bullet {
    * @param {Boolean} isEscapseToBody
    * @return {Node[]}
    */
-  releaseList(clustereds, isEscapseToBody) {
-    let releasedParas = [];
+  releaseList(clustereds: Node[][], isEscapseToBody?: boolean): Node[] {
+    let releasedParas: Node[] = [];
 
     $.each(clustereds, (idx, paras) => {
-      const head = lists.head(paras);
-      const last = lists.last(paras);
+      const head = lists.head(paras)!;
+      const last = lists.last(paras)!;
 
-      const headList = isEscapseToBody ? dom.lastAncestor(head, dom.isList) : head.parentNode;
-      const parentItem = headList.parentNode;
+      const headList = (isEscapseToBody ? dom.lastAncestor(head, dom.isList) : head.parentNode) as HTMLElement;
+      const parentItem = headList.parentNode!;
 
-      if (headList.parentNode.nodeName === 'LI') {
+      if (headList.parentNode!.nodeName === 'LI') {
         paras.map((para) => {
           const newList = this.findNextSiblings(para);
 
           if (parentItem.nextSibling) {
-            parentItem.parentNode.insertBefore(para, parentItem.nextSibling);
+            parentItem.parentNode!.insertBefore(para, parentItem.nextSibling);
           } else {
-            parentItem.parentNode.appendChild(para);
+            parentItem.parentNode!.appendChild(para);
           }
 
           if (newList.length) {
             this.wrapList(newList, headList.nodeName);
-            para.appendChild(newList[0].parentNode);
+            para.appendChild(newList[0].parentNode!);
           }
         });
 
@@ -185,7 +185,7 @@ export default class Bullet {
         }
 
         if (parentItem.childNodes.length === 0) {
-          parentItem.parentNode.removeChild(parentItem);
+          parentItem.parentNode!.removeChild(parentItem);
         }
       } else {
         const lastList =
@@ -193,7 +193,7 @@ export default class Bullet {
             ? dom.splitTree(
               headList,
               {
-                node: last.parentNode,
+                node: last.parentNode!,
                 offset: dom.position(last) + 1,
               },
               {
@@ -205,13 +205,13 @@ export default class Bullet {
         const middleList = dom.splitTree(
           headList,
           {
-            node: head.parentNode,
+            node: head.parentNode!,
             offset: dom.position(head),
           },
           {
             isSkipPaddingBlankHTML: true,
           },
-        );
+        )!;
 
         paras = isEscapseToBody
           ? dom.listDescendant(middleList, dom.isLi)
@@ -220,7 +220,7 @@ export default class Bullet {
         // LI to P
         if (isEscapseToBody || !dom.isList(headList.parentNode)) {
           paras = paras.map((para) => {
-            return dom.replace(para, 'P');
+            return dom.replace(para as HTMLElement, 'P');
           });
         }
 
@@ -231,7 +231,7 @@ export default class Bullet {
         // remove empty lists
         const rootLists = lists.compact([headList, middleList, lastList]);
         $.each(rootLists, (idx, rootList) => {
-          const listNodes = [rootList].concat(dom.listDescendant(rootList, dom.isList));
+          const listNodes = ([rootList] as Node[]).concat(dom.listDescendant(rootList, dom.isList));
           $.each(listNodes.reverse(), (idx, listNode) => {
             if (!dom.nodeLength(listNode)) {
               dom.remove(listNode, true);
@@ -255,7 +255,7 @@ export default class Bullet {
    * @param {HTMLNode} ListItem
    * @return {HTMLNode}
    */
-  appendToPrevious(node) {
+  appendToPrevious(node: Node): Node | Node[] {
     return node.previousSibling ? dom.appendChildNodes(node.previousSibling, [node]) : this.wrapList([node], 'LI');
   }
 
@@ -267,8 +267,8 @@ export default class Bullet {
    * @param {HTMLNode} ListItem
    * @return {Array[]}
    */
-  findList(node) {
-    return node ? lists.find(node.children, (child) => ['OL', 'UL'].indexOf(child.nodeName) > -1) : null;
+  findList(node: Node | null): Element | null | undefined {
+    return node ? lists.find((node as Element).children, (child) => ['OL', 'UL'].indexOf(child.nodeName) > -1) : null;
   }
 
   /**
@@ -279,8 +279,8 @@ export default class Bullet {
    * @param {HTMLNode} ListItem
    * @return {HTMLNode}
    */
-  findNextSiblings(node) {
-    const siblings = [];
+  findNextSiblings(node: Node): Node[] {
+    const siblings: Node[] = [];
     while (node.nextSibling) {
       siblings.push(node.nextSibling);
       node = node.nextSibling;

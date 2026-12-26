@@ -2,6 +2,9 @@ import $ from 'jquery';
 import dom from '../core/dom';
 import range from '../core/range';
 import Bullet from '../editing/Bullet';
+import type Context from '../Context';
+import type { WrappedRange } from '../core/range';
+import type { Settings } from '../types';
 
 /**
  * @class editing.Typing
@@ -10,7 +13,10 @@ import Bullet from '../editing/Bullet';
  *
  */
 export default class Typing {
-  constructor(context) {
+  bullet: Bullet;
+  options: Settings;
+
+  constructor(context: Context) {
     // a Bullet instance to toggle lists off
     this.bullet = new Bullet();
     this.options = context.options;
@@ -22,7 +28,7 @@ export default class Typing {
    * @param {WrappedRange} rng
    * @param {Number} tabsize
    */
-  insertTab(rng, tabsize) {
+  insertTab(rng: WrappedRange, tabsize: number) {
     const tab = dom.createText(new Array(tabsize + 1).join(dom.NBSP_CHAR));
     rng = rng.deleteContents();
     rng.insertNode(tab, true);
@@ -42,7 +48,7 @@ export default class Typing {
    *   1 - Break the first blockquote in the ancestors list
    *   2 - Break all blockquotes, so that the new paragraph is not quoted (this is the default)
    */
-  insertParagraph(editable, rng) {
+  insertParagraph(editable: HTMLElement, rng?: WrappedRange | null) {
     rng = rng || range.create(editable);
 
     // deleteContents on range.
@@ -54,13 +60,13 @@ export default class Typing {
     // finding paragraph
     const splitRoot = dom.ancestor(rng.sc, dom.isPara);
 
-    let nextPara;
+    let nextPara: Node;
     // on paragraph: split paragraph
     if (splitRoot) {
       // if it is an empty line with li
       if (dom.isLi(splitRoot) && (dom.isEmpty(splitRoot) || dom.deepestChildIsEmpty(splitRoot))) {
         // toggle UL/OL and escape
-        this.bullet.toggleList(splitRoot.parentNode.nodeName);
+        this.bullet.toggleList(splitRoot.parentNode!.nodeName);
         return;
       } else {
         // Browsers keep a <br> after inline elements to hold an empty line open. It
@@ -88,12 +94,12 @@ export default class Typing {
           }
           const split = dom.splitTree(blockquote, rng.getStartPoint(), { isDiscardEmptySplits: true });
           if (split) {
-            split.parentNode.insertBefore(nextPara, split);
+            split.parentNode!.insertBefore(nextPara, split);
           } else {
             dom.insertAfter(nextPara, blockquote); // There's no split if we were at the end of the blockquote
           }
         } else {
-          nextPara = dom.splitTree(splitRoot, rng.getStartPoint());
+          nextPara = dom.splitTree(splitRoot, rng.getStartPoint())!;
 
           // not a blockquote, just insert the paragraph
           let emptyAnchors = dom.listDescendant(splitRoot, dom.isEmptyAnchor);
@@ -105,7 +111,7 @@ export default class Typing {
 
           // replace empty heading, pre or custom-made styleTag with P tag
           if ((dom.isHeading(nextPara) || dom.isPre(nextPara) || dom.isCustomStyleTag(nextPara)) && dom.isEmpty(nextPara)) {
-            nextPara = dom.replace(nextPara, 'p');
+            nextPara = dom.replace(nextPara as HTMLElement, 'p');
           }
         }
       }
