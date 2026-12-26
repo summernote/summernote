@@ -20,10 +20,10 @@ Create a new release in [GitHub](https://github.com/summernote/summernote/releas
 2. Click on the `Draft a new release` button.
 3. Enter the tag version (e.g. `v0.9.0`).
 4. Click on the `Generate release notes` button to get the changelog.
-5. Run `yarn install --frozen-lockfile && yarn build` on the tagged commit, and attach the `/dist/summernote-<version>-dist.zip` file to the release.
+5. Run `pnpm install --frozen-lockfile && pnpm build` on the tagged commit, and attach the `/dist/summernote-<version>-dist.zip` file to the release.
 6. Click on the `Publish release` button.
 
-After creating the release, summernote will be published to [npm](https://www.npmjs.com/package/summernote) by the [npm-publish](./.github/workflows/npm-publish.yml) GitHub action. It runs the lint, the unit tests, the build and `yarn check:package` first, and publishes nothing if one of them fails. Also, the release will be published to [cdnjs](https://cdnjs.com/libraries/summernote).
+After creating the release, summernote will be published to [npm](https://www.npmjs.com/package/summernote) by the [npm-publish](./.github/workflows/npm-publish.yml) GitHub action. It runs the lint, the unit tests, the build and `pnpm check:package` first, and publishes nothing if one of them fails. Also, the release will be published to [cdnjs](https://cdnjs.com/libraries/summernote).
 
 ### 5. Update summernote.github.io
 
@@ -31,7 +31,7 @@ Update summernote [version](https://github.com/summernote/summernote.github.io/b
 
 ## The Published Package
 
-The names and the format of the files in `dist` are public API: they are used in CDN URLs, script tags and imports. `yarn build` creates all of them.
+The names and the format of the files in `dist` are public API: they are used in CDN URLs, script tags and imports. `pnpm build` creates all of them.
 
 | Source             | Published as                                      |
 | ------------------ | ------------------------------------------------- |
@@ -49,8 +49,8 @@ The names and the format of the files in `dist` are public API: they are used in
 - `dist/package.json` marks the files as CommonJS, because the package itself is `"type": "module"`.
 - [.npmignore](./.npmignore) lists what is published. Anything new at the root stays out unless it is added there.
 
-`yarn check:package` packs the built package and verifies all of the above. It also accepts the path of a tarball.
+`pnpm check:package` packs the built package and verifies all of the above. It also accepts the path of a tarball.
 
 ## Continuous Integration
 
-The [build](./.github/workflows/build.yml) workflow runs the lint, the unit tests, the build and `yarn check:package` on each supported version of Node.js, and the Playwright tests against `dist`. In the branch protection of `main`, require only the `ci` check: it fails unless every other job succeeds, and its name does not depend on the Node.js versions.
+The [build](./.github/workflows/build.yml) workflow runs the lint, the unit tests, the build and `pnpm check:package` on each supported version of Node.js, and the Playwright tests against `dist`. In the branch protection of `main`, require only the `ci` check: it fails unless every other job succeeds, and its name does not depend on the Node.js versions.

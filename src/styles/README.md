@@ -8,6 +8,6 @@ Each style directory becomes an entrypoint of the Vite build process.
 
 The exception is `bs3`, which becomes `summernote.js` and `summernote.css`.
 
-By running `yarn dev`, you can test styles manually on web browsers via `/examples/summernote-<style>.html`.
+By running `pnpm dev`, you can test styles manually on web browsers via `/examples/summernote-<style>.html`.
 
 To add a style, also register it in `vite.config.js`.

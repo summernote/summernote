@@ -11,8 +11,9 @@
 npm-debug.log
 node_modules
 bower_components
-# node lock file
+# lock files of other package managers
 package-lock.json
+yarn.lock
 
 *.sublime*
 .build*
@@ -58,9 +59,6 @@ selenium-debug.log
 
 # build files
 dist/
-
-# yarn
-.yarn/
 
 # playwright
 test-results/

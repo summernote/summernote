@@ -35,7 +35,7 @@ because the same question asked three times gets the same answer:
    - **Fix** it in a commit.
    - **Dispute** it with evidence: the file and line, and what is there.
    - **Defer** it only if it is outside this branch's scope.
-3. **Re-verify.** `yarn verify` must pass, or `yarn verify:full` if the change
+3. **Re-verify.** `pnpm verify` must pass, or `pnpm verify:full` if the change
    affects typing, paste, shortcuts, UI, styles or the build.
 4. **Log the round** in one line: what blocked and what you did about it.
 

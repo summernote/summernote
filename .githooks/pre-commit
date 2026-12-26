@@ -3,7 +3,7 @@
 # Bypass with `git commit --no-verify`.
 set -euo pipefail
 
-# The same directories as `yarn lint`. Deleted files have nothing to lint.
+# The same directories as `pnpm lint`. Deleted files have nothing to lint.
 clean=()
 partial=()
 while IFS= read -r -d '' file; do
@@ -22,7 +22,7 @@ fi
 # Refuse rather than skip: a skipped check looks the same as a passed one.
 eslint=node_modules/.bin/eslint
 if ! command -v node >/dev/null 2>&1 || [ ! -x "$eslint" ]; then
-  echo "pre-commit: node or eslint not found; run 'yarn install'." >&2
+  echo "pre-commit: node or eslint not found; run 'pnpm install'." >&2
   exit 1
 fi
 

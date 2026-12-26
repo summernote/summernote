@@ -17,7 +17,7 @@
   },
   "main": "dist/summernote.js",
   "type": "module",
-  "packageManager": "yarn@1.22.22",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=17.0.0"
   },
@@ -25,14 +25,14 @@
     "dev": "vite --config vite.config.dev.js",
     "prebuild": "node ./scripts/build-fonts.js",
     "build": "node ./scripts/build-all.js",
-    "buildall": "yarn build",
+    "buildall": "pnpm build",
     "lint": "eslint src public/plugin public/lang test scripts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check:package": "node ./scripts/check-package.js",
-    "verify": "yarn lint && yarn test",
-    "verify:full": "yarn verify && yarn build && yarn check:package && yarn test:e2e"
+    "verify": "pnpm lint && pnpm test",
+    "verify:full": "pnpm verify && pnpm build && pnpm check:package && pnpm test:e2e"
   },
   "devDependencies": {
     "@babel/core": "^7.9.0",

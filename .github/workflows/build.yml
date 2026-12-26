@@ -29,16 +29,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # the version comes from `packageManager` in package.json
+      - uses: pnpm/action-setup@v4
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'yarn'
-      - run: yarn install --frozen-lockfile
-      - run: yarn lint
-      - run: yarn test
-      - run: yarn build
-      - run: yarn check:package
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm check:package
 
   e2e:
     runs-on: ubuntu-latest
@@ -48,16 +50,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # the version comes from `packageManager` in package.json
+      - uses: pnpm/action-setup@v4
       - name: Use Node.js 22.x
         uses: actions/setup-node@v4
         with:
           node-version: 22.x
-          cache: 'yarn'
-      - run: yarn install --frozen-lockfile
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
       # the tests load the published files from dist
-      - run: yarn build
+      - run: pnpm build
       - run: npx playwright install --with-deps chromium
-      - run: yarn test:e2e --project=chromium
+      - run: pnpm test:e2e --project=chromium
       - name: Upload the Playwright report
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

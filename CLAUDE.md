@@ -5,16 +5,16 @@ name and call it by string, so compatibility matters more than tidiness.
 
 ## Verify
 
-Run `yarn install`, then `./scripts/setup.sh` once for the git hooks.
+Run `pnpm install`, then `./scripts/setup.sh` once for the git hooks.
 
 | Command | When |
 | --- | --- |
-| `yarn test test/base/core/dom.spec.js` | while editing: one spec, in headless Chrome |
-| `yarn verify` | before every push: lint and all unit tests, about 10s |
-| `yarn verify:full` | after touching typing, paste, shortcuts, toolbar, dialogs, styles, or the build: adds build, package check and e2e |
-| `yarn dev` | to look at it: open `/examples/summernote-bs5.html` on the printed port |
+| `pnpm test test/base/core/dom.spec.js` | while editing: one spec, in headless Chrome |
+| `pnpm verify` | before every push: lint and all unit tests, about 10s |
+| `pnpm verify:full` | after touching typing, paste, shortcuts, toolbar, dialogs, styles, or the build: adds build, package check and e2e |
+| `pnpm dev` | to look at it: open `/examples/summernote-bs5.html` on the printed port |
 
-`yarn test:e2e` tests `dist/`, not `src/`, so run `yarn build` first. It needs
+`pnpm test:e2e` tests `dist/`, not `src/`, so run `pnpm build` first. It needs
 the Playwright browsers: `npx playwright install`.
 
 ## Architecture
@@ -60,7 +60,7 @@ The HTML structure the editing code assumes is described in
 
 ## Generated Files
 
-`yarn build` rewrites these. Edit the source instead.
+`pnpm build` rewrites these. Edit the source instead.
 
 - `src/styles/summernote/font.scss` and `public/font/*`: from
   `src/font/template.scss` and `src/font/icons/*.svg`

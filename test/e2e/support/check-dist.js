@@ -15,7 +15,7 @@ export default function checkDist() {
     throw new Error(
       `The end-to-end tests run against the built files, and these are missing:\n` +
       missing.map((file) => `  ${file}\n`).join('') +
-      `Run "yarn build" first.`
+      `Run "pnpm build" first.`
     );
   }
 }

@@ -41,7 +41,7 @@ function listFiles(dir, base = dir) {
 }
 
 /**
- * The environment without what git hooks and `yarn run` add to it. For example,
+ * The environment without what git hooks and `pnpm run` add to it. For example,
  * an inherited `npm_config_dry_run` would make `npm pack` write nothing.
  */
 function cleanEnv() {
@@ -387,7 +387,7 @@ if (problems.length) {
   console.error(`The package is not ready to be published (problems: ${problems.length}):\n`);
   problems.forEach(problem => console.error(`  - ${problem}`));
   if (problems.some(problem => problem.includes('missing'))) {
-    console.error('\nIf the package has not been built yet, run `yarn build` first.');
+    console.error('\nIf the package has not been built yet, run `pnpm build` first.');
   }
   process.exitCode = 1;
 } else {
