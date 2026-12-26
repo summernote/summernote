@@ -4,12 +4,9 @@ import $ from 'jquery';
 import '@/styles/lite/summernote-lite';
 
 describe('plugin:databasic', () => {
-  // Plugins are plain scripts that use the global jQuery. This one reads
-  // $.summernote.ui when it is loaded, which the first editor sets.
-  beforeAll(() => {
-    $('<div></div>').summernote().summernote('destroy');
-    return $.getScript('/plugin/databasic/summernote-ext-databasic.js');
-  });
+  // Plugins are plain scripts that use the global jQuery. A page loads them
+  // before it creates an editor.
+  beforeAll(() => $.getScript('/plugin/databasic/summernote-ext-databasic.js'));
 
   it('should show data-test as text', () => {
     const value = '<img src="data:image/png," onerror="alert(1)"> &amp; b';

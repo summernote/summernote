@@ -11,12 +11,12 @@
   }
 }(function($) {
   // pull in some summernote core functions
-  var ui = $.summernote.ui;
   var dom = $.summernote.dom;
 
   // define the popover plugin
   var DataBasicPlugin = function(context) {
     var self = this;
+    var ui = $.summernote.ui;
     var options = context.options;
     var lang = options.langInfo;
 
