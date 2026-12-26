@@ -547,4 +547,25 @@ describe('base:core.range', () => {
       expect(rng).to.be.a('null');
     });
   });
+
+  describe('with an end on the editable', () => {
+    const editable = (html) => $('<div class="note-editable"></div>').html(html).appendTo('body')[0];
+
+    it.each(['ab<br>cd', 'ab<b>cd</b>ef', 'ab<img>cd'])('should replace all of %s', (html) => {
+      const node = editable(html);
+      range.create(node, 0, node, node.childNodes.length).insertNode(document.createTextNode('TT'));
+      expect(node.innerHTML).toBe('<p>TT</p>');
+    });
+
+    it('should find nothing at a caret between blocks', () => {
+      const node = editable('<p>ab</p><hr><p>cd</p><p>ef</p>');
+      expect(range.create(node, 1, node, 1).nodes(dom.isPara, { includeAncestor: true })).toEqual([]);
+    });
+
+    it('should still reach the end after the start was split', () => {
+      const node = editable('ab<br>cd');
+      const rng = range.create(node.firstChild, 1, node, 3).splitText();
+      expect(rng.nodes(dom.isText).map((text) => text.data)).toEqual(['b', 'cd']);
+    });
+  });
 });

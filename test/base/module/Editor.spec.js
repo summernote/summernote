@@ -779,6 +779,17 @@ describe('Editor', () => {
     });
   });
 
+  it('should not link a selection without text', () => {
+    $editable.appendTo('body');
+    context.invoke('code', '<p>ab</p><hr><p>cd</p>');
+    range.create($editable[0], 1, $editable[0], 2).select();
+    editor.setLastRange();
+
+    editor.createLink({ url: 'https://summernote.org', text: '' });
+
+    expectContents(context, '<p>ab</p><hr><p>cd</p>');
+  });
+
   describe('fontSize', () => {
     it('should use px if the current size has no unit', () => {
       $editable.appendTo('body');

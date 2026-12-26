@@ -460,7 +460,7 @@ class WrappedRange {
 
     // The walk goes from child to child of the editable, so it would miss an end
     // between two of them and go on to the last one.
-    if (dom.isEditable(endPoint.node) && endPoint.offset > 0) {
+    if (!this.isCollapsed() && dom.isEditable(endPoint.node) && endPoint.offset > 0) {
       const lastChild = endPoint.node.childNodes[endPoint.offset - 1];
       endPoint = { node: lastChild, offset: dom.nodeLength(lastChild) };
     }
@@ -567,6 +567,8 @@ class WrappedRange {
       if (isSameContainer) {
         boundaryPoints.ec = boundaryPoints.sc;
         boundaryPoints.eo = this.eo - this.so;
+      } else if (this.ec === this.sc.parentNode) {
+        boundaryPoints.eo++; // for the new text
       }
     }
 
@@ -695,8 +697,20 @@ class WrappedRange {
 
       // wrap with paragraph
       if (inlineSiblings.length) {
+        const startNode = this.sc.childNodes[this.so];
+        const endNode = this.ec.childNodes[this.eo];
         const para = dom.wrap(lists.head(inlineSiblings)!, 'p');
         dom.appendChildNodes(para, lists.tail(inlineSiblings));
+
+        // the nodes next to a point on the body have moved
+        const start = startNode ? { node: startNode.parentNode!, offset: dom.position(startNode) } : this.getStartPoint();
+        const end = endNode ? { node: endNode.parentNode!, offset: dom.position(endNode) } : this.getEndPoint();
+        return new WrappedRange(
+          start.node,
+          Math.min(start.offset, dom.nodeLength(start.node)),
+          end.node,
+          Math.min(end.offset, dom.nodeLength(end.node))
+        ).normalize();
       }
     }
 

@@ -369,9 +369,11 @@ export default class Editor {
         }
       });
 
-      this.setLastRange(
-        this.createRangeFromList(anchors).select()
-      );
+      if (anchors.length) {
+        this.setLastRange(
+          this.createRangeFromList(anchors).select()
+        );
+      }
     });
 
     /**
