@@ -130,7 +130,7 @@ export default class CodeView {
     }
 
     // A site can allow scripts with its own regex.
-    if (/<script/i.test(filter('<script src="a.js">a()</script>'))) {
+    if (['<script src="a.js"></script>', '<script>a()</script>'].some((script) => /<script/i.test(filter(script)))) {
       return value;
     }
     return disarm(value, (name, src, tag) => {

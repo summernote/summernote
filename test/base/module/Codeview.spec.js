@@ -335,6 +335,11 @@ describe('Codeview', () => {
       expect(codeview.purify(`<object></object><script>a()</script>${IMG}`)).toBe(`<script>a()</script>${IMG}`);
     });
 
+    it('should keep the inline scripts of a regex that removes only external ones', () => {
+      codeview.options = $.extend({}, options, { codeviewFilterRegex: /<script\b[^>]*\bsrc\s*=[^>]*>[\s\S]*?<\/script>/gi });
+      expect(codeview.purify('<script src="a.js"></script><script>a()</script>')).toBe('<script>a()</script>');
+    });
+
     it('should filter with a regex that removes whole scripts', () => {
       codeview.options = $.extend({}, options, { codeviewFilterRegex: /<script[\s\S]*?<\/script>/gi });
       expect(codeview.purify(`<style>a{}</style><script>a()</script><b onclick="a()">b</b>`)).toBe('<style>a{}</style><b>b</b>');
