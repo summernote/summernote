@@ -25,6 +25,7 @@ import ModalUI from './js/ModalUI';
 interface DropdownButtonOptions {
   title: string;
   tooltip?: string;
+  container?: Settings['container'];
 }
 
 interface ListButtonOptions extends DropdownButtonOptions,
@@ -48,6 +49,7 @@ interface TableButtonOptions extends DropdownButtonOptions {
 
 interface ColorButtonOptions {
   title: string;
+  container?: Settings['container'];
   lang: LangInfo;
   colors: string[][];
   currentClick?: EventHandler;
@@ -123,10 +125,6 @@ const button = renderer.create<ButtonOptions>(
         console.warn('Summernote: Tooltip container not found, please set the container property for the Summernote Config, skipping tooltip initialization');
       }
     }
-    if (options.contents) {
-      $node.html(options.contents as JQuery.htmlString | JQuery.Node);
-    }
-
     if (options && options.data && options.data.toggle === 'dropdown') {
       $node.data(
         '_lite_dropdown',
@@ -136,7 +134,7 @@ const button = renderer.create<ButtonOptions>(
       );
     }
 
-    if (options && options.codeviewKeepButton) {
+    if (options && (options.codeviewButton || options.codeviewKeepButton)) {
       $node.addClass('note-codeview-keep');
     }
   },
@@ -192,7 +190,7 @@ const dropdownCheck = renderer.create<DropdownOptions>(
           '<a class="note-dropdown-item" href="#" data-value="' +
               value +
               '" role="listitem" aria-label="' +
-              item +
+              value +
               '"></a>',
         );
         $temp.html([icon(options.checkClassName!), ' ', content] as unknown as string).data('item', item);
@@ -231,6 +229,7 @@ const dropdownButton = function(opt: ListButtonOptions, callback?: ComponentOpti
         className: 'dropdown-toggle',
         contents: opt.title + ' ' + icon('note-icon-caret'),
         tooltip: opt.tooltip,
+        container: opt.container,
         data: {
           toggle: 'dropdown',
         },
@@ -253,6 +252,7 @@ const dropdownCheckButton = function(opt: CheckButtonOptions, callback?: Compone
         className: 'dropdown-toggle',
         contents: opt.title + ' ' + icon('note-icon-caret'),
         tooltip: opt.tooltip,
+        container: opt.container,
         data: {
           toggle: 'dropdown',
         },
@@ -275,6 +275,7 @@ const paragraphDropdownButton = function(opt: ParagraphButtonOptions) {
       className: 'dropdown-toggle',
       contents: opt.title + ' ' + icon('note-icon-caret'),
       tooltip: opt.tooltip,
+      container: opt.container,
       data: {
         toggle: 'dropdown',
       },
@@ -341,6 +342,7 @@ const tableDropdownButton = function(opt: TableButtonOptions) {
         className: 'dropdown-toggle',
         contents: opt.title + ' ' + icon('note-icon-caret'),
         tooltip: opt.tooltip,
+        container: opt.container,
         data: {
           toggle: 'dropdown',
         },
@@ -432,11 +434,12 @@ const colorDropdownButton = function(opt: ColorButtonOptions, type?: string) {
         className: 'note-current-color-button',
         contents: opt.title,
         tooltip: opt.lang.color.recent,
+        container: opt.container,
         click: opt.currentClick,
         callback: function($button) {
           const $recentColor = $button.find('.note-recent-color');
 
-          if (type !== 'foreColor') {
+          if (type !== 'fore') {
             $recentColor.css('background-color', '#FFFF00');
             $button.attr('data-backColor', '#FFFF00');
           }
@@ -446,6 +449,7 @@ const colorDropdownButton = function(opt: ColorButtonOptions, type?: string) {
         className: 'dropdown-toggle',
         contents: icon('note-icon-caret'),
         tooltip: opt.lang.color.more,
+        container: opt.container,
         data: {
           toggle: 'dropdown',
         },
@@ -491,8 +495,10 @@ const colorDropdownButton = function(opt: ColorButtonOptions, type?: string) {
             $holder.append(
               palette({
                 colors: opt.colors,
+                colorsName: opt.colors,
                 eventName: $holder.data('event'),
-              } as PaletteOptions).render(),
+                container: opt.container,
+              }).render(),
             );
           });
 
@@ -722,6 +728,11 @@ const icon = function(iconClassName: string, tagName?: string): string {
 };
 
 const ui = function(editorOptions: Settings): UI {
+  const withContainer = <O extends { container?: Settings['container'] }>(options: O): O => ({
+    ...options,
+    container: options.container || editorOptions.container,
+  });
+
   return {
     editor: editor,
     toolbar: toolbar,
@@ -732,20 +743,19 @@ const ui = function(editorOptions: Settings): UI {
     airEditor: airEditor,
     airEditable: airEditable,
     buttonGroup: buttonGroup,
-    button: (options) => {
-      return button({
-        ...options,
-        container: options.container || editorOptions.container,
-      });
+    button: ($node: Component[] | ButtonOptions, options?: ButtonOptions) => {
+      return Array.isArray($node)
+        ? button($node, withContainer(options || {}))
+        : button(withContainer($node));
     },
     dropdown: dropdown,
     dropdownCheck: dropdownCheck,
-    dropdownButton: dropdownButton,
+    dropdownButton: (opt: ListButtonOptions, callback?: ComponentOptions['callback']) => dropdownButton(withContainer(opt), callback),
     dropdownButtonContents: dropdownButtonContents,
-    dropdownCheckButton: dropdownCheckButton,
-    paragraphDropdownButton: paragraphDropdownButton,
-    tableDropdownButton: tableDropdownButton,
-    colorDropdownButton: colorDropdownButton,
+    dropdownCheckButton: (opt: CheckButtonOptions, callback?: ComponentOptions['callback']) => dropdownCheckButton(withContainer(opt), callback),
+    paragraphDropdownButton: (opt: ParagraphButtonOptions) => paragraphDropdownButton(withContainer(opt)),
+    tableDropdownButton: (opt: TableButtonOptions) => tableDropdownButton(withContainer(opt)),
+    colorDropdownButton: (opt: ColorButtonOptions, type?: string) => colorDropdownButton(withContainer(opt), type),
     palette: palette,
     dialog: dialog,
     videoDialog: videoDialog,
@@ -793,7 +803,7 @@ const ui = function(editorOptions: Settings): UI {
      * @returns {*}
      */
     getPopoverContent: function($popover: JQuery) {
-      return $popover.find('.note-popover-content');
+      return $popover.find('.popover-content,.note-popover-content');
     },
 
     /**

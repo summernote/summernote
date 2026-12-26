@@ -94,7 +94,7 @@ const dropdownCheck = renderer.create<DropdownOptions>(
             '<a class="dropdown-item" href="#" data-value="' +
               value +
               '" role="listitem" aria-label="' +
-              item +
+              value +
               '">' +
               icon(options.checkClassName!) +
               ' ' +
@@ -273,7 +273,7 @@ const ui = function(editorOptions: Settings): UI {
                 $(e.currentTarget).tooltip('hide');
               });
           }
-          if (options && options.codeviewButton) {
+          if (options && (options.codeviewButton || options.codeviewKeepButton)) {
             $node.addClass('note-codeview-keep');
           }
         },
