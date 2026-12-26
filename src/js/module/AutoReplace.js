@@ -31,10 +31,12 @@ export default class AutoReplace {
   }
 
   initialize() {
+    this.isActive = true;
     this.lastWord = null;
   }
 
   destroy() {
+    this.isActive = false; // an answer may still be on its way
     this.lastWord = null;
   }
 
@@ -50,7 +52,7 @@ export default class AutoReplace {
     const keyword = word.toString();
     const current = word.nativeRange();
     this.options.match(keyword, (match) => {
-      if (match && current.toString() === keyword) {
+      if (match && this.isActive && current.toString() === keyword) {
         let node = '';
 
         if (typeof match === 'string') {

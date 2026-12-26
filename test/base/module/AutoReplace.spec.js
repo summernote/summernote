@@ -12,14 +12,14 @@ import Context from '@/js/Context';
 import '@/styles/lite/summernote-lite';
 
 describe('AutoReplace', () => {
-  let $editable, match;
+  let $editable, match, context;
 
   // create an editor which has the text, and press the key at the end of it
   function typeAfter(text, keyCode, char) {
     $('body').empty(); // important !
     const $note = $(`<div><p>${text}</p></div>`).appendTo('body');
     match = vi.fn((keyword, callback) => callback({ omw: 'on my way' }[keyword]));
-    const context = new Context($note, $.extend({}, $.summernote.options, { replace: { match } }));
+    context = new Context($note, $.extend({}, $.summernote.options, { replace: { match } }));
     $editable = context.layoutInfo.editable;
     context.invoke('editor.focus');
     select($editable.find('p')[0].firstChild, text.length);
@@ -50,6 +50,22 @@ describe('AutoReplace', () => {
       typeAfter('omw', keyCode, char);
       expect($editable.text(), char).toBe('on my way');
     });
+  });
+
+  it('should ignore an answer that comes after the module was removed', () => {
+    typeAfter('omw', key.code.SPACE);
+    const text = $editable.find('p')[0].firstChild;
+    text.data = 'omw';
+    select(text, 3);
+    match.mockImplementation(() => {});
+    dispatchKey($editable[0], 'keydown', key.code.SPACE);
+    dispatchKey($editable[0], 'keyup', key.code.SPACE);
+    const [keyword, callback] = match.mock.calls[1];
+    expect(keyword).toBe('omw');
+
+    context.removeModule('autoReplace');
+    callback('on my way');
+    expect($editable.text()).toBe('omw');
   });
 
   it('should not take a letter for a punctuation mark', () => {

@@ -5,7 +5,7 @@ name and call it by string, so compatibility matters more than tidiness.
 
 ## Verify
 
-Run `pnpm install`, then `./scripts/setup.sh` once for the git hooks.
+Run `pnpm install`, then `./scripts/setup.sh` once for the git hooks. They run from the checked-out branch, so read `.githooks/` before you commit or push on a branch you do not trust, or pass `--no-verify`.
 
 | Command | When |
 | --- | --- |

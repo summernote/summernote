@@ -149,7 +149,7 @@ In order to maintain a consistent codebase, we have a few coding conventions in 
 - eslint: https://eslint.org
 - eslint rule: https://github.com/summernote/summernote/blob/main/.eslintrc
 
-> The git hooks in `.githooks/` lint staged files, check the commit message format, and run `pnpm verify` before a push. Run `./scripts/setup.sh` once to enable them.
+> The git hooks in `.githooks/` lint staged files, check the commit message format, and run `pnpm verify` before a push. Run `./scripts/setup.sh` once to enable them. They run from the checked-out branch, so read them before you commit or push on a branch you do not trust, or pass `--no-verify`.
 
 ### Format of the Commit Message
 
