@@ -5,17 +5,17 @@ import $ from 'jquery';
  *
  * read contents of file as representing URL
  *
- * @param {File} file
- * @return {Promise} - then: dataUrl
+ * @param file
+ * @return then: dataUrl
  */
-export function readFileAsDataURL(file) {
-  return $.Deferred((deferred) => {
+export function readFileAsDataURL(file: Blob): JQuery.Promise<string, ProgressEvent<FileReader>> {
+  return $.Deferred<string, ProgressEvent<FileReader>>((deferred) => {
     $.extend(new FileReader(), {
-      onload: (event) => {
-        const dataURL = event.target.result;
+      onload: (event: ProgressEvent<FileReader>) => {
+        const dataURL = event.target!.result as string;
         deferred.resolve(dataURL);
       },
-      onerror: (err) => {
+      onerror: (err: ProgressEvent<FileReader>) => {
         deferred.reject(err);
       },
     }).readAsDataURL(file);
@@ -27,11 +27,13 @@ export function readFileAsDataURL(file) {
  *
  * create `<image>` from url string
  *
- * @param {String} url
- * @return {Promise} - then: $image
+ * @param url
+ * @param [param] - not used, but the editor passes what `insertImage` got
+ * @return then: $image
  */
-export function createImage(url) {
-  return $.Deferred((deferred) => {
+export function createImage(url: string, param?: unknown): JQuery.Promise<JQuery, JQuery>;
+export function createImage(url: string) {
+  return $.Deferred<JQuery, JQuery>((deferred) => {
     const $img = $('<img>');
 
     $img.one('load', () => {

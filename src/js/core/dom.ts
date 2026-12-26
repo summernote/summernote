@@ -2,6 +2,45 @@ import $ from 'jquery';
 import func from './func';
 import lists from './lists';
 import env from './env';
+import type { NonEmptyArray } from './lists';
+import type { EventHandler } from '../types';
+
+/** A position in the document: before the child, or the character, at `offset` of `node`. */
+export interface BoundaryPoint {
+  node: Node;
+  offset: number;
+}
+
+export type NodePredicate = (node: Node) => unknown;
+
+/**
+ * An element with a certain node name. Type guards use this instead of only
+ * the element: `HTMLElement` is the same type as `HTMLSpanElement`, so "not a
+ * <span>" would leave nothing of it.
+ */
+export type NamedElement<Name extends string, E extends HTMLElement = HTMLElement> = E & { readonly nodeName: Name };
+
+/** The type of the element that a tag name creates. */
+export type TagElement<Name extends string> =
+  Lowercase<Name> extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[Lowercase<Name>] : HTMLElement;
+
+export type HeadingElement = NamedElement<`H${1 | 2 | 3 | 4 | 5 | 6 | 7}`>;
+export type PurePara = NamedElement<`DIV${string}` | `P${string}`> | HeadingElement;
+export type Para = PurePara | NamedElement<'LI', HTMLLIElement>;
+export type List = NamedElement<'UL', HTMLUListElement> | NamedElement<'OL', HTMLOListElement>;
+/** `isCell` lets a <thead> pass too, which this leaves out. */
+export type Cell = NamedElement<'TD' | 'TH', HTMLTableCellElement>;
+
+export interface SplitOptions {
+  isSkipPaddingBlankHTML?: boolean;
+  isNotSplitEdgePoint?: boolean;
+  isDiscardEmptySplits?: boolean;
+}
+
+type MaybeNode = Node | null | undefined;
+
+/** Internet Explorer has a method to remove a node. */
+type IENode = Node & { removeNode?(isRemoveChild?: boolean): void };
 
 const NBSP_CHAR = String.fromCharCode(160);
 const ZERO_WIDTH_NBSP_CHAR = '\ufeff';
@@ -10,38 +49,29 @@ const ZERO_WIDTH_NBSP_CHAR = '\ufeff';
  * @method isEditable
  *
  * returns whether node is `note-editable` or not.
- *
- * @param {Node} node
- * @return {Boolean}
  */
-function isEditable(node) {
-  return node && $(node).hasClass('note-editable');
+function isEditable(node: MaybeNode) {
+  return node && $(node as HTMLElement).hasClass('note-editable');
 }
 
 /**
  * @method isControlSizing
  *
  * returns whether node is `note-control-sizing` or not.
- *
- * @param {Node} node
- * @return {Boolean}
  */
-function isControlSizing(node) {
-  return node && $(node).hasClass('note-control-sizing');
+function isControlSizing(node: MaybeNode) {
+  return node && $(node as HTMLElement).hasClass('note-control-sizing');
 }
 
 /**
  * @method makePredByNodeName
  *
  * returns predicate which judge whether nodeName is same
- *
- * @param {String} nodeName
- * @return {Function}
  */
-function makePredByNodeName(nodeName) {
-  nodeName = nodeName.toUpperCase();
-  return function(node) {
-    return node && node.nodeName.toUpperCase() === nodeName;
+function makePredByNodeName<Name extends string>(nodeName: Name) {
+  nodeName = nodeName.toUpperCase() as Name;
+  return function(node: MaybeNode): node is NamedElement<Uppercase<Name>, TagElement<Name>> {
+    return (node && node.nodeName.toUpperCase() === nodeName) as boolean;
   };
 }
 
@@ -50,11 +80,10 @@ function makePredByNodeName(nodeName) {
  *
  *
  *
- * @param {Node} node
- * @return {Boolean} true if node's type is text(3)
+ * @return true if node's type is text(3)
  */
-function isText(node) {
-  return node && node.nodeType === 3;
+function isText(node: MaybeNode): node is Text {
+  return (node && node.nodeType === 3) as boolean;
 }
 
 /**
@@ -62,39 +91,38 @@ function isText(node) {
  *
  *
  *
- * @param {Node} node
- * @return {Boolean} true if node's type is element(1)
+ * @return true if node's type is element(1)
  */
-function isElement(node) {
-  return node && node.nodeType === 1;
+function isElement(node: MaybeNode): node is Element {
+  return (node && node.nodeType === 1) as boolean;
 }
 
 /**
  * ex) br, col, embed, hr, img, input, ...
  * @see http://www.w3.org/html/wg/drafts/html/master/syntax.html#void-elements
  */
-function isVoid(node) {
+function isVoid(node: MaybeNode) {
   return node && /^BR|^IMG|^HR|^IFRAME|^BUTTON|^INPUT|^AUDIO|^VIDEO|^EMBED/.test(node.nodeName.toUpperCase());
 }
 
-function isPara(node) {
+function isPara(node: MaybeNode): node is Para {
   if (isEditable(node)) {
     return false;
   }
 
   // Chrome(v31.0), FF(v25.0.1) use DIV for paragraph
-  return node && /^DIV|^P|^LI|^H[1-7]/.test(node.nodeName.toUpperCase());
+  return (node && /^DIV|^P|^LI|^H[1-7]/.test(node.nodeName.toUpperCase())) as boolean;
 }
 
-function isHeading(node) {
-  return node && /^H[1-7]/.test(node.nodeName.toUpperCase());
+function isHeading(node: MaybeNode): node is HeadingElement {
+  return (node && /^H[1-7]/.test(node.nodeName.toUpperCase())) as boolean;
 }
 
 const isPre = makePredByNodeName('PRE');
 
 const isLi = makePredByNodeName('LI');
 
-function isPurePara(node) {
+function isPurePara(node: MaybeNode): node is PurePara {
   return isPara(node) && !isLi(node);
 }
 
@@ -102,7 +130,7 @@ const isTable = makePredByNodeName('TABLE');
 
 const isData = makePredByNodeName('DATA');
 
-function isInline(node) {
+function isInline(node: MaybeNode): boolean {
   return !isBodyContainer(node) &&
          !isList(node) &&
          !isHr(node) &&
@@ -112,29 +140,29 @@ function isInline(node) {
          !isData(node);
 }
 
-function isList(node) {
-  return node && /^UL|^OL/.test(node.nodeName.toUpperCase());
+function isList(node: MaybeNode): node is List {
+  return (node && /^UL|^OL/.test(node.nodeName.toUpperCase())) as boolean;
 }
 
 const isHr = makePredByNodeName('HR');
 
-function isCell(node) {
-  return node && /^TD|^TH/.test(node.nodeName.toUpperCase());
+function isCell(node: MaybeNode): node is Cell {
+  return (node && /^TD|^TH/.test(node.nodeName.toUpperCase())) as boolean;
 }
 
 const isBlockquote = makePredByNodeName('BLOCKQUOTE');
 
-function isBodyContainer(node) {
+function isBodyContainer(node: MaybeNode) {
   return isCell(node) || isBlockquote(node) || isEditable(node);
 }
 
 const isAnchor = makePredByNodeName('A');
 
-function isParaInline(node) {
+function isParaInline(node: MaybeNode): boolean {
   return isInline(node) && !!ancestor(node, isPara);
 }
 
-function isBodyInline(node) {
+function isBodyInline(node: MaybeNode): boolean {
   return isInline(node) && !ancestor(node, isPara);
 }
 
@@ -142,12 +170,8 @@ const isBody = makePredByNodeName('BODY');
 
 /**
  * returns whether nodeB is closest sibling of nodeA
- *
- * @param {Node} nodeA
- * @param {Node} nodeB
- * @return {Boolean}
  */
-function isClosestSibling(nodeA, nodeB) {
+function isClosestSibling(nodeA: Node, nodeB: MaybeNode): boolean {
   return nodeA.nextSibling === nodeB ||
          nodeA.previousSibling === nodeB;
 }
@@ -155,14 +179,12 @@ function isClosestSibling(nodeA, nodeB) {
 /**
  * returns array of closest siblings with node
  *
- * @param {Node} node
- * @param {function} [pred] - predicate function
- * @return {Node[]}
+ * @param [pred] - predicate function
  */
-function withClosestSiblings(node, pred) {
+function withClosestSiblings(node: Node, pred?: NodePredicate): NonEmptyArray<Node> {
   pred = pred || func.ok;
 
-  const siblings = [];
+  const siblings: Node[] = [];
   if (node.previousSibling && pred(node.previousSibling)) {
     siblings.push(node.previousSibling);
   }
@@ -170,7 +192,7 @@ function withClosestSiblings(node, pred) {
   if (node.nextSibling && pred(node.nextSibling)) {
     siblings.push(node.nextSibling);
   }
-  return siblings;
+  return siblings as NonEmptyArray<Node>;
 }
 
 /**
@@ -178,18 +200,16 @@ function withClosestSiblings(node, pred) {
  * - [workaround] old IE only works with &nbsp;
  * - [workaround] IE11 and other browser works with bogus br
  */
-const blankHTML = env.isMSIE && env.browserVersion < 11 ? '&nbsp;' : '<br>';
+const blankHTML = env.isMSIE && env.browserVersion! < 11 ? '&nbsp;' : '<br>';
 
 /**
  * @method nodeLength
  *
  * returns #text's text size or element's childNodes size
- *
- * @param {Node} node
  */
-function nodeLength(node) {
+function nodeLength(node: MaybeNode): number {
   if (isText(node)) {
-    return node.nodeValue.length;
+    return node.nodeValue!.length;
   }
 
   if (node) {
@@ -201,33 +221,27 @@ function nodeLength(node) {
 
 /**
  * returns whether deepest child node is empty or not.
- *
- * @param {Node} node
- * @return {Boolean}
  */
-function deepestChildIsEmpty(node) {
+function deepestChildIsEmpty(node: Element): boolean {
   do {
     if (node.firstElementChild === null || node.firstElementChild.innerHTML === '') break;
-  } while ((node = node.firstElementChild));
+  } while ((node = node.firstElementChild!));
 
   return isEmpty(node);
 }
 
 /**
  * returns whether node is empty or not.
- *
- * @param {Node} node
- * @return {Boolean}
  */
-function isEmpty(node) {
+function isEmpty(node: MaybeNode): boolean {
   const len = nodeLength(node);
 
   if (len === 0) {
     return true;
-  } else if (!isText(node) && len === 1 && node.innerHTML === blankHTML) {
+  } else if (!isText(node) && len === 1 && (node as Element).innerHTML === blankHTML) {
     // ex) <p><br></p>, <span><br></span>
     return true;
-  } else if (lists.all(node.childNodes, isText) && node.innerHTML === '') {
+  } else if (lists.all(node!.childNodes, isText) && (node as Element).innerHTML === '') {
     // ex) <p></p>, <span></span>
     return true;
   }
@@ -238,19 +252,20 @@ function isEmpty(node) {
 /**
  * padding blankHTML if node is empty (for cursor position)
  */
-function paddingBlankHTML(node) {
+function paddingBlankHTML(node: Node) {
   if (!isVoid(node) && !nodeLength(node)) {
-    node.innerHTML = blankHTML;
+    (node as Element).innerHTML = blankHTML;
   }
 }
 
 /**
  * find nearest ancestor predicate hit
  *
- * @param {Node} node
- * @param {Function} pred - predicate function
+ * @param pred - predicate function
  */
-function ancestor(node, pred) {
+function ancestor<T extends Node>(node: MaybeNode, pred: (node: Node) => node is T): T | null;
+function ancestor(node: MaybeNode, pred: NodePredicate): Node | null;
+function ancestor(node: MaybeNode, pred: NodePredicate) {
   while (node) {
     if (pred(node)) { return node; }
     if (isEditable(node)) { break; }
@@ -263,11 +278,12 @@ function ancestor(node, pred) {
 /**
  * find nearest ancestor only single child blood line and predicate hit
  *
- * @param {Node} node
- * @param {Function} pred - predicate function
+ * @param pred - predicate function
  */
-function singleChildAncestor(node, pred) {
-  node = node.parentNode;
+function singleChildAncestor<T extends Node>(node: Node, pred: (node: Node) => node is T): T | null;
+function singleChildAncestor(node: Node, pred: NodePredicate): Node | null;
+function singleChildAncestor(node: Node | null, pred: NodePredicate) {
+  node = node!.parentNode;
 
   while (node) {
     if (nodeLength(node) !== 1) { break; }
@@ -282,19 +298,18 @@ function singleChildAncestor(node, pred) {
 /**
  * returns new array of ancestor nodes (until predicate hit).
  *
- * @param {Node} node
- * @param {Function} [optional] pred - predicate function
+ * @param [pred] - predicate function
  */
-function listAncestor(node, pred) {
+function listAncestor(node: MaybeNode, pred?: NodePredicate): Node[] {
   pred = pred || func.fail;
 
-  const ancestors = [];
+  const ancestors: Node[] = [];
   ancestor(node, function(el) {
     if (!isEditable(el)) {
       ancestors.push(el);
     }
 
-    return pred(el);
+    return pred!(el);
   });
   return ancestors;
 }
@@ -302,20 +317,19 @@ function listAncestor(node, pred) {
 /**
  * find farthest ancestor predicate hit
  */
-function lastAncestor(node, pred) {
+function lastAncestor<T extends Node>(node: MaybeNode, pred: (node: Node) => node is T): T | undefined;
+function lastAncestor(node: MaybeNode, pred: NodePredicate): Node | undefined;
+function lastAncestor(node: MaybeNode, pred: NodePredicate) {
   const ancestors = listAncestor(node);
   return lists.last(ancestors.filter(pred));
 }
 
 /**
  * returns common ancestor node between two nodes.
- *
- * @param {Node} nodeA
- * @param {Node} nodeB
  */
-function commonAncestor(nodeA, nodeB) {
+function commonAncestor(nodeA: MaybeNode, nodeB: MaybeNode): Node | null {
   const ancestors = listAncestor(nodeA);
-  for (let n = nodeB; n; n = n.parentNode) {
+  for (let n: MaybeNode = nodeB; n; n = n.parentNode) {
     if (ancestors.indexOf(n) > -1) return n;
   }
   return null; // difference document area
@@ -324,13 +338,12 @@ function commonAncestor(nodeA, nodeB) {
 /**
  * listing all previous siblings (until predicate hit).
  *
- * @param {Node} node
- * @param {Function} [optional] pred - predicate function
+ * @param [pred] - predicate function
  */
-function listPrev(node, pred) {
+function listPrev(node: MaybeNode, pred?: NodePredicate): Node[] {
   pred = pred || func.fail;
 
-  const nodes = [];
+  const nodes: Node[] = [];
   while (node) {
     if (pred(node)) { break; }
     nodes.push(node);
@@ -342,13 +355,12 @@ function listPrev(node, pred) {
 /**
  * listing next siblings (until predicate hit).
  *
- * @param {Node} node
- * @param {Function} [pred] - predicate function
+ * @param [pred] - predicate function
  */
-function listNext(node, pred) {
+function listNext(node: MaybeNode, pred?: NodePredicate): Node[] {
   pred = pred || func.fail;
 
-  const nodes = [];
+  const nodes: Node[] = [];
   while (node) {
     if (pred(node)) { break; }
     nodes.push(node);
@@ -360,16 +372,17 @@ function listNext(node, pred) {
 /**
  * listing descendant nodes
  *
- * @param {Node} node
- * @param {Function} [pred] - predicate function
+ * @param [pred] - predicate function
  */
-function listDescendant(node, pred) {
-  const descendants = [];
+function listDescendant<T extends Node>(node: Node, pred: (node: Node) => node is T): T[];
+function listDescendant(node: Node, pred?: NodePredicate): Node[];
+function listDescendant(node: Node, pred?: NodePredicate) {
+  const descendants: Node[] = [];
   pred = pred || func.ok;
 
   // start DFS(depth first search) with node
-  (function fnWalk(current) {
-    if (node !== current && pred(current)) {
+  (function fnWalk(current: Node) {
+    if (node !== current && pred!(current)) {
       descendants.push(current);
     }
     for (let idx = 0, len = current.childNodes.length; idx < len; idx++) {
@@ -383,13 +396,12 @@ function listDescendant(node, pred) {
 /**
  * wrap node with new tag.
  *
- * @param {Node} node
- * @param {Node} tagName of wrapper
- * @return {Node} - wrapper
+ * @param wrapperName - tagName of wrapper
+ * @return wrapper
  */
-function wrap(node, wrapperName) {
-  const parent = node.parentNode;
-  const wrapper = $('<' + wrapperName + '>')[0];
+function wrap<Name extends string>(node: Node, wrapperName: Name): TagElement<Name> {
+  const parent = node.parentNode!;
+  const wrapper = $('<' + wrapperName + '>')[0] as TagElement<Name>;
 
   parent.insertBefore(wrapper, node);
   wrapper.appendChild(node);
@@ -400,12 +412,11 @@ function wrap(node, wrapperName) {
 /**
  * insert node after preceding
  *
- * @param {Node} node
- * @param {Node} preceding - predicate function
+ * @param preceding - predicate function
  */
-function insertAfter(node, preceding) {
+function insertAfter<T extends Node>(node: T, preceding: Node): T {
   const next = preceding.nextSibling;
-  let parent = preceding.parentNode;
+  let parent = preceding.parentNode!;
   if (next) {
     parent.insertBefore(node, next);
   } else {
@@ -416,11 +427,8 @@ function insertAfter(node, preceding) {
 
 /**
  * append elements.
- *
- * @param {Node} node
- * @param {Collection} aChild
  */
-function appendChildNodes(node, aChild, isSkipPaddingBlankHTML) {
+function appendChildNodes<T extends Node>(node: T, aChild: ArrayLike<Node>, isSkipPaddingBlankHTML?: boolean): T {
   $.each(aChild, function(idx, child) {
     // special case: appending a pure UL/OL to a LI element creates inaccessible LI element
     // e.g. press enter in last LI which has UL/OL-subelements
@@ -436,42 +444,29 @@ function appendChildNodes(node, aChild, isSkipPaddingBlankHTML) {
 
 /**
  * returns whether boundaryPoint is left edge or not.
- *
- * @param {BoundaryPoint} point
- * @return {Boolean}
  */
-function isLeftEdgePoint(point) {
+function isLeftEdgePoint(point: BoundaryPoint): boolean {
   return point.offset === 0;
 }
 
 /**
  * returns whether boundaryPoint is right edge or not.
- *
- * @param {BoundaryPoint} point
- * @return {Boolean}
  */
-function isRightEdgePoint(point) {
+function isRightEdgePoint(point: BoundaryPoint): boolean {
   return point.offset === nodeLength(point.node);
 }
 
 /**
  * returns whether boundaryPoint is edge or not.
- *
- * @param {BoundaryPoint} point
- * @return {Boolean}
  */
-function isEdgePoint(point) {
+function isEdgePoint(point: BoundaryPoint): boolean {
   return isLeftEdgePoint(point) || isRightEdgePoint(point);
 }
 
 /**
  * returns whether node is left edge of ancestor or not.
- *
- * @param {Node} node
- * @param {Node} ancestor
- * @return {Boolean}
  */
-function isLeftEdgeOf(node, ancestor) {
+function isLeftEdgeOf(node: MaybeNode, ancestor: MaybeNode): boolean {
   while (node && node !== ancestor) {
     if (position(node) !== 0) {
       return false;
@@ -484,12 +479,8 @@ function isLeftEdgeOf(node, ancestor) {
 
 /**
  * returns whether node is right edge of ancestor or not.
- *
- * @param {Node} node
- * @param {Node} ancestor
- * @return {Boolean}
  */
-function isRightEdgeOf(node, ancestor) {
+function isRightEdgeOf(node: MaybeNode, ancestor: MaybeNode): boolean {
   if (!ancestor) {
     return false;
   }
@@ -505,58 +496,46 @@ function isRightEdgeOf(node, ancestor) {
 
 /**
  * returns whether point is left edge of ancestor or not.
- * @param {BoundaryPoint} point
- * @param {Node} ancestor
- * @return {Boolean}
  */
-function isLeftEdgePointOf(point, ancestor) {
+function isLeftEdgePointOf(point: BoundaryPoint, ancestor: MaybeNode): boolean {
   return isLeftEdgePoint(point) && isLeftEdgeOf(point.node, ancestor);
 }
 
 /**
  * returns whether point is right edge of ancestor or not.
- * @param {BoundaryPoint} point
- * @param {Node} ancestor
- * @return {Boolean}
  */
-function isRightEdgePointOf(point, ancestor) {
+function isRightEdgePointOf(point: BoundaryPoint, ancestor: MaybeNode): boolean {
   return isRightEdgePoint(point) && isRightEdgeOf(point.node, ancestor);
 }
 
 /**
  * returns offset from parent.
- *
- * @param {Node} node
  */
-function position(node) {
+function position(node: Node): number {
   let offset = 0;
-  while ((node = node.previousSibling)) {
+  while ((node = node.previousSibling!)) {
     offset += 1;
   }
   return offset;
 }
 
-function hasChildren(node) {
+function hasChildren(node: MaybeNode): boolean {
   return !!(node && node.childNodes && node.childNodes.length);
 }
 
 /**
  * returns previous boundaryPoint
- *
- * @param {BoundaryPoint} point
- * @param {Boolean} isSkipInnerOffset
- * @return {BoundaryPoint}
  */
-function prevPoint(point, isSkipInnerOffset) {
-  let node;
-  let offset;
+function prevPoint(point: BoundaryPoint, isSkipInnerOffset?: boolean): BoundaryPoint | null {
+  let node: Node;
+  let offset: number;
 
   if (point.offset === 0) {
     if (isEditable(point.node)) {
       return null;
     }
 
-    node = point.node.parentNode;
+    node = point.node.parentNode!;
     offset = position(point.node);
   } else if (hasChildren(point.node)) {
     node = point.node.childNodes[point.offset - 1];
@@ -574,13 +553,9 @@ function prevPoint(point, isSkipInnerOffset) {
 
 /**
  * returns next boundaryPoint
- *
- * @param {BoundaryPoint} point
- * @param {Boolean} isSkipInnerOffset
- * @return {BoundaryPoint}
  */
-function nextPoint(point, isSkipInnerOffset) {
-  let node, offset;
+function nextPoint(point: BoundaryPoint, isSkipInnerOffset?: boolean): BoundaryPoint | null {
+  let node: Node, offset: number;
 
   if (nodeLength(point.node) === point.offset) {
     if (isEditable(point.node)) {
@@ -592,7 +567,7 @@ function nextPoint(point, isSkipInnerOffset) {
       node = nextTextNode;
       offset = 0;
     } else {
-      node = point.node.parentNode;
+      node = point.node.parentNode!;
       offset = position(point.node) + 1;
     }
   } else if (hasChildren(point.node)) {
@@ -612,13 +587,12 @@ function nextPoint(point, isSkipInnerOffset) {
 /**
  * Find next boundaryPoint for preorder / depth first traversal of the DOM
  * returns next boundaryPoint with empty node
- *
- * @param {BoundaryPoint} point
- * @param {Boolean} isSkipInnerOffset
- * @return {BoundaryPoint}
  */
-function nextPointWithEmptyNode(point, isSkipInnerOffset) {
-  let node, offset = 0;
+function nextPointWithEmptyNode(
+  point: BoundaryPoint,
+  isSkipInnerOffset?: boolean
+): BoundaryPoint | { node: null; offset: number } | null {
+  let node: Node | null, offset = 0;
 
   if (nodeLength(point.node) === point.offset) {
     if (isEditable(point.node)) {
@@ -644,15 +618,15 @@ function nextPointWithEmptyNode(point, isSkipInnerOffset) {
   return {
     node: node,
     offset: offset,
-  };
+  } as BoundaryPoint | { node: null; offset: number };
 }
 
 /*
 * returns the next Text node index or 0 if not found.
 */
-function getNextTextNode(actual) {
+function getNextTextNode(actual: Node & { parent?: unknown }): Text | undefined {
   if(!actual.nextSibling) return undefined;
-  if(actual.parent !== actual.nextSibling.parent) return undefined;
+  if(actual.parent !== (actual.nextSibling as Node & { parent?: unknown }).parent) return undefined;
 
   if(isText(actual.nextSibling) ) return actual.nextSibling;
   else return getNextTextNode(actual.nextSibling);
@@ -660,22 +634,15 @@ function getNextTextNode(actual) {
 
 /**
  * returns whether pointA and pointB is same or not.
- *
- * @param {BoundaryPoint} pointA
- * @param {BoundaryPoint} pointB
- * @return {Boolean}
  */
-function isSamePoint(pointA, pointB) {
+function isSamePoint(pointA: BoundaryPoint, pointB: BoundaryPoint): boolean {
   return pointA.node === pointB.node && pointA.offset === pointB.offset;
 }
 
 /**
  * returns whether point is visible (can set cursor) or not.
- *
- * @param {BoundaryPoint} point
- * @return {Boolean}
  */
-function isVisiblePoint(point) {
+function isVisiblePoint(point: BoundaryPoint): boolean {
   if (isText(point.node) || !hasChildren(point.node) || isEmpty(point.node)) {
     return true;
   }
@@ -691,12 +658,8 @@ function isVisiblePoint(point) {
 
 /**
  * @method prevPointUtil
- *
- * @param {BoundaryPoint} point
- * @param {Function} pred
- * @return {BoundaryPoint}
  */
-function prevPointUntil(point, pred) {
+function prevPointUntil(point: BoundaryPoint | null, pred: (point: BoundaryPoint) => unknown): BoundaryPoint | null {
   while (point) {
     if (pred(point)) {
       return point;
@@ -710,12 +673,8 @@ function prevPointUntil(point, pred) {
 
 /**
  * @method nextPointUntil
- *
- * @param {BoundaryPoint} point
- * @param {Function} pred
- * @return {BoundaryPoint}
  */
-function nextPointUntil(point, pred) {
+function nextPointUntil(point: BoundaryPoint | null, pred: (point: BoundaryPoint) => unknown): BoundaryPoint | null {
   while (point) {
     if (pred(point)) {
       return point;
@@ -729,44 +688,38 @@ function nextPointUntil(point, pred) {
 
 /**
  * returns whether point has character or not.
- *
- * @param {Point} point
- * @return {Boolean}
  */
-function isCharPoint(point) {
+function isCharPoint(point: BoundaryPoint) {
   if (!isText(point.node)) {
     return false;
   }
 
-  const ch = point.node.nodeValue.charAt(point.offset - 1);
+  const ch = point.node.nodeValue!.charAt(point.offset - 1);
   return ch && (ch !== ' ' && ch !== NBSP_CHAR);
 }
 
 /**
  * returns whether point has space or not.
- *
- * @param {Point} point
- * @return {Boolean}
  */
-function isSpacePoint(point) {
+function isSpacePoint(point: BoundaryPoint): boolean {
   if (!isText(point.node)) {
     return false;
   }
 
-  const ch = point.node.nodeValue.charAt(point.offset - 1);
+  const ch = point.node.nodeValue!.charAt(point.offset - 1);
   return ch === ' ' || ch === NBSP_CHAR;
 }
 
 /**
  * @method walkPoint - preorder / depth first traversal of the DOM
- *
- * @param {BoundaryPoint} startPoint
- * @param {BoundaryPoint} endPoint
- * @param {Function} handler
- * @param {Boolean} isSkipInnerOffset
  */
-function walkPoint(startPoint, endPoint, handler, isSkipInnerOffset) {
-  let point = startPoint;
+function walkPoint(
+  startPoint: BoundaryPoint,
+  endPoint: BoundaryPoint,
+  handler: (point: BoundaryPoint) => void,
+  isSkipInnerOffset?: boolean
+) {
+  let point: ReturnType<typeof nextPointWithEmptyNode> = startPoint;
 
   while (point && point.node) {
     handler(point);
@@ -787,10 +740,9 @@ function walkPoint(startPoint, endPoint, handler, isSkipInnerOffset) {
  *
  * return offsetPath(array of offset) from ancestor
  *
- * @param {Node} ancestor - ancestor node
- * @param {Node} node
+ * @param ancestor - ancestor node
  */
-function makeOffsetPath(ancestor, node) {
+function makeOffsetPath(ancestor: Node, node: Node): number[] {
   const ancestors = listAncestor(node, func.eq(ancestor));
   return ancestors.map(position).reverse();
 }
@@ -800,10 +752,10 @@ function makeOffsetPath(ancestor, node) {
  *
  * return element from offsetPath(array of offset)
  *
- * @param {Node} ancestor - ancestor node
- * @param {array} offsets - offsetPath
+ * @param ancestor - ancestor node
+ * @param offsets - offsetPath
  */
-function fromOffsetPath(ancestor, offsets) {
+function fromOffsetPath(ancestor: Node, offsets: number[]): Node {
   let current = ancestor;
   for (let i = 0, len = offsets.length; i < len; i++) {
     if (current.childNodes.length <= offsets[i]) {
@@ -820,14 +772,12 @@ function fromOffsetPath(ancestor, offsets) {
  *
  * split element or #text
  *
- * @param {BoundaryPoint} point
- * @param {Object} [options]
- * @param {Boolean} [options.isSkipPaddingBlankHTML] - default: false
- * @param {Boolean} [options.isNotSplitEdgePoint] - default: false
- * @param {Boolean} [options.isDiscardEmptySplits] - default: false
- * @return {Node} right node of boundaryPoint
+ * @param [options.isSkipPaddingBlankHTML] - default: false
+ * @param [options.isNotSplitEdgePoint] - default: false
+ * @param [options.isDiscardEmptySplits] - default: false
+ * @return right node of boundaryPoint
  */
-function splitNode(point, options) {
+function splitNode(point: BoundaryPoint, options?: SplitOptions): Node | null {
   let isSkipPaddingBlankHTML = options && options.isSkipPaddingBlankHTML;
   const isNotSplitEdgePoint = options && options.isNotSplitEdgePoint;
   const isDiscardEmptySplits = options && options.isDiscardEmptySplits;
@@ -884,14 +834,12 @@ function splitNode(point, options) {
  *
  * split tree by point
  *
- * @param {Node} root - split root
- * @param {BoundaryPoint} point
- * @param {Object} [options]
- * @param {Boolean} [options.isSkipPaddingBlankHTML] - default: false
- * @param {Boolean} [options.isNotSplitEdgePoint] - default: false
- * @return {Node} right node of boundaryPoint
+ * @param root - split root
+ * @param [options.isSkipPaddingBlankHTML] - default: false
+ * @param [options.isNotSplitEdgePoint] - default: false
+ * @return right node of boundaryPoint
  */
-function splitTree(root, point, options) {
+function splitTree(root: Node, point: BoundaryPoint, options?: SplitOptions): Node | null {
   // ex) [#text, <span>, <p>]
   let ancestors = listAncestor(point.node, func.eq(root));
 
@@ -905,13 +853,13 @@ function splitTree(root, point, options) {
     let domList = ancestors.slice(0, ancestors.length - 1);
     let ifHasNextSibling = domList.find(item => item.nextSibling);
     if (ifHasNextSibling && point.offset != 0 && isRightEdgePoint(point)) {
-      let nestSibling = ifHasNextSibling.nextSibling;
+      let nestSibling = ifHasNextSibling.nextSibling!;
       let textNode;
       if (nestSibling.nodeType == 1 && !nestSibling.firstChild) {
         // An element without children, e.g. <br> or <img>, has no first child
         // to move to, so split right before it instead
         point = {
-          node: nestSibling.parentNode,
+          node: nestSibling.parentNode!,
           offset: position(nestSibling),
         };
         ancestors = listAncestor(point.node, func.eq(root));
@@ -924,7 +872,7 @@ function splitTree(root, point, options) {
           offset: 0,
         };
       }
-      else if (nestSibling.nodeType == 3 && !nestSibling.data.match(/[\n\r]/g)) {
+      else if (nestSibling.nodeType == 3 && !(nestSibling as Text).data.match(/[\n\r]/g)) {
         textNode = nestSibling;
         ancestors = listAncestor(textNode, func.eq(root));
         point = {
@@ -937,13 +885,13 @@ function splitTree(root, point, options) {
   if (ancestors.length === 1) {
     return splitNode(point, options);
   }
-  return ancestors.reduce(function(node, parent) {
+  return (ancestors as (Node | null)[]).reduce(function(node, parent) {
     if (node === point.node) {
       node = splitNode(point, options);
     }
 
     return splitNode({
-      node: parent,
+      node: parent!,
       offset: node ? position(node) : nodeLength(parent),
     }, options);
   });
@@ -951,30 +899,26 @@ function splitTree(root, point, options) {
 
 /**
  * split point
- *
- * @param {Point} point
- * @param {Boolean} isInline
- * @return {Object}
  */
-function splitPoint(point, isInline) {
+function splitPoint(point: BoundaryPoint, isInline?: boolean): { rightNode: MaybeNode; container: Node } {
   // find splitRoot, container
   //  - inline: splitRoot is a child of paragraph
   //  - block: splitRoot is a child of bodyContainer
-  const pred = isInline ? isPara : isBodyContainer;
+  const pred: NodePredicate = isInline ? isPara : isBodyContainer;
   const ancestors = listAncestor(point.node, pred);
   const topAncestor = lists.last(ancestors) || point.node;
 
-  let splitRoot, container;
+  let splitRoot: Node | undefined, container: Node;
   if (pred(topAncestor)) {
     splitRoot = ancestors[ancestors.length - 2];
     container = topAncestor;
   } else {
     splitRoot = topAncestor;
-    container = splitRoot.parentNode;
+    container = splitRoot.parentNode!;
   }
 
   // if splitRoot is exists, split with splitTree
-  let pivot = splitRoot && splitTree(splitRoot, point, {
+  let pivot: MaybeNode = splitRoot && splitTree(splitRoot, point, {
     isSkipPaddingBlankHTML: isInline,
     isNotSplitEdgePoint: isInline,
   });
@@ -990,11 +934,11 @@ function splitPoint(point, isInline) {
   };
 }
 
-function create(nodeName) {
-  return document.createElement(nodeName);
+function create<Name extends string>(nodeName: Name): TagElement<Name> {
+  return document.createElement(nodeName) as TagElement<Name>;
 }
 
-function createText(text) {
+function createText(text: string): Text {
   return document.createTextNode(text);
 }
 
@@ -1002,17 +946,14 @@ function createText(text) {
  * @method remove
  *
  * remove node, (isRemoveChild: remove child or not)
- *
- * @param {Node} node
- * @param {Boolean} isRemoveChild
  */
-function remove(node, isRemoveChild) {
+function remove(node: MaybeNode, isRemoveChild?: boolean): void {
   if (!node || !node.parentNode) { return; }
-  if (node.removeNode) { return node.removeNode(isRemoveChild); }
+  if ((node as IENode).removeNode) { return (node as IENode).removeNode!(isRemoveChild); }
 
   const parent = node.parentNode;
   if (!isRemoveChild) {
-    const nodes = [];
+    const nodes: Node[] = [];
     for (let i = 0, len = node.childNodes.length; i < len; i++) {
       nodes.push(node.childNodes[i]);
     }
@@ -1027,11 +968,8 @@ function remove(node, isRemoveChild) {
 
 /**
  * @method removeWhile
- *
- * @param {Node} node
- * @param {Function} pred
  */
-function removeWhile(node, pred) {
+function removeWhile(node: MaybeNode, pred: NodePredicate) {
   while (node) {
     if (isEditable(node) || !pred(node)) {
       break;
@@ -1048,13 +986,11 @@ function removeWhile(node, pred) {
  *
  * replace node with provided nodeName
  *
- * @param {Node} node
- * @param {String} nodeName
- * @return {Node} - new node
+ * @return new node
  */
-function replace(node, nodeName) {
+function replace<Name extends string>(node: HTMLElement, nodeName: Name): TagElement<Name> {
   if (node.nodeName.toUpperCase() === nodeName.toUpperCase()) {
-    return node;
+    return node as TagElement<Name>;
   }
 
   const newNode = create(nodeName);
@@ -1073,11 +1009,10 @@ function replace(node, nodeName) {
 const isTextarea = makePredByNodeName('TEXTAREA');
 
 /**
- * @param {jQuery} $node
- * @param {Boolean} [stripLinebreaks] - default: false
+ * @param [stripLinebreaks] - default: false
  */
-function value($node, stripLinebreaks) {
-  const val = isTextarea($node[0]) ? $node.val() : $node.html();
+function value($node: JQuery, stripLinebreaks?: boolean): string {
+  const val = isTextarea($node[0]) ? $node.val() as string : $node.html();
   if (stripLinebreaks) {
     return val.replace(/[\n\r]/g, '');
   }
@@ -1088,16 +1023,13 @@ function value($node, stripLinebreaks) {
  * @method html
  *
  * get the HTML contents of node
- *
- * @param {jQuery} $node
- * @param {Boolean} [isNewlineOnBlock]
  */
-function html($node, isNewlineOnBlock) {
+function html($node: JQuery, isNewlineOnBlock?: boolean): string {
   let markup = value($node);
 
   if (isNewlineOnBlock) {
     const regexTag = /<(\/?)(\b(?!!)[^>\s]*)(.*?)(\s*\/?>)/g;
-    markup = markup.replace(regexTag, function(match, endSlash, name) {
+    markup = markup.replace(regexTag, function(match, endSlash: string, name: string) {
       name = name.toUpperCase();
       const isEndOfInlineContainer = /^DIV|^TD|^TH|^P|^LI|^H[1-7]/.test(name) &&
                                    !!endSlash;
@@ -1111,10 +1043,10 @@ function html($node, isNewlineOnBlock) {
   return markup;
 }
 
-function posFromPlaceholder(placeholder) {
+function posFromPlaceholder(placeholder: Element): { left: number; top: number } {
   const $placeholder = $(placeholder);
-  const pos = $placeholder.offset();
-  const height = $placeholder.outerHeight(true); // include margin
+  const pos = $placeholder.offset()!;
+  const height = $placeholder.outerHeight(true)!; // include margin
 
   return {
     left: pos.left,
@@ -1122,13 +1054,13 @@ function posFromPlaceholder(placeholder) {
   };
 }
 
-function attachEvents($node, events) {
+function attachEvents($node: JQuery, events: Record<string, EventHandler>) {
   Object.keys(events).forEach(function(key) {
     $node.on(key, events[key]);
   });
 }
 
-function detachEvents($node, events) {
+function detachEvents($node: JQuery, events: Record<string, EventHandler>) {
   Object.keys(events).forEach(function(key) {
     $node.off(key, events[key]);
   });
@@ -1140,10 +1072,9 @@ function detachEvents($node, events) {
  * assert if a node contains a "note-styletag" class,
  * which implies that's a custom-made style tag node
  *
- * @param {Node} an HTML DOM node
  */
-function isCustomStyleTag(node) {
-  return node && !isText(node) && lists.contains(node.classList, 'note-styletag');
+function isCustomStyleTag(node: MaybeNode) {
+  return node && !isText(node) && lists.contains((node as Element).classList, 'note-styletag');
 }
 
 export default {

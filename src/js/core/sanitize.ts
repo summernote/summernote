@@ -20,7 +20,7 @@ const ALLOWED_ATTRIBUTES = new Set([
 ]);
 
 // The only attributes that hold a URL
-const ALLOWED_URLS = {
+const ALLOWED_URLS: Record<string, Record<string, RegExp>> = {
   a: { href: /^(?:https?|ftp|mailto|tel|sms|xmpp):/i },
   img: { src: /^(?:https?:|blob:|data:image\/)/i },
 };
@@ -32,7 +32,7 @@ const REMOVED_WITH_CONTENTS = [
   'script', 'select', 'style', 'svg', 'template', 'textarea', 'title', 'video', 'xmp',
 ].join(',');
 
-function isAllowedUrl(url, pattern) {
+function isAllowedUrl(url: string, pattern: RegExp) {
   try {
     // Let the browser skip the spaces and control characters it ignores in a
     // scheme. The base only makes a relative URL valid.
@@ -42,7 +42,7 @@ function isAllowedUrl(url, pattern) {
   }
 }
 
-function isAllowedAttribute(tagName, { name, value }) {
+function isAllowedAttribute(tagName: string, { name, value }: Attr) {
   const pattern = (ALLOWED_URLS[tagName] || {})[name];
   return pattern ? isAllowedUrl(value, pattern) : ALLOWED_ATTRIBUTES.has(name);
 }
@@ -53,10 +53,10 @@ function isAllowedAttribute(tagName, { name, value }) {
  * Insert the returned nodes themselves. Editing them as a string and parsing it
  * again may bring back what was removed.
  *
- * @param {String} markup
- * @return {HTMLElement} contents, in a document that runs and loads nothing
+ * @param markup
+ * @return contents, in a document that runs and loads nothing
  */
-export default function sanitize(markup) {
+export default function sanitize(markup: string): HTMLElement {
   // Take the body before it has contents: `document.body` may be a <form> or an
   // <img> with that name afterwards.
   const { body } = new DOMParser().parseFromString('', 'text/html');
@@ -84,14 +84,14 @@ export default function sanitize(markup) {
 
   // e.g. the <!--StartFragment--> of a dragged selection
   const walker = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT);
-  const comments = [];
+  const comments: Comment[] = [];
   while (walker.nextNode()) {
-    comments.push(walker.currentNode);
+    comments.push(walker.currentNode as Comment);
   }
   comments.forEach((node) => node.remove());
 
   // the line breaks around that selection
-  ['firstChild', 'lastChild'].forEach((edge) => {
+  (['firstChild', 'lastChild'] as const).forEach((edge) => {
     while (dom.isText(body[edge]) && !body[edge].data.trim()) {
       body[edge].remove();
     }

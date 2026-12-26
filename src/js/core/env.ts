@@ -1,14 +1,19 @@
 import $ from 'jquery';
 
+/** Properties that only old browsers have, if any. */
+type LegacyNavigator = Navigator & {
+  MaxTouchPoints?: number;
+  msMaxTouchPoints?: number;
+};
+
 /**
  * returns whether font is installed or not.
  *
- * @param {String} fontName
- * @return {Boolean}
+ * @param fontName
  */
 const genericFontFamilies = ['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy'];
 
-function validFontName(fontName) {
+function validFontName(fontName: string): string {
   return ($.inArray(fontName.toLowerCase(), genericFontFamilies) === -1) ? `'${fontName}'` : fontName;
 }
 
@@ -19,14 +24,14 @@ function createIsFontInstalledFunc() {
   const canvasHeight = 20;
 
   var canvas = document.createElement("canvas");
-  var context = canvas.getContext("2d", { willReadFrequently: true });
+  var context = canvas.getContext("2d", { willReadFrequently: true })!;
   canvas.width = canvasWidth;
   canvas.height = canvasHeight;
   context.textAlign = "center";
   context.fillStyle = "black";
   context.textBaseline = "middle";
 
-  function getPxInfo(font, testFontName) {
+  function getPxInfo(font: string, testFontName: string) {
     context.clearRect(0, 0, canvasWidth, canvasHeight);
     context.font = fontSize + ' ' + validFontName(font) + ', "' + testFontName + '"';
     context.fillText(testText, canvasWidth / 2, canvasHeight / 2);
@@ -35,7 +40,7 @@ function createIsFontInstalledFunc() {
     return pxInfo.join("");
   }
 
-  return (fontName) => {
+  return (fontName: string): boolean => {
     const testFontName = fontName === 'Comic Sans MS' ? 'Courier New' : 'Comic Sans MS';
     let testInfo = getPxInfo(testFontName, testFontName);
     let fontInfo = getPxInfo(fontName, testFontName);
@@ -45,7 +50,7 @@ function createIsFontInstalledFunc() {
 
 const userAgent = navigator.userAgent;
 const isMSIE = /MSIE|Trident/i.test(userAgent);
-let browserVersion;
+let browserVersion: number | undefined;
 if (isMSIE) {
   let matches = /MSIE (\d+[.]\d+)/.exec(userAgent);
   if (matches) {
@@ -61,8 +66,8 @@ const isEdge = /Edge\/\d+/.test(userAgent);
 
 const isSupportTouch =
   (('ontouchstart' in window) ||
-   (navigator.MaxTouchPoints > 0) ||
-   (navigator.msMaxTouchPoints > 0));
+   ((navigator as LegacyNavigator).MaxTouchPoints! > 0) ||
+   ((navigator as LegacyNavigator).msMaxTouchPoints! > 0));
 
 // [workaround] IE doesn't have input events for contentEditable
 // - see: https://goo.gl/4bfIvA

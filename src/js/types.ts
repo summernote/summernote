@@ -312,7 +312,7 @@ export interface Callbacks {
 /** The options as an editor sees them, with every default filled in. */
 export interface Settings {
   /** Set by the editor. */
-  id: number;
+  id: string;
   /** The texts of the chosen language, filled in by the editor. */
   langInfo: LangInfo;
   editing: boolean;

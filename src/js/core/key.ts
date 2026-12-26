@@ -67,7 +67,7 @@ export default {
    * @param {Number} keyCode
    * @return {Boolean}
    */
-  isEdit: (keyCode) => {
+  isEdit: (keyCode: number | undefined): boolean => {
     return lists.contains([
       KEY_MAP.BACKSPACE,
       KEY_MAP.TAB,
@@ -82,7 +82,7 @@ export default {
    * @param {Number} keyCode
    * @return {Boolean}
    */
-  isRemove: (keyCode) => { // LB
+  isRemove: (keyCode: number | undefined): boolean => { // LB
     return lists.contains([
       KEY_MAP.BACKSPACE,
       KEY_MAP.DELETE,
@@ -94,7 +94,7 @@ export default {
    * @param {Number} keyCode
    * @return {Boolean}
    */
-  isMove: (keyCode) => {
+  isMove: (keyCode: number | undefined): boolean => {
     return lists.contains([
       KEY_MAP.LEFT,
       KEY_MAP.UP,
@@ -108,7 +108,7 @@ export default {
    * @param {Number} keyCode
    * @return {Boolean}
    */
-  isNavigation: (keyCode) => {
+  isNavigation: (keyCode: number | undefined): boolean => {
     return lists.contains([
       KEY_MAP.HOME,
       KEY_MAP.END,

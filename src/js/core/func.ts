@@ -1,5 +1,13 @@
 import $ from 'jquery';
 
+/** The box of a rect in the document. */
+export interface Bounds {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
 /**
  * @class core.func
  *
@@ -8,18 +16,18 @@ import $ from 'jquery';
  * @singleton
  * @alternateClassName func
  */
-function eq(itemA) {
-  return function(itemB) {
+function eq(itemA: unknown) {
+  return function(itemB: unknown) {
     return itemA === itemB;
   };
 }
 
-function eq2(itemA, itemB) {
+function eq2(itemA: unknown, itemB: unknown) {
   return itemA === itemB;
 }
 
-function peq2(propName) {
-  return function(itemA, itemB) {
+function peq2<K extends PropertyKey>(propName: K) {
+  return function<T extends Record<K, unknown>>(itemA: T, itemB: T) {
     return itemA[propName] === itemB[propName];
   };
 }
@@ -32,25 +40,28 @@ function fail() {
   return false;
 }
 
-function not(f) {
+function not<A extends unknown[]>(f: (...args: A) => unknown): (...args: A) => boolean {
   return function() {
-    return !f.apply(f, arguments);
+    return !f.apply(f, arguments as unknown as A);
   };
 }
 
-function and(fA, fB) {
-  return function(item) {
+function and<T, A, B>(fA: (item: T) => A, fB: (item: T) => B) {
+  return function(item: T) {
     return fA(item) && fB(item);
   };
 }
 
-function self(a) {
+function self<T>(a: T): T {
   return a;
 }
 
-function invoke(obj, method) {
+function invoke<K extends PropertyKey, A extends unknown[], R>(
+  obj: Record<K, (...args: A) => R>,
+  method: K
+): (...args: A) => R {
   return function() {
-    return obj[method].apply(obj, arguments);
+    return obj[method].apply(obj, arguments as unknown as A);
   };
 }
 
@@ -67,9 +78,9 @@ function resetUniqueId() {
 /**
  * generate a globally-unique id
  *
- * @param {String} [prefix]
+ * @param [prefix]
  */
-function uniqueId(prefix) {
+function uniqueId(prefix?: string | number): string {
   const id = ++idCounter + '';
   return prefix ? prefix + id : id;
 }
@@ -80,14 +91,10 @@ function uniqueId(prefix) {
  * - IE Compatibility Issue: http://goo.gl/sRLOAo
  * - Scroll Issue: http://goo.gl/sNjUc
  *
- * @param {Rect} rect
- * @return {Object} bounds
- * @return {Number} bounds.top
- * @return {Number} bounds.left
- * @return {Number} bounds.width
- * @return {Number} bounds.height
+ * @param rect
+ * @return bounds
  */
-function rect2bnd(rect) {
+function rect2bnd(rect?: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'> | null): Bounds {
   const $document = $(document);
   if (!rect) {
     return {
@@ -99,8 +106,8 @@ function rect2bnd(rect) {
   }
 
   return {
-    top: rect.top + $document.scrollTop(),
-    left: rect.left + $document.scrollLeft(),
+    top: rect.top + $document.scrollTop()!,
+    left: rect.left + $document.scrollLeft()!,
     width: rect.right - rect.left,
     height: rect.bottom - rect.top,
   };
@@ -108,11 +115,10 @@ function rect2bnd(rect) {
 
 /**
  * returns a copy of the object where the keys have become the values and the values the keys.
- * @param {Object} obj
- * @return {Object}
+ * @param obj
  */
-function invertObject(obj) {
-  const inverted = {};
+function invertObject<K extends string, V extends PropertyKey>(obj: Record<K, V>): Partial<Record<V, K>> {
+  const inverted: Partial<Record<V, K>> = {};
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
       inverted[obj[key]] = key;
@@ -122,15 +128,14 @@ function invertObject(obj) {
 }
 
 /**
- * @param {String} namespace
- * @param {String} [prefix]
- * @return {String}
+ * @param namespace
+ * @param [prefix]
  */
-function namespaceToCamel(namespace, prefix) {
-  prefix = prefix || '';
+function namespaceToCamel<P extends string = ''>(namespace: string, prefix?: P): `${P}${string}` {
+  prefix = prefix || ('' as P);
   return prefix + namespace.split('.').map(function(name) {
     return name.substring(0, 1).toUpperCase() + name.substring(1);
-  }).join('');
+  }).join('') as `${P}${string}`;
 }
 
 /**
@@ -138,16 +143,19 @@ function namespaceToCamel(namespace, prefix) {
  * be triggered. The function will be called after it stops being called for
  * N milliseconds. If `immediate` is passed, trigger the function on the
  * leading edge, instead of the trailing.
- * @param {Function} func
- * @param {Number} wait
- * @param {Boolean} immediate
- * @return {Function}
+ * @param func
+ * @param wait
+ * @param [immediate]
  */
-function debounce(func, wait, immediate) {
-  let timeout;
+function debounce<T, A extends unknown[]>(
+  func: (this: T, ...args: A) => void,
+  wait: number,
+  immediate?: boolean
+): (this: T, ...args: A) => void {
+  let timeout: number | null | undefined;
   return function() {
     const context = this;
-    const args = arguments;
+    const args = arguments as unknown as A;
     const later = () => {
       timeout = null;
       if (!immediate) {
@@ -155,7 +163,7 @@ function debounce(func, wait, immediate) {
       }
     };
     const callNow = immediate && !timeout;
-    clearTimeout(timeout);
+    clearTimeout(timeout!);
     timeout = setTimeout(later, wait);
     if (callNow) {
       func.apply(context, args);
@@ -163,12 +171,7 @@ function debounce(func, wait, immediate) {
   };
 }
 
-/**
- *
- * @param {String} url
- * @return {Boolean}
- */
-function isValidUrl(url) {
+function isValidUrl(url: string): boolean {
   const expression = /[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/gi;
   return expression.test(url);
 }
