@@ -14,17 +14,45 @@ Update the [CHANGES.md](./CHANGES.md) with the new version and the changes.
 
 ### 4. Create a new release
 
+Push the tag first, so that the release and the attached archive come from the same commit: `git tag v0.9.0 <commit> && git push origin v0.9.0`.
+
 Create a new release in [GitHub](https://github.com/summernote/summernote/releases/new) with the new version.
 
 1. Click on the `Releases` button in GitHub.
 2. Click on the `Draft a new release` button.
-3. Enter the tag version (e.g. `v0.9.0`).
+3. Choose the tag (e.g. `v0.9.0`).
 4. Click on the `Generate release notes` button to get the changelog.
-5. Attach the `/dist/summernote-<version>-dist.zip` file to the release.
+5. Run `pnpm install --frozen-lockfile && pnpm build` on a checkout of the tag, and attach the `/dist/summernote-<version>-dist.zip` file to the release.
 6. Click on the `Publish release` button.
 
-After creating the release, summernote will be published to [npm](https://www.npmjs.com/package/summernote) by the GitHub action. Also, the release will be published to [cdnjs](https://cdnjs.com/libraries/summernote).
+After creating the release, summernote will be published to [npm](https://www.npmjs.com/package/summernote) by the [npm-publish](./.github/workflows/npm-publish.yml) GitHub action. It runs the lint, the unit tests, the build and `pnpm check:package` first, and publishes nothing if one of them fails. Also, the release will be published to [cdnjs](https://cdnjs.com/libraries/summernote).
 
 ### 5. Update summernote.github.io
 
 Update summernote [version](https://github.com/summernote/summernote.github.io/blob/main/_config.yml#L13), [summernote_css](https://github.com/summernote/summernote.github.io/blob/main/_config.yml#L18) and [summernote_js](https://github.com/summernote/summernote.github.io/blob/main/_config.yml#L19) in `_config.yml`.
+
+## The Published Package
+
+The names and the format of the files in `dist` are public API: they are used in CDN URLs, script tags and imports. `pnpm build` creates all of them.
+
+| Source             | Published as                                      |
+| ------------------ | ------------------------------------------------- |
+| `src/styles/bs3`   | `summernote.{js,css}`, also `main` in package.json |
+| `src/styles/bs4`   | `summernote-bs4.{js,css}`                         |
+| `src/styles/bs5`   | `summernote-bs5.{js,css}`                         |
+| `src/styles/lite`  | `summernote-lite.{js,css}`                        |
+| `public/lang`      | `lang/*.js`                                       |
+| `src/js/summernote-en-US.js` | `lang/summernote-en-US.js`              |
+| `public/plugin`    | `plugin/`                                         |
+| `public/font`      | `font/`                                           |
+
+- Every script and style sheet, except for the plugins, also has a `.min` version. Both come with a source map.
+- The four bundles and `lang/summernote-en-US.js` are UMD. They take jQuery from `require('jquery')`, from AMD, or from the global `jQuery`, but never from `$`, which may belong to another library. The other languages need the global `jQuery`.
+- `dist/package.json` marks the files as CommonJS, because the package itself is `"type": "module"`.
+- [.npmignore](./.npmignore) lists what is published. Anything new at the root stays out unless it is added there.
+
+`pnpm check:package` packs the built package and verifies all of the above. It also accepts the path of a tarball.
+
+## Continuous Integration
+
+The [build](./.github/workflows/build.yml) workflow runs the lint, the unit tests, the build and `pnpm check:package` on each supported version of Node.js, and the Playwright tests against `dist` in Chromium. Firefox and WebKit are not covered there; `pnpm test:e2e` runs all three locally. In the branch protection of `main`, require only the `ci` check: it fails unless every other job succeeds, and its name does not depend on the Node.js versions.

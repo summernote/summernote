@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Lint the staged JavaScript. Tests run in pre-push.
+# Bypass with `git commit --no-verify`.
+set -euo pipefail
+
+# The same directories as `pnpm lint`. Deleted files have nothing to lint.
+clean=()
+partial=()
+while IFS= read -r -d '' file; do
+  if git diff --quiet -- "$file"; then
+    clean+=("$file")
+  else
+    partial+=("$file")
+  fi
+done < <(git diff --cached --name-only --diff-filter=d -z -- \
+  'src/*.js' 'public/plugin/*.js' 'public/lang/*.js' 'test/*.js' 'scripts/*.js')
+
+if [ $((${#clean[@]} + ${#partial[@]})) -eq 0 ]; then
+  exit 0
+fi
+
+# Refuse rather than skip: a skipped check looks the same as a passed one.
+eslint=node_modules/.bin/eslint
+if ! command -v node >/dev/null 2>&1 || [ ! -x "$eslint" ]; then
+  echo "pre-commit: node or eslint not found; run 'pnpm install'." >&2
+  exit 1
+fi
+
+status=0
+if [ "${#clean[@]}" -gt 0 ]; then
+  "$eslint" -- "${clean[@]}" || status=1
+fi
+# These also have unstaged edits, so lint the staged content, not the file.
+if [ "${#partial[@]}" -gt 0 ]; then
+  for file in "${partial[@]}"; do
+    git show ":$file" | "$eslint" --stdin --stdin-filename "$file" || status=1
+  done
+fi
+exit "$status"

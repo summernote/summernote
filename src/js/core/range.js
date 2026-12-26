@@ -566,13 +566,44 @@ class WrappedRange {
   }
 
   /**
+   * Replace the contents of this range with the node and keep the caret where
+   * it is. Every browser moves a Range along when text nodes are split or
+   * merged, but WebKit does not move the selection.
+   *
+   * @param {Node} node - a text is merged with the ones next to it
+   */
+  replaceWithNode(node) {
+    const selection = document.getSelection();
+    const caret = selection.rangeCount && selection.isCollapsed ? selection.getRangeAt(0).cloneRange() : null;
+
+    this.insertNode(node);
+    if (dom.isText(node)) {
+      node.parentNode.normalize();
+    }
+
+    if (caret && (selection.anchorNode !== caret.startContainer || selection.anchorOffset !== caret.startOffset)) {
+      selection.removeAllRanges();
+      selection.addRange(caret);
+    }
+  }
+
+  /**
    * insert html at current cursor
    */
   pasteHTML(markup) {
     markup = ((markup || '') + '').trim();
 
-    const contentsContainer = $('<div></div>').html(markup)[0];
-    let childNodes = lists.from(contentsContainer.childNodes);
+    return this.insertContents($('<div></div>').html(markup)[0]);
+  }
+
+  /**
+   * insert the child nodes of the container at current cursor
+   *
+   * @param {Node} container
+   * @return {Node[]}
+   */
+  insertContents(container) {
+    let childNodes = lists.from(container.childNodes);
 
     // const rng = this.wrapBodyInlineWithPara().deleteContents();
     const rng = this;

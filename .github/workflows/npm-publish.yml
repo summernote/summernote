@@ -5,22 +5,40 @@ on:
   release:
     types: [created]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # the version comes from `packageManager` in package.json
+      - uses: pnpm/action-setup@v4
       - name: Use Node.js 20.x
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: 20.x
           registry-url: 'https://registry.npmjs.org/'
-          cache: 'yarn'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      # the unit tests run in Chromium
+      - run: npx playwright install --with-deps chromium
+      - run: pnpm verify
+      - run: pnpm build
+      - run: pnpm check:package
+      # `pnpm publish` packs the files on its own, so check its tarball as well
+      - name: Check the tarball made by pnpm
+        run: |
+          pnpm pack --out "$RUNNER_TEMP/summernote.tgz"
+          pnpm check:package "$RUNNER_TEMP/summernote.tgz"
+      # Only now, so that the scripts above do not see the token
       - name: Configure npm for authentication
         run: echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
-      - run: yarn install
-      - run: yarn build
-      - run: yarn publish --non-interactive
+      # a release checks out a tag, and pnpm only publishes from a branch by default
+      - run: pnpm publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -11,8 +11,9 @@
 npm-debug.log
 node_modules
 bower_components
-# node lock file
+# lock files of other package managers
 package-lock.json
+yarn.lock
 
 *.sublime*
 .build*
@@ -58,3 +59,12 @@ selenium-debug.log
 
 # build files
 dist/
+
+# playwright
+test-results/
+playwright-report/
+
+# claude code (personal settings and worktrees)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md

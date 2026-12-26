@@ -43,12 +43,12 @@ export default class AutoLink {
       const urlText = this.options.showDomainOnlyForAutolink ?
         keyword.replace(/^(?:https?:\/\/)?(?:tel?:?)?(?:mailto?:?)?(?:xmpp?:?)?(?:www\.)?/i, '').split('/')[0]
         : keyword;
-      const node = $('<a></a>').html(urlText).attr('href', link)[0];
+      const node = $('<a></a>').text(urlText).attr('href', link)[0];
       if (this.context.options.linkTargetBlank) {
         $(node).attr('target', '_blank');
       }
 
-      this.lastWordRange.insertNode(node);
+      this.lastWordRange.replaceWithNode(node);
       this.lastWordRange = null;
       this.context.invoke('editor.focus');
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);

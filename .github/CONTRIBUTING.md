@@ -17,57 +17,73 @@ This is a rough outline of what a contributor's workflow looks like:
 
 ### Building Summernote
 
-For building Summernote, you will need to have Node.js and Yarn installed on your machine.
+For building Summernote, you will need to have Node.js and pnpm installed on your machine.
 
-- Node.js: https://nodejs.org/
-- Yarn: https://yarnpkg.com/
+- Node.js: https://nodejs.org/ (20.19 or later in the 20.x line, or 22.12 or later)
+- pnpm: https://pnpm.io/ (`corepack enable` installs the version this repository uses)
 
 ```bash
 # Install dependencies
-$ yarn install
+$ pnpm install
+
+# Install the browsers for the tests (again when Playwright is updated)
+$ npx playwright install
+
+# Use the git hooks of this repository (once per clone)
+$ ./scripts/setup.sh
 
 # Build summernote
-$ yarn build
+$ pnpm build
 ```
 
-After running `yarn build`, you should now have a `dist/` directory populated with everything you need to use Summernote.
+After running `pnpm build`, you should now have a `dist/` directory populated with everything you need to use Summernote.
 
 ### Starting the local server
 
 For developing Summernote, you can start a local server. This will allow you to make changes to the source code and see the changes in real-time.
 
-````bash
-
-## Start local server for developing Summernote.
-
 ```bash
-$ yarn dev
-# Open a browser on http://localhost:3000.
+# Start local server for developing Summernote.
+$ pnpm dev
+# Open a browser on http://localhost:5173 (or the port it prints).
 # If you change source code, automatically reload your page.
-````
+```
 
 ### Testing Summernote
 
 To run the tests, you can use the following command:
 
 ```bash
-$ yarn test
+$ pnpm test
 ```
 
-You can also run the tests in a specific browser. To do this, you can pass the `--browser` argument to the `yarn test` command.
+They run in headless Chromium, and some specs depend on it. [Browser Tests](#browser-tests) cover Firefox and WebKit.
+
+### Browser Tests
+
+Typing, pasting and shortcuts are tested in real browsers with [Playwright](https://playwright.dev). These tests run against `dist/`, so build first.
 
 ```bash
-$ yarn test --browser=chrome
+$ pnpm build
+$ pnpm test:e2e
 ```
 
-The following browsers are supported: https://vitest.dev/guide/browser.html#browser-option-types
+### Before Submitting a Pull Request
+
+```bash
+# Lint and unit tests
+$ pnpm verify
+
+# The above, plus the build, the package check and the browser tests
+$ pnpm verify:full
+```
 
 ### Test Watch Mode
 
 If you would like to run some part of your test codes, use the watch mode.
 
 ```bash
-$ yarn test:watch
+$ pnpm test:watch
 ```
 
 `vitest` will run test and keep waiting other test requests.
@@ -77,7 +93,7 @@ $ yarn test:watch
 If you want to run some part of your test codes, below shows how to run `dom.spec.js` related tests only.
 
 ```bash
-$ yarn test test/base/core/dom.spec.js
+$ pnpm test test/base/core/dom.spec.js
 ```
 
 ### Debugging Tests
@@ -111,7 +127,7 @@ You can debug unit tests with VSCode following the steps:
 3. On terminal, run test with command:
 
 ```bash
-$ yarn test
+$ pnpm test
 ```
 
 4. Open vscode
@@ -127,7 +143,7 @@ In order to maintain a consistent codebase, we have a few coding conventions in 
 - eslint: https://eslint.org
 - eslint rule: https://github.com/summernote/summernote/blob/main/.eslintrc
 
-> As part of this repo, we use [Husky](https://github.com/typicode/husky) for git hooks. We leverage the prepush hook to prevent bad commits.
+> The git hooks in `.githooks/` lint staged files, check the commit message format, and run `pnpm verify` before a push. Run `./scripts/setup.sh` once to enable them. They run code of the checked-out branch, so turn them off with `git config --unset core.hooksPath` before you check out a branch you do not trust.
 
 ### Format of the Commit Message
 
