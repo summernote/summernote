@@ -143,6 +143,25 @@ export default class Editor {
     });
 
     /**
+     * paste plain text the way the browser does, with its line breaks
+     * @param {String} text
+     */
+    this.pasteText = (text) => {
+      if (this.isLimited(text.length)) {
+        return;
+      }
+      this.beforeCommand();
+      this.getLastRange().select();
+      // The input event would trigger change once more, and only later.
+      const stop = (event) => event.stopImmediatePropagation();
+      document.addEventListener('input', stop, true);
+      document.execCommand('insertText', false, text);
+      document.removeEventListener('input', stop, true);
+      this.setLastRange();
+      this.afterCommand();
+    };
+
+    /**
      * paste HTML
      * @param {String} markup
      */
@@ -152,6 +171,18 @@ export default class Editor {
       }
       markup = this.context.invoke('codeview.purify', markup);
       const contents = this.getLastRange().pasteHTML(markup);
+      this.setLastRange(range.createFromNodeAfter(lists.last(contents)).select());
+    });
+
+    /**
+     * insert the child nodes of the container, like pasteHTML without parsing
+     * @param {Node} container
+     */
+    this.insertContents = this.wrapCommand((container) => {
+      if (!container.hasChildNodes() || this.isLimited(container.textContent.length)) {
+        return;
+      }
+      const contents = this.getLastRange().insertContents(container);
       this.setLastRange(range.createFromNodeAfter(lists.last(contents)).select());
     });
 
@@ -386,6 +417,7 @@ export default class Editor {
       this.context.triggerEvent('scroll', event);
     }).on('paste', (event) => {
       this.setLastRange();
+      this.history.recordChanges();
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
@@ -396,12 +428,13 @@ export default class Editor {
       }
     });
 
-    this.$editable.attr('spellcheck', this.options.spellCheck);
+    // jQuery 4 removes the attribute for .attr(name, false), so pass strings
+    this.$editable.attr('spellcheck', String(this.options.spellCheck));
 
-    this.$editable.attr('autocorrect', this.options.spellCheck);
+    this.$editable.attr('autocorrect', String(this.options.spellCheck));
 
     if (this.options.disableGrammar) {
-      this.$editable.attr('data-gramm', false);
+      this.$editable.attr('data-gramm', 'false');
     }
 
     // init content before set event
@@ -681,6 +714,10 @@ export default class Editor {
 
     // keep focus on editable before command execution
     this.focus();
+
+    // record what was typed since the last record, so that undoing the command
+    // does not take it back as well
+    this.history.recordChanges();
   }
 
   /**
@@ -689,7 +726,7 @@ export default class Editor {
    */
   afterCommand(isPreventTrigger) {
     this.normalizeContent();
-    this.history.recordUndo();
+    this.history.recordCommand();
     if (!isPreventTrigger) {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
     }
@@ -886,7 +923,7 @@ export default class Editor {
         rng.select();
       }
     } else {
-      const noteStatusOutput = $.now();
+      const noteStatusOutput = Date.now();
       this.$editor.find('.note-status-output').html('<div id="note-status-output-' + noteStatusOutput + '" class="alert alert-info">' + this.lang.output.noSelection + '</div>');
       setTimeout(function() { $('#note-status-output-' + noteStatusOutput).remove(); }, 5000);
     }

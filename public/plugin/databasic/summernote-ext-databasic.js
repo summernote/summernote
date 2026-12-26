@@ -169,8 +169,11 @@
     };
 
     self.setContent = function($node) {
-      $node.html('<p contenteditable="false">' + self.icon + ' ' + lang.databasic.name + ': ' +
-        $node.attr('data-test') + '</p>');
+      // data-test comes with the content of the editor, so it is not markup
+      $('<p contenteditable="false"></p>')
+        .html(self.icon + ' ' + lang.databasic.name + ': ')
+        .append(document.createTextNode($node.attr('data-test')))
+        .appendTo($node.empty());
     };
 
     self.updateNode = function(info) {
