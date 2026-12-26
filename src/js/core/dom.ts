@@ -28,7 +28,6 @@ export type HeadingElement = NamedElement<`H${1 | 2 | 3 | 4 | 5 | 6 | 7}`>;
 export type PurePara = NamedElement<`DIV${string}` | `P${string}`> | HeadingElement;
 export type Para = PurePara | NamedElement<'LI', HTMLLIElement>;
 export type List = NamedElement<'UL', HTMLUListElement> | NamedElement<'OL', HTMLOListElement>;
-/** `isCell` lets a <thead> pass too, which this leaves out. */
 export type Cell = NamedElement<'TD' | 'TH', HTMLTableCellElement>;
 
 export interface SplitOptions {
@@ -147,7 +146,7 @@ function isList(node: MaybeNode): node is List {
 const isHr = makePredByNodeName('HR');
 
 function isCell(node: MaybeNode): node is Cell {
-  return (node && /^TD|^TH/.test(node.nodeName.toUpperCase())) as boolean;
+  return (node && /^T[DH]$/.test(node.nodeName.toUpperCase())) as boolean;
 }
 
 const isBlockquote = makePredByNodeName('BLOCKQUOTE');
@@ -562,9 +561,9 @@ function nextPoint(point: BoundaryPoint, isSkipInnerOffset?: boolean): BoundaryP
       return null;
     }
 
-    let nextTextNode = getNextTextNode(point.node);
-    if (nextTextNode) {
-      node = nextTextNode;
+    // an element in between has points of its own
+    if (isText(point.node.nextSibling)) {
+      node = point.node.nextSibling;
       offset = 0;
     } else {
       node = point.node.parentNode!;
@@ -619,17 +618,6 @@ function nextPointWithEmptyNode(
     node: node,
     offset: offset,
   } as BoundaryPoint | { node: null; offset: number };
-}
-
-/*
-* returns the next Text node index or 0 if not found.
-*/
-function getNextTextNode(actual: Node & { parent?: unknown }): Text | undefined {
-  if(!actual.nextSibling) return undefined;
-  if(actual.parent !== (actual.nextSibling as Node & { parent?: unknown }).parent) return undefined;
-
-  if(isText(actual.nextSibling) ) return actual.nextSibling;
-  else return getNextTextNode(actual.nextSibling);
 }
 
 /**
@@ -757,7 +745,7 @@ function makeOffsetPath(ancestor: Node, node: Node): number[] {
  */
 function fromOffsetPath(ancestor: Node, offsets: number[]): Node {
   let current = ancestor;
-  for (let i = 0, len = offsets.length; i < len; i++) {
+  for (let i = 0, len = offsets.length; i < len && hasChildren(current); i++) {
     if (current.childNodes.length <= offsets[i]) {
       current = current.childNodes[current.childNodes.length - 1];
     } else {

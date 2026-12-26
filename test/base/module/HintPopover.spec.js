@@ -209,4 +209,41 @@ describe('HintPopover', () => {
       expectContents(context, '<p>hello <a href="http://example.org/person/david-summer">@David Summer</a> world</p>');
     });
   });
+
+  describe('Match', () => {
+    const search = (keyword, callback) => callback(['hello']);
+
+    function type(options, text) {
+      $('body').empty();
+      $note = $('<div><p>hello world</p></div>').appendTo('body');
+      context = new Context($note, $.extend({}, $.summernote.options, options));
+      $editable = context.layoutInfo.editable;
+      const textNode = $editable.find('p')[0].firstChild;
+      context.modules.editor.setLastRange(range.create(textNode, 5, textNode, 5).select());
+      context.modules.editor.insertText(text);
+    }
+
+    function isShownByKeyup() {
+      $editable.trigger('keyup');
+      return $('.note-hint-popover').is(':visible');
+    }
+
+    it.each([[/\B@(\w+)/, /\B:(\w+)/], [/\B:(\w+)/, /\B@(\w+)/]])('should skip a hint that matches only before the last words (%s, %s)', (...matches) => {
+      type({ hintMode: 'words', hint: matches.map((match) => ({ match, search })) }, ' @David :smi');
+      expect(isShownByKeyup()).toBe(true);
+      expect(context.modules.hintPopover.lastWordRange.toString()).toBe(':smi');
+    });
+
+    it('should use the last of several hints that match in words mode', () => {
+      type({ hintMode: 'words', hint: [/(\w{2,})/, /\B@(\w*)/].map((match) => ({ match, search })) }, ' @joh');
+      expect(isShownByKeyup()).toBe(true);
+      expect(context.modules.hintPopover.lastWordRange.toString()).toBe('@joh');
+    });
+
+    it.each(['word', 'words'])('should be shown on every keyup by a global regex in %s mode', (hintMode) => {
+      type({ hintMode, hint: { match: /\B#(\w*)/g, search } }, ' #al');
+      expect(isShownByKeyup(), 'first').toBe(true);
+      expect(isShownByKeyup(), 'second').toBe(true);
+    });
+  });
 });

@@ -70,7 +70,7 @@ export default class LinkPopover {
     if (rng.isCollapsed() && rng.isOnAnchor()) {
       const anchor = dom.ancestor(rng.sc, dom.isAnchor)!;
       const href = $(anchor).attr('href');
-      this.$popover.find('a').attr('href', href!).text(href!);
+      this.$popover.find('a').attr('href', href ?? null).text(href ?? '');
 
       const pos = dom.posFromPlaceholder(anchor);
       const containerOffset = $(this.options.container as HTMLElement).offset()!;

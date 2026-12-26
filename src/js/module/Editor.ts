@@ -165,7 +165,7 @@ export default class Editor {
     });
 
     this.fontSize = this.wrapCommand((value) => {
-      const unit = this.currentStyle()['font-size-unit'];
+      const unit = this.currentStyle()['font-size-unit'] || 'px';
       return this.fontStyling('font-size', (value as string) + unit);
     });
 
@@ -259,7 +259,9 @@ export default class Editor {
       }
       markup = this.context.invoke('codeview.purify', markup);
       const contents = this.getLastRange().pasteHTML(markup);
-      this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
+      if (contents.length) {
+        this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
+      }
     });
 
     /**
@@ -282,7 +284,7 @@ export default class Editor {
     this.formatBlock = this.wrapCommand((tagName, $target) => {
       const onApplyCustomStyle = this.options.callbacks.onApplyCustomStyle;
       if (onApplyCustomStyle) {
-        onApplyCustomStyle.call(this, $target, this.context, this.onFormatBlock);
+        onApplyCustomStyle.call(this, $target, this.context, this.onFormatBlock.bind(this), tagName);
       } else {
         this.onFormatBlock(tagName, $target);
       }
@@ -314,12 +316,16 @@ export default class Editor {
      * @param {Object} linkInfo
      */
     this.createLink = this.wrapCommand((linkInfo) => {
-      let rel: string[] = [];
+      const rel: string[] = [];
       let linkUrl = linkInfo.url;
       const linkText = linkInfo.text;
       const isNewWindow = linkInfo.isNewWindow;
-      const addNoReferrer = this.options.linkAddNoReferrer;
-      const addNoOpener = this.options.linkAddNoOpener;
+      if (this.options.linkAddNoReferrer) {
+        rel.push('noreferrer');
+      }
+      if (this.options.linkAddNoOpener) {
+        rel.push('noopener');
+      }
       let rng = linkInfo.range || this.getLastRange();
       const additionalTextLength = linkText.length - rng.toString().length;
       if (additionalTextLength > 0 && this.isLimited(additionalTextLength)) {
@@ -355,12 +361,6 @@ export default class Editor {
         $(anchor).attr('href', linkUrl);
         if (isNewWindow) {
           $(anchor).attr('target', '_blank');
-          if (addNoReferrer) {
-            rel.push('noreferrer');
-          }
-          if (addNoOpener) {
-            rel.push('noopener');
-          }
           if (rel.length) {
             $(anchor).attr('rel', rel.join(' '));
           }
@@ -369,9 +369,11 @@ export default class Editor {
         }
       });
 
-      this.setLastRange(
-        this.createRangeFromList(anchors).select()
-      );
+      if (anchors.length) {
+        this.setLastRange(
+          this.createRangeFromList(anchors).select()
+        );
+      }
     });
 
     /**
@@ -420,8 +422,8 @@ export default class Editor {
       } else {
         $target = $(this.restoreTarget()!).detach();
       }
-      
-      this.setLastRange((range.createFromSelection as (ignored: JQuery) => WrappedRange | null)($target)!.select());
+
+      this.setLastRange();
       this.context.triggerEvent('media.delete', $target, this.$editable);
     });
 
@@ -771,6 +773,7 @@ export default class Editor {
   undo() {
     this.context.triggerEvent('before.command', this.$editable.html());
     this.history.undo();
+    this.setLastRange(); // the nodes of the old one are gone
     this.context.triggerEvent('change', this.$editable.html(), this.$editable);
   }
 
@@ -789,6 +792,7 @@ export default class Editor {
   redo() {
     this.context.triggerEvent('before.command', this.$editable.html());
     this.history.redo();
+    this.setLastRange();
     this.context.triggerEvent('change', this.$editable.html(), this.$editable);
   }
 
@@ -869,8 +873,8 @@ export default class Editor {
    * removed (function added by 1der1)
   */
   removed(rng?: WrappedRange, node?: HTMLElement, tagName?: string) { // LB
-    rng = range.create()!;
-    if (rng.isCollapsed() && rng.isOnCell()) {
+    rng = range.create() || undefined;
+    if (rng && rng.isCollapsed() && rng.isOnCell()) {
       node = rng.ec as HTMLElement;
       if( (tagName = node.tagName) &&
 				(node.childElementCount === 1) &&
@@ -924,8 +928,8 @@ export default class Editor {
         this.context.triggerEvent('image.upload.error', this.lang.image.maximumFileSizeError);
       } else {
         readFileAsDataURL(file).then((dataURL) => {
-          return this.insertImage(dataURL, filename);
-        }).fail(() => {
+          return this.insertImage(dataURL, filename); // reports its own errors
+        }, () => {
           this.context.triggerEvent('image.upload.error');
         });
       }
@@ -1176,5 +1180,11 @@ export default class Editor {
    */
   normalizeContent() {
     this.$editable[0].normalize();
+
+    // Merging texts removes nodes. The selection moves along, the last range does not.
+    const last = this.lastRange;
+    if (last && !(this.editable.contains(last.sc) && this.editable.contains(last.ec))) {
+      this.setLastRange();
+    }
   }
 }

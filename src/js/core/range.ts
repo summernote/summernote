@@ -141,6 +141,110 @@ function pointToTextRange(point: BoundaryPoint): TextRange {
   return textRange;
 }
 
+/** An <hr> or a video has no children either, but is not blank. */
+function isBlank(node: Node | null | undefined): node is Node {
+  return !!node && dom.isEmpty(node) && (!dom.isVoid(node) || dom.isBR(node));
+}
+
+/** Text that only formats the markup. A non-breaking space is not. */
+function isBlankText(node: Node): boolean {
+  return dom.isText(node) && !/[^ \t\r\n\f]/.test(node.data);
+}
+
+/** Whether splitting or deleting left nothing in the node but empty elements. */
+function isLeftover(node: Node): boolean {
+  const leaves = dom.listDescendant(node, (child) => !dom.hasChildren(child));
+  // one <br> only holds the line open, more are blank lines
+  return leaves.filter(dom.isBR).length < 2 && leaves.every((leaf) => (
+    dom.isBR(leaf) || isBlankText(leaf) ||
+    (dom.isElement(leaf) && !dom.isVoid(leaf) && !leaf.attributes.length)
+  ));
+}
+
+function removeWithEmptyParents(node: Node) {
+  let current: Node | null = node;
+  do {
+    const parent: Node | null = current.parentNode;
+    dom.remove(current, true);
+    current = parent;
+  } while (current && !dom.isBodyContainer(current) && lists.all(current.childNodes, isBlankText));
+}
+
+/** Sibling nodes that are all inline or all blocks. */
+interface Run {
+  isInline: boolean;
+  nodes: Node[];
+}
+
+/**
+ * Split the child nodes into runs. Whitespace between blocks only formats the
+ * markup and would become a paragraph, so it is left out, and a comment there
+ * stays next to the blocks.
+ */
+function toRuns(container: Node): Run[] {
+  const childNodes: Node[] = lists.from(container.childNodes);
+  const isComment = (node: Node) => node.nodeType === Node.COMMENT_NODE;
+  const isFormatting = (nodes: Node[]) => nodes.every((node) => isBlankText(node) || isComment(node));
+
+  const runs: Run[] = lists.clusterBy(childNodes, (a, b) => dom.isInline(a) === dom.isInline(b))
+    .map((nodes) => ({ isInline: dom.isInline(nodes[0]), nodes }));
+  if (runs.length < 2) {
+    return runs;
+  }
+  return runs
+    .map((run) => (run.isInline && isFormatting(run.nodes) ? { isInline: false, nodes: run.nodes.filter(isComment) } : run))
+    .filter((run) => run.nodes.length);
+}
+
+/**
+ * Wrap the inline nodes around a point that is in no paragraph, or insert an
+ * empty paragraph if there are none.
+ *
+ * @return {BoundaryPoint} the same point in the paragraph
+ */
+function wrapPointWithPara(point: BoundaryPoint): BoundaryPoint {
+  const isPhrasing = (node: Node) => dom.isInline(node) && !dom.listDescendant(node, dom.isBlock).length;
+  // such as a <section>, which is unknown here and so taken for inline
+  const isWrapper = (node: Node) => dom.isInline(node) && !isPhrasing(node) && !/^T/i.test(node.nodeName);
+  const container = dom.ancestor(point.node, (node) => dom.isBodyContainer(node) || isWrapper(node));
+  if (!container) {
+    return point;
+  }
+
+  let child: Node | undefined;
+  if (point.node === container) {
+    child = [container.childNodes[point.offset], container.childNodes[point.offset - 1]].find((node) => node && isPhrasing(node));
+  } else {
+    child = lists.last(dom.listAncestor(point.node, (node) => node.parentNode === container));
+  }
+
+  if (child && isPhrasing(child)) {
+    const isNotPhrasing = func.not(isPhrasing);
+    const siblings = dom.listPrev(child, isNotPhrasing).reverse().concat(dom.listNext(child.nextSibling, isNotPhrasing));
+    const offset = point.offset - dom.position(siblings[0]);
+    const para = dom.wrap(siblings[0], 'p');
+    dom.appendChildNodes(para, lists.tail(siblings));
+    return point.node === container ? { node: para, offset } : point;
+  }
+
+  // between the items of a list or the cells of a table: move to the closest one
+  if (child) {
+    const items = dom.listDescendant(child, (node) => dom.isLi(node) || dom.isCell(node));
+    const rng = document.createRange();
+    rng.setStart(point.node, point.offset);
+    const next = items.find((item) => rng.comparePoint(item, 0) >= 0);
+    const item = next || lists.last(items);
+    if (item) {
+      const itemPoint = { node: item, offset: next ? 0 : dom.nodeLength(item) };
+      return dom.isLi(item) ? itemPoint : wrapPointWithPara(itemPoint);
+    }
+  }
+
+  const para = $(dom.emptyPara)[0];
+  container.insertBefore(para, (child ? child.nextSibling : container.childNodes[point.offset]) || null);
+  return { node: para, offset: 0 };
+}
+
 /**
    * Wrapped Range
    *
@@ -244,14 +348,21 @@ class WrappedRange {
   }
 
   /**
-   * Moves the scrollbar to start container(sc) of current range
+   * Scrolls the container down if the start of the range is below its visible part
    *
    * @return {WrappedRange}
    */
   scrollIntoView(container: HTMLElement) {
-    const height = $(container).height()!;
-    if (container.scrollTop + height < (this.sc as HTMLElement).offsetTop) {
-      container.scrollTop += Math.abs(container.scrollTop + height - (this.sc as HTMLElement).offsetTop);
+    container = $(container)[0]; // may be a jQuery object
+    // rectangles are scaled by the transforms around the container, scrollTop is not
+    const box = container.getBoundingClientRect();
+    const scale = box.height / container.offsetHeight || 1;
+    const element = (dom.isElement(this.sc) ? this.sc : this.sc.parentNode) as Element;
+    // a caret in an empty paragraph has no rectangle of its own
+    const rect = this.collapse(true).getClientRects()[0] || element.getBoundingClientRect();
+    const below = (rect.bottom - box.top) / scale - container.clientTop - container.clientHeight;
+    if (below > 0) {
+      container.scrollTop += Math.ceil(below);
     }
 
     return this;
@@ -347,7 +458,14 @@ class WrappedRange {
 
     // TODO compare points and sort
     const startPoint = this.getStartPoint();
-    const endPoint = this.getEndPoint();
+    let endPoint = this.getEndPoint();
+
+    // The walk goes from child to child of the editable, so it would miss an end
+    // between two of them and go on to the last one.
+    if (!this.isCollapsed() && dom.isEditable(endPoint.node) && endPoint.offset > 0) {
+      const lastChild = endPoint.node.childNodes[endPoint.offset - 1];
+      endPoint = { node: lastChild, offset: dom.nodeLength(lastChild) };
+    }
 
     const nodes: Node[] = [];
     const leftEdgeNodes: Node[] = [];
@@ -451,6 +569,8 @@ class WrappedRange {
       if (isSameContainer) {
         boundaryPoints.ec = boundaryPoints.sc;
         boundaryPoints.eo = this.eo - this.so;
+      } else if (this.ec === this.sc.parentNode) {
+        boundaryPoints.eo++; // for the new text
       }
     }
 
@@ -470,11 +590,22 @@ class WrappedRange {
     if (this.isCollapsed()) {
       return this;
     }
+    // Normalizing a range without contents, such as <i>a|</i>|b, can put its
+    // start behind its end. A native range collapses then.
+    if (this.nativeRange().collapsed) {
+      return this.collapse(true);
+    }
 
     const rng = this.splitText();
-    const nodes = rng.nodes(null, {
+    const contained = rng.nodes(null, {
       fullyContains: true,
     });
+    // Cells are emptied, unless their table is deleted as well.
+    const isKept = (node: Node) => (
+      /^(?:T[DHR]|TBODY|THEAD|TFOOT|CAPTION|COL|COLGROUP)$/.test(node.nodeName) &&
+      !lists.contains(contained, dom.ancestor(node, dom.isTable))
+    );
+    const nodes = contained.filter((node) => !isKept(node));
 
     // find new cursor point
     const point: BoundaryPoint = dom.prevPointUntil(rng.getStartPoint(), function(point: BoundaryPoint) {
@@ -485,7 +616,7 @@ class WrappedRange {
     $.each(nodes, function(idx, node) {
       // find empty parents
       const parent = node.parentNode!;
-      if (point.node !== parent && dom.nodeLength(parent) === 1) {
+      if (point.node !== parent && dom.nodeLength(parent) === 1 && !isKept(parent)) {
         emptyParents.push(parent);
       }
       dom.remove(node, false);
@@ -495,6 +626,10 @@ class WrappedRange {
     $.each(emptyParents, function(idx, node) {
       dom.remove(node, false);
     });
+
+    // a caret needs a line in the cell
+    contained.filter((node) => dom.isCell(node) && isKept(node) && !node.firstChild)
+      .forEach((node) => { (node as HTMLElement).innerHTML = dom.blank; });
 
     return new WrappedRange(
       point.node,
@@ -574,8 +709,20 @@ class WrappedRange {
 
       // wrap with paragraph
       if (inlineSiblings.length) {
+        const startNode = this.sc.childNodes[this.so];
+        const endNode = this.ec.childNodes[this.eo];
         const para = dom.wrap(lists.head(inlineSiblings)!, 'p');
         dom.appendChildNodes(para, lists.tail(inlineSiblings));
+
+        // the nodes next to a point on the body have moved
+        const start = startNode ? { node: startNode.parentNode!, offset: dom.position(startNode) } : this.getStartPoint();
+        const end = endNode ? { node: endNode.parentNode!, offset: dom.position(endNode) } : this.getEndPoint();
+        return new WrappedRange(
+          start.node,
+          Math.min(start.offset, dom.nodeLength(start.node)),
+          end.node,
+          Math.min(end.offset, dom.nodeLength(end.node))
+        ).normalize();
       }
     }
 
@@ -599,7 +746,7 @@ class WrappedRange {
     const info = dom.splitPoint(rng.getStartPoint(), dom.isInline(node));
     if (info.rightNode) {
       info.rightNode.parentNode!.insertBefore(node, info.rightNode);
-      if (dom.isEmpty(info.rightNode) && (doNotInsertPara || dom.isPara(node))) {
+      if (isBlank(info.rightNode) && (doNotInsertPara || dom.isPara(node))) {
         info.rightNode.parentNode!.removeChild(info.rightNode);
       }
     } else {
@@ -647,25 +794,62 @@ class WrappedRange {
    * @return {Node[]}
    */
   insertContents(container: Node): Node[] {
-    let childNodes: Node[] = lists.from(container.childNodes);
+    const runs = toRuns(container);
+    const hasBlock = runs.some((run) => !run.isInline);
+    const head = runs.length && runs[0].isInline ? runs.shift()!.nodes : [];
+    const tail = runs.length && runs[runs.length - 1].isInline ? runs.pop()!.nodes : [];
 
-    // const rng = this.wrapBodyInlineWithPara().deleteContents();
-    const rng = this;
-    let reversed = false;
+    // Only markup with inline nodes, even blank ones, replaces the contents.
+    const isReplaced = !this.isCollapsed() && lists.from(container.childNodes).some(dom.isInline);
+    const inlines = head.concat(tail);
+    let rng: WrappedRange = isReplaced || inlines.length ? this.normalize() : this;
+    if (isReplaced) {
+      rng = rng.deleteContents();
+    }
+    let point = rng.getStartPoint();
+    let isPlaceholder = false;
 
-    if (rng.so >= 0) {
-      childNodes = childNodes.reverse();
-      reversed = true;
+    // The head and the tail go into the paragraph at the point, next to each other.
+    if (inlines.length) {
+      if (!dom.ancestor(point.node, dom.isPara)) {
+        point = wrapPointWithPara(point);
+        isPlaceholder = dom.isEmpty(point.node);
+      }
+      const info = dom.splitPoint(point, true);
+      inlines.forEach((node) => info.container.insertBefore(node, info.rightNode || null));
+      point = { node: info.container, offset: dom.position(inlines[0]) + head.length };
     }
 
-    childNodes = childNodes.map(function(childNode) {
-      return rng.insertNode(childNode, !dom.isInline(childNode));
-    });
-
-    if (reversed) {
-      childNodes = childNodes.reverse();
+    // The blocks split the paragraph between the two.
+    if (hasBlock) {
+      const para = dom.ancestor(point.node, dom.isPara);
+      // at the end of an item or a paragraph there is nothing to split off
+      while (para && dom.isRightEdgePoint(point) && !dom.isBodyContainer(point.node)) {
+        point = { node: point.node.parentNode!, offset: dom.position(point.node) + 1 };
+      }
+      const isSplit = !dom.isBodyContainer(point.node);
+      const { container, rightNode } = dom.splitPoint(point, false);
+      runs.forEach((run) => {
+        const nodes = run.isInline ? [dom.appendChildNodes(dom.create('P'), run.nodes)] : run.nodes;
+        nodes.forEach((node) => container.insertBefore(node, rightNode || null));
+      });
+      if (!tail.length && rightNode && (isSplit || !para)) {
+        // the paragraph that the split made, if there was one to split
+        let first: Node = rightNode;
+        while (para && first.firstChild) {
+          first = first.firstChild;
+        }
+        const rightPara = para && dom.ancestor(first, dom.isPara);
+        if (rightPara ? isLeftover(rightPara) : isBlank(rightNode)) {
+          removeWithEmptyParents(rightPara || rightNode);
+        }
+      }
+      if (para && !head.length && (tail.length || isPlaceholder || isReplaced) && isLeftover(para)) {
+        removeWithEmptyParents(para);
+      }
     }
-    return childNodes;
+
+    return head.concat(...runs.map((run) => run.nodes), tail);
   }
 
   /**
@@ -879,7 +1063,7 @@ export default {
       if (!wrappedRange && arguments.length === 1) {
         let bodyElement: Node = arguments[0];
         if (dom.isEditable(bodyElement)) {
-          bodyElement = bodyElement.lastChild!;
+          bodyElement = bodyElement.lastChild || bodyElement;
         }
         return this.createFromBodyElement(bodyElement, dom.emptyPara === arguments[0].innerHTML);
       }

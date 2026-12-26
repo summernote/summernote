@@ -216,6 +216,21 @@ describe('base:core.range', () => {
     });
   });
 
+  describe('create', () => {
+    it('should return a point in an editable without children when there is no selection', () => {
+      const $cont = $('<div class="note-editable"></div>').appendTo('body');
+      document.getSelection().removeAllRanges();
+
+      const rng = range.create($cont[0]);
+      expect(rng.sc).toBe($cont[0]);
+      rng.select();
+      rng.insertNode($('<b>bold</b>')[0]);
+      expect($cont.html()).toBe('<p><b>bold</b><br></p>');
+
+      $cont.remove();
+    });
+  });
+
   describe('insertNode', () => {
     it('should split paragraph when inserting a block element', () => {
       var $cont = $('<div class="note-editable"><p><b>bold</b></p></div>');
@@ -281,6 +296,59 @@ describe('base:core.range', () => {
       rng.pasteHTML(markup);
 
       expect($cont.html()).to.equalsIgnoreCase('<p><b>bo</b><span>span</span></p><p><i>italic</i></p><p><b>ld</b></p>');
+    });
+
+    const inline = 'one <b>bravo</b> end';
+    const text = (node) => node.nodeType === 3 ? node : node.firstChild;
+
+    // the range starts in the first and ends in the last of `nodes`
+    [
+      ['inside a paragraph', '<p>hello</p>', 'p', 2, 4, inline, '<p>heone <b>bravo</b> endo</p>'],
+      ['at the start of a paragraph', '<p>hello</p>', 'p', 0, 3, inline, '<p>one <b>bravo</b> endlo</p>'],
+      ['of a whole paragraph', '<p>hello</p>', 'p', 0, 5, inline, '<p>one <b>bravo</b> end</p>'],
+      ['over two paragraphs', '<p>one</p><p>two</p>', 'p', 2, 1, inline, '<p>onone <b>bravo</b> end</p><p>wo</p>'],
+      ['of styled text', '<p>he<i>bold</i>lo</p>', 'i', 1, 3, inline, '<p>he<i>b</i>one <b>bravo</b> end<i>d</i>lo</p>'],
+      ['of all styled text', '<p>he<i>bold</i></p>', 'i', 0, 4, inline, '<p>heone <b>bravo</b> end<i></i></p>'],
+      ['of text without a paragraph', '<blockquote>hello</blockquote>', 'blockquote', 2, 4, inline, '<blockquote><p>heone <b>bravo</b> endo</p></blockquote>'],
+      ['with inline and block nodes', '<p>hello</p>', 'p', 2, 4, 'x<p>a</p>y<hr>z', '<p>hex</p><p>a</p><p>y</p><hr><p>zo</p>'],
+    ].forEach(([name, html, selector, so, eo, markup, expected]) => {
+      it('should replace a selection ' + name, () => {
+        const $cont = $('<div class="note-editable"></div>').html(html);
+        const $nodes = $cont.find(selector);
+        const contents = range.create(text($nodes[0]), so, text($nodes.last()[0]), eo).pasteHTML(markup);
+
+        expect($cont.html()).toBe(expected);
+        expect(contents.map((node) => node.outerHTML || node.data).join('')).toBe(markup);
+      });
+    });
+
+    [
+      ['a paragraph', '<p>text</p>', 'p', inline, '<p>one <b>bravo</b> endtext</p>'],
+      ['styled text', '<p><i>text</i></p>', 'i', inline, '<p>one <b>bravo</b> end<i>text</i></p>'],
+      ['a paragraph with block nodes', '<p>text</p>', 'p', '<p>a</p><p>b</p>', '<p><br></p><p>a</p><p>b</p><p>text</p>'],
+      ['a paragraph with inline and block nodes', '<p>text</p>', 'p', 'x<p>a</p>y', '<p>x</p><p>a</p><p>ytext</p>'],
+      ['a cell', '<table><tbody><tr><td>text</td></tr></tbody></table>', 'td', '<p>a</p><p>b</p>', '<table><tbody><tr><td><p>a</p><p>b</p>text</td></tr></tbody></table>'],
+    ].forEach(([name, html, selector, markup, expected]) => {
+      it('should keep the order at the start of ' + name, () => {
+        const $cont = $('<div class="note-editable"></div>').html(html);
+        range.create(text($cont.find(selector)[0]), 0).pasteHTML(markup);
+
+        expect($cont.html()).toBe(expected);
+      });
+    });
+
+    it('should not leave an empty list between block nodes', () => {
+      const $cont = $('<div class="note-editable"><ul><li>text</li></ul></div>');
+      range.create($cont.find('li')[0].firstChild, 2).pasteHTML('<p>a</p><p>b</p>');
+
+      expect($cont.html()).toBe('<ul><li>te</li></ul><p>a</p><p>b</p><ul><li>xt</li></ul>');
+    });
+
+    it('should not remove an inserted node that is empty', () => {
+      const $cont = $('<div class="note-editable"><hr><p>text</p></div>');
+      range.create($cont[0], 0).pasteHTML('<p>a</p><hr>');
+
+      expect($cont.html()).toBe('<p>a</p><hr><hr><p>text</p>');
     });
   });
 
@@ -477,6 +545,53 @@ describe('base:core.range', () => {
 
       // range: 'hi @Peter Pan.'
       expect(rng).to.be.a('null');
+    });
+  });
+
+  describe('with an end on the editable', () => {
+    const editable = (html) => $('<div class="note-editable"></div>').html(html).appendTo('body')[0];
+
+    it.each(['ab<br>cd', 'ab<b>cd</b>ef', 'ab<img>cd'])('should replace all of %s', (html) => {
+      const node = editable(html);
+      range.create(node, 0, node, node.childNodes.length).insertNode(document.createTextNode('TT'));
+      expect(node.innerHTML).toBe('<p>TT</p>');
+    });
+
+    it.each([
+      ['<td><br></td><td><br></td>', '<p>X</p>\n<p>Y</p>'],
+      ['<td>a</td><td>b</td>', 'T<p>X</p>'],
+      ['<td>a</td><td><b>b</b></td>', 'T'],
+    ])('should keep the cells of %s when pasting %s over them', (cells, markup) => {
+      const node = editable(`<table><tbody><tr>${cells}</tr></tbody></table>`);
+      const [first, last] = $(node).find('td');
+      range.create(first, 0, last, last.childNodes.length).pasteHTML(markup);
+      expect($(node).find('tr > td').length).toBe(2);
+      expect($(first).text().replace(/\s/g, '')).toBe($('<div>').html(markup).text().replace(/\s/g, ''));
+      expect($(last).text()).toBe('');
+    });
+
+    it('should keep the blank lines behind a caret', () => {
+      const node = editable('<p>ab<br><br></p>');
+      range.create(node.firstChild.firstChild, 2).pasteHTML('<p>X</p>');
+      expect(node.innerHTML).toBe('<p>ab</p><p>X</p><p><br><br></p>');
+    });
+
+    it('should delete a table that is selected as a whole', () => {
+      const node = editable('<p>ab</p><table><tbody><tr><td>x</td></tr></tbody></table><p>cd</p>');
+      range.create(node.firstChild.firstChild, 1, node.lastChild.firstChild, 1).deleteContents();
+      expect($(node).find('table, td').length).toBe(0);
+      expect($(node).text()).toBe('ad');
+    });
+
+    it('should find nothing at a caret between blocks', () => {
+      const node = editable('<p>ab</p><hr><p>cd</p><p>ef</p>');
+      expect(range.create(node, 1, node, 1).nodes(dom.isPara, { includeAncestor: true })).toEqual([]);
+    });
+
+    it('should still reach the end after the start was split', () => {
+      const node = editable('ab<br>cd');
+      const rng = range.create(node.firstChild, 1, node, 3).splitText();
+      expect(rng.nodes(dom.isText).map((text) => text.data)).toEqual(['b', 'cd']);
     });
   });
 });

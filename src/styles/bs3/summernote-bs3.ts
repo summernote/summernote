@@ -65,7 +65,7 @@ const dropdownCheck = renderer.create<DropdownOptions>('<ul class="note-dropdown
   const markup = Array.isArray(options.items) ? options.items.map(function(item) {
     const value = (typeof item === 'string') ? item : (item.value || '');
     const content = options.template ? options.template(item) : item;
-    return '<li aria-label="' + item + '"><a href="#" data-value="' + value + '">' + icon(options.checkClassName!) + ' ' + content + '</a></li>';
+    return '<li aria-label="' + value + '"><a href="#" data-value="' + value + '">' + icon(options.checkClassName!) + ' ' + content + '</a></li>';
   }).join('') : options.items;
   $node.html(markup!).attr({ 'aria-label': options.title });
 
@@ -204,7 +204,7 @@ const ui = function(editorOptions: Settings): UI {
             $(e.currentTarget).tooltip('hide');
           });
         }
-        if (options && options.codeviewButton) {
+        if (options && (options.codeviewButton || options.codeviewKeepButton)) {
           $node.addClass('note-codeview-keep');
         }
       })($node, options);

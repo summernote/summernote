@@ -58,6 +58,18 @@ describe('VideoDialog', () => {
       );
     });
 
+    it('should keep the parameters of a PeerTube video', () => {
+      const src = (url) => $video.createVideoNode(url).getAttribute('src');
+      const watch = 'https://peertube.example/videos/watch/52a10666';
+      const embed = '//peertube.example/videos/embed/52a10666';
+
+      expect(src(watch)).to.equal(embed);
+      expect(src(watch + '?start=1m4s')).to.equal(embed + '?start=1m4s');
+      expect(src(watch + '?start=5&stop=18&loop=1&autoplay=0&muted=1'))
+        .to.equal(embed + '?start=5&stop=18&loop=1&autoplay=0&muted=1');
+      expect(src(watch + '?muted=1&stop=18')).to.equal(embed + '?stop=18&muted=1');
+    });
+
     it('should be embedded start parameter when insert YouTube video with t', () => {
       expectUrl('https://youtu.be/wZZ7oFKsKzY?t=4h2m42s', '//www.youtube.com/embed/wZZ7oFKsKzY?start=14562');
     });

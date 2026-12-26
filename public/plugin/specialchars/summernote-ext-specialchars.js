@@ -156,6 +156,13 @@
           var ARROW_KEYS = [KEY.UP, KEY.DOWN, KEY.LEFT, KEY.RIGHT];
           var ENTER_KEY = KEY.ENTER;
 
+          // Bootstrap has tooltips, the lite style does not.
+          function addTooltips() {
+            if ($.fn.tooltip) {
+              self.$dialog.find('button').tooltip();
+            }
+          }
+
           function addActiveClass($target) {
             if (!$target) {
               return;
@@ -240,7 +247,7 @@
             }
 
             deferred.resolve(decodeURIComponent($selectedNode.find('button').attr('data-value')));
-            $specialCharDialog.modal('hide');
+            ui.hideDialog($specialCharDialog);
           }
 
           function keyDownEventHandler(event) {
@@ -282,7 +289,7 @@
           ui.onDialogShown(self.$dialog, function() {
             $(document).on('keydown', keyDownEventHandler);
 
-            self.$dialog.find('button').tooltip();
+            addTooltips();
 
             $specialCharNode.on('click', function(event) {
               event.preventDefault();
@@ -294,7 +301,7 @@
           ui.onDialogHidden(self.$dialog, function() {
             $specialCharNode.off('click');
 
-            self.$dialog.find('button').tooltip();
+            addTooltips();
 
             $(document).off('keydown', keyDownEventHandler);
 

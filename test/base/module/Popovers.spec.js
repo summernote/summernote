@@ -60,6 +60,24 @@ describe('Popovers', () => {
       context.disable();
       expect(isVisible('air'), 'visible after disable').toBe(false);
     });
+
+    it('should be placed at the pointer when a scroll shows it', () => {
+      const textNode = $editable.find('p')[0].firstChild;
+      mouse('mousedown', $editable[0]);
+      select(textNode, 1, textNode, 3);
+      $editable.trigger('scroll');
+      expect(isVisible('air'), 'visible on the selection').toBe(true);
+      expect($('.note-air-popover')[0].style.left).not.toBe('');
+      expect($('.note-air-popover')[0].style.top).not.toBe('');
+    });
+
+    it('should not be moved by a scroll before the pointer was used', () => {
+      const textNode = $editable.find('p')[0].firstChild;
+      select(textNode, 1, textNode, 3);
+      $editable.trigger('scroll');
+      expect($('.note-air-popover')[0].style.left).toBe('');
+      expect($('.note-air-popover')[0].style.top).toBe('');
+    });
   });
 
   describe('LinkPopover', () => {
@@ -76,6 +94,30 @@ describe('Popovers', () => {
 
       $('.note-link-popover .note-icon-chain-broken').closest('button').trigger('click');
       expect($editable.html()).toBe('<p>hello world</p>');
+    });
+  });
+
+  describe('LinkPopover without href', () => {
+    it('should not show the URL of the previous link', () => {
+      createEditor('<p><a href="https://summernote.org/">world</a> <a name="top">anchor</a></p>');
+      select($editable.find('a')[0].firstChild, 2);
+      mouse('mouseup', $editable[0]);
+      const $link = $('.note-link-popover a').first();
+      expect($link.text()).toBe('https://summernote.org/');
+
+      select($editable.find('a')[1].firstChild, 2);
+      mouse('mouseup', $editable[0]);
+      expect(isVisible('link')).toBe(true);
+      expect($link.text()).toBe('');
+      expect($link.attr('href')).toBeUndefined();
+    });
+  });
+
+  describe('ImagePopover', () => {
+    it('should be shown at the image without an event', () => {
+      createEditor('<p><img src="data:image/png," style="width: 50px; height: 50px"></p>', { popatmouse: true });
+      context.invoke('imagePopover.update', $editable.find('img')[0]);
+      expect(isVisible('image')).toBe(true);
     });
   });
 

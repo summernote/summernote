@@ -10,6 +10,22 @@ import Table from '@/js/editing/Table';
 
 describe('base:editing.Table', () => {
   var table = new Table();
+  describe('tab', () => {
+    it('should move between the cells only when the table has a head', () => {
+      const $cont = $('<div class="note-editable"><table><tbody><tr><td>a</td></tr></tbody><thead><tr><th>b</th></tr></thead></table></div>');
+      $cont.appendTo('body');
+      const td = $cont.find('td')[0];
+      const th = $cont.find('th')[0];
+
+      table.tab(range.create(td.firstChild, 0));
+      expect(document.getSelection().anchorNode).toBe(th);
+
+      table.tab(range.create(th.firstChild, 0), true);
+      expect(document.getSelection().anchorNode).toBe(td);
+      $cont.remove();
+    });
+  });
+
   describe('tableWorker', () => {
     it('should create simple 1x1 table', () => {
       var resultTable = table.createTable(1, 1);
@@ -578,6 +594,167 @@ describe('base:editing.Table', () => {
       var expectedResult = '<table>' + $(resultTable).html() + '</table>';
 
       expect(expectedResult).to.equalsIgnoreCase($cont.html());
+    });
+  });
+
+  describe('merged cells', () => {
+    const operations = {
+      'addRow top': (rng) => table.addRow(rng, 'top'),
+      'addRow bottom': (rng) => table.addRow(rng, 'bottom'),
+      'addCol left': (rng) => table.addCol(rng, 'left'),
+      'addCol right': (rng) => table.addCol(rng, 'right'),
+      'deleteRow': (rng) => table.deleteRow(rng),
+      'deleteCol': (rng) => table.deleteCol(rng),
+    };
+
+    // Runs an operation with the cursor in the cell that has this text.
+    const run = (html, name, text) => {
+      const $cont = $('<div class="note-editable"></div>').html(`<table><tbody>${html}</tbody></table>`);
+      const cell = $cont.find('td').filter((_, td) => td.textContent === text)[0];
+      operations[name](range.create(cell.firstChild, 0));
+      return $cont.find('tbody').html();
+    };
+
+    it('should keep the text of a merged cell when its first row is deleted from another cell', () => {
+      expect(run('<tr><td rowspan="2">a</td><td>b</td></tr><tr><td>c</td></tr>', 'deleteRow', 'b'))
+        .toBe('<tr><td>a</td><td>c</td></tr>');
+      expect(run('<tr><td>a</td><td rowspan="3">b</td><td rowspan="2">c</td></tr><tr><td>d</td></tr><tr><td>e</td><td>f</td></tr>', 'deleteRow', 'a'))
+        .toBe('<tr><td>d</td><td rowspan="2">b</td><td>c</td></tr><tr><td>e</td><td>f</td></tr>');
+      expect(run('<tr><td rowspan="2" colspan="2">a</td><td>b</td></tr><tr><td>c</td></tr>', 'deleteRow', 'b'))
+        .toBe('<tr><td colspan="2">a</td><td>c</td></tr>');
+    });
+
+    it('should keep the text of a merged cell when one of its columns is deleted from another cell', () => {
+      expect(run('<tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr>', 'deleteCol', 'b'))
+        .toBe('<tr><td>a</td></tr><tr><td>c</td></tr>');
+    });
+
+    it('should extend a merged cell when a row or column is added inside of it', () => {
+      expect(run('<tr><td rowspan="2">a</td><td>b</td></tr><tr><td>c</td></tr>', 'addRow top', 'c'))
+        .toBe('<tr><td rowspan="3">a</td><td>b</td></tr><tr><td><br></td></tr><tr><td>c</td></tr>');
+      expect(run('<tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr>', 'addCol left', 'c'))
+        .toBe('<tr><td colspan="3">a</td></tr><tr><td>b</td><td><br></td><td>c</td></tr>');
+    });
+
+    it('should add a row below a merged cell like its last row', () => {
+      expect(run('<tr><td rowspan="2">a</td><td>b</td></tr><tr><td rowspan="2">c</td></tr><tr><td>d</td></tr>', 'addRow bottom', 'a'))
+        .toBe('<tr><td rowspan="3">a</td><td>b</td></tr><tr><td rowspan="3">c</td></tr><tr></tr><tr><td>d</td></tr>');
+    });
+
+    it('should not merge a column added to the left of a merged cell', () => {
+      expect(run('<tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr>', 'addCol left', 'a'))
+        .toBe('<tr><td><br></td><td colspan="2">a</td></tr><tr><td><br></td><td>b</td><td>c</td></tr>');
+    });
+
+    it('should not let a merged cell reach into the next part of the table', () => {
+      const $cont = $('<div class="note-editable"><table>' +
+        '<thead><tr><th rowspan="2">a</th><th>b</th></tr></thead>' +
+        '<tbody><tr><td>c</td><td>d</td></tr></tbody></table></div>');
+      table.addCol(range.create($cont.find('td')[1].firstChild, 0), 'left');
+      expect($cont.find('tbody').html()).toBe('<tr><td>c</td><td><br></td><td>d</td></tr>');
+      expect($cont.find('thead th, thead td')).toHaveLength(3);
+      expect($cont.find('thead td').next().text()).toBe('b');
+    });
+
+    it('should keep a rowspan of 0, which reaches to the last row', () => {
+      const html = '<tr><td rowspan="0">a</td><td>b</td></tr><tr><td>c</td></tr>';
+      expect(run(html, 'addRow bottom', 'c'))
+        .toBe('<tr><td rowspan="0">a</td><td>b</td></tr><tr><td>c</td></tr><tr><td><br></td></tr>');
+      expect(run(html, 'deleteRow', 'b')).toBe('<tr><td rowspan="0">a</td><td>c</td></tr>');
+    });
+
+    // Every way to divide a table of this size into merged cells, as lists of
+    // [row, column, rowspan, colspan].
+    const divide = (rows, cols, cells = []) => {
+      const isFree = (r, c) => !cells.some(([row, col, rowSpan, colSpan]) =>
+        r >= row && r < row + rowSpan && c >= col && c < col + colSpan);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (isFree(r, c)) {
+            const found = [];
+            for (let colSpan = 1; c + colSpan <= cols && isFree(r, c + colSpan - 1); colSpan++) {
+              for (let rowSpan = 1; r + rowSpan <= rows; rowSpan++) {
+                found.push(...divide(rows, cols, [...cells, [r, c, rowSpan, colSpan]]));
+              }
+            }
+            return found;
+          }
+        }
+      }
+      return [cells];
+    };
+
+    const toHtml = (rows, cells) => Array.from({ length: rows }, (_, r) =>
+      `<tr>${cells.map(([row, , rowSpan, colSpan], i) =>
+        row === r ? `<td rowspan="${rowSpan}" colspan="${colSpan}">${i}</td>` : '').join('')}</tr>`).join('');
+
+    // The cell texts at each position, or null when the cells leave a gap,
+    // overlap or reach out of the table.
+    const layout = (tbody) => {
+      const grid = Array.from(tbody.rows, () => []);
+      let isBroken = false;
+      Array.from(tbody.rows).forEach((tr, r) => Array.from(tr.cells).forEach((td) => {
+        let col = 0;
+        while (grid[r][col] !== undefined) {
+          col++;
+        }
+        for (let y = r; y < r + td.rowSpan; y++) {
+          for (let x = col; x < col + td.colSpan; x++) {
+            if (!grid[y] || grid[y][x] !== undefined) {
+              isBroken = true;
+            } else {
+              grid[y][x] = td.textContent;
+            }
+          }
+        }
+      }));
+      const isEven = grid.every((row) => row.length === grid[0].length && !Array.from(row).includes(undefined));
+      return isBroken || !isEven ? null : grid;
+    };
+
+    it.each(Object.keys(operations))('should keep the grid and the other cells of any table: %s', (name) => {
+      const isRow = name.includes('Row');
+      const change = name.startsWith('add') ? 1 : -1;
+      const failures = [];
+
+      for (let rows = 1; rows <= 3; rows++) {
+        for (let cols = 1; cols <= 3; cols++) {
+          divide(rows, cols).forEach((cells) => cells.forEach(([row, col], cursor) => {
+            const before = toHtml(rows, cells);
+            const tbody = $(`<table><tbody>${before}</tbody></table>`).find('tbody')[0];
+            const td = $(tbody).find('td')[cursor];
+            operations[name](range.create(td.firstChild, 0));
+
+            const grid = layout(tbody);
+            const height = rows + (isRow ? change : 0);
+            const width = height && cols + (isRow ? 0 : change);
+            const lost = cells.map((_, i) => i).filter((i) => {
+              const [r, c, rowSpan, colSpan] = cells[i];
+              // the selected cell is emptied, others go when nothing of them is left
+              const isDeleted = change < 0 && (i === cursor ||
+                (isRow ? r === row && rowSpan === 1 : c === col && colSpan === 1));
+              return !isDeleted && $(tbody).find('td').filter((__, el) => el.textContent === String(i)).length !== 1;
+            });
+            if (!grid || grid.length !== height || (grid[0] || []).length !== width || lost.length) {
+              failures.push(`cursor ${cursor}: ${before} => ${tbody.innerHTML}`);
+            }
+          }));
+        }
+      }
+
+      expect(failures.slice(0, 3), `${failures.length} broken tables`).toEqual([]);
+    });
+  });
+
+  it('should copy the attributes of the row except its id to a new row', () => {
+    ['top', 'bottom'].forEach((position) => {
+      const $cont = $('<div class="note-editable"><table><tbody>' +
+        '<tr id="r" class="odd" style="color: red;"><td>a</td></tr></tbody></table></div>');
+      table.addRow(range.create($cont.find('td')[0].firstChild, 0), position);
+
+      const $added = $cont.find('tr').not('#r');
+      expect($added, position).toHaveLength(1);
+      expect($added[0].outerHTML, position).toBe('<tr class="odd" style="color: red;"><td><br></td></tr>');
     });
   });
 });

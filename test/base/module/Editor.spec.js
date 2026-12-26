@@ -285,6 +285,42 @@ describe('Editor', () => {
       );
     });
 
+    [
+      ['a part of a paragraph', 1, 3, 'one <b>bravo</b> end', '<p>hone <b>bravo</b> end|lo</p>'],
+      ['a whole paragraph', 0, 5, 'one <b>bravo</b>', '<p>one <b>bravo|</b></p>'],
+      ['the start of a paragraph', 0, 2, 'x<p>a</p>', '<p>x</p><p>a|</p><p>llo</p>'],
+    ].forEach(([name, so, eo, markup, expected]) => {
+      it('should replace ' + name + ' and put the caret behind', () => {
+        context.layoutInfo.editor.appendTo('body');
+        const text = $editable.find('p')[0].firstChild;
+        editor.setLastRange(range.create(text, so, text, eo).select());
+        editor.pasteHTML(markup);
+
+        const selection = document.getSelection();
+        expect(selection.isCollapsed).toBe(true);
+        selection.getRangeAt(0).insertNode(document.createTextNode('|'));
+        expectContents(context, expected);
+      });
+    });
+
+    it('should keep the undone steps when it pastes nothing', () => {
+      editor.pasteHTML('<p>x</p>');
+      const contents = $editable.html();
+      editor.undo();
+      editor.pasteHTML('');
+      editor.redo();
+      expect($editable.html()).toBe(contents);
+    });
+
+    it('should paste inline nodes into an empty editor', () => {
+      context.layoutInfo.editor.appendTo('body');
+      $editable.empty();
+      editor.setLastRange(range.create($editable[0], 0).select());
+      editor.pasteHTML('one <b>bravo</b> end');
+
+      expectContents(context, '<p>one <b>bravo</b> end<br></p>');
+    });
+
     it('should not call change event more than once per paste event', () => {
       var generateLargeHtml = () => {
         var html = '<div>';
@@ -309,6 +345,12 @@ describe('Editor', () => {
       editor = context.modules.editor;
 
       editor.pasteHTML('<span> world</span>');
+      await expectContentsAwait(context, '<p>hello</p>');
+    });
+
+    it('should change nothing for an empty markup', async() => {
+      editor.pasteHTML('');
+      editor.pasteHTML(' \n');
       await expectContentsAwait(context, '<p>hello</p>');
     });
   });
@@ -638,6 +680,135 @@ describe('Editor', () => {
       });
 
       await expectContentsAwait(context, '<a href="http://summernote.org">hello</a>');
+    });
+  });
+
+  describe('createLink over several paragraphs', () => {
+    it('should give each link the same rel', () => {
+      context.options.linkAddNoReferrer = true;
+      context.options.linkAddNoOpener = true;
+      context.invoke('code', '<p>one</p><p>two</p>');
+      const $paras = $editable.find('p');
+      const rng = range.create($paras[0].firstChild, 0, $paras[1].firstChild, 3);
+
+      editor.createLink({ url: 'http://summernote.org', text: rng.toString(), range: rng, isNewWindow: true });
+
+      expect($editable.find('a').get().map((a) => a.rel)).toEqual(['noreferrer noopener', 'noreferrer noopener']);
+    });
+  });
+
+  describe('onApplyCustomStyle', () => {
+    function selectAll() {
+      $editable.appendTo('body');
+      range.createFromNode($editable.find('p')[0]).normalize().select();
+    }
+
+    it('should get an onFormatBlock that applies the class of the target', () => {
+      context.options.callbacks = {
+        onApplyCustomStyle: ($target, context, onFormatBlock) => onFormatBlock('h4', $target),
+      };
+      selectAll();
+      editor.formatBlock('h4', $('<h4 class="custom"></h4>'));
+      expectContents(context, '<h4 class="custom">hello</h4>');
+    });
+
+    it('should get the tag name last, as a shortcut has no target', () => {
+      context.options.callbacks = {
+        onApplyCustomStyle: ($target, context, onFormatBlock, tagName) => onFormatBlock(tagName, $target),
+      };
+      selectAll();
+      editor.formatH2();
+      expectContents(context, '<h2>hello</h2>');
+    });
+  });
+
+  describe('insertImagesAsDataURL', () => {
+    it('should report a file that is not an image once, with the image', async() => {
+      const onImageUploadError = vi.fn();
+      context.options.callbacks = { onImageUploadError };
+
+      editor.insertImagesAsDataURL([new File(['text'], 'fake.png', { type: 'image/png' })]);
+
+      await vi.waitFor(() => expect(onImageUploadError).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(onImageUploadError).toHaveBeenCalledOnce();
+      expect(onImageUploadError.mock.calls[0][0].is('img')).toBe(true);
+    });
+
+    it('should report a file that cannot be read once', async() => {
+      const onImageUploadError = vi.fn();
+      context.options.callbacks = { onImageUploadError };
+      const read = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function() {
+        this.onerror(new ProgressEvent('error'));
+      });
+
+      editor.insertImagesAsDataURL([new File(['text'], 'gone.png')]);
+      read.mockRestore();
+
+      await vi.waitFor(() => expect(onImageUploadError).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(onImageUploadError).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('without a selection', () => {
+    beforeEach(() => {
+      window.getSelection().removeAllRanges();
+    });
+
+    it('should ignore removed', () => {
+      expect(() => editor.removed()).not.toThrow();
+    });
+
+    it('should remove media and report it', () => {
+      const onMediaDelete = vi.fn();
+      context.options.callbacks = { onMediaDelete };
+      context.invoke('code', '<p>hello<img></p>');
+      editor.saveTarget($editable.find('img')[0]);
+
+      editor.removeMedia();
+
+      expectContents(context, '<p>hello</p>');
+      expect(onMediaDelete).toHaveBeenCalledOnce();
+      expect($editable[0].contains(editor.getLastRange().sc)).toBe(true);
+    });
+
+    it('should keep the last range when the texts around an image are merged', () => {
+      $editable.appendTo('body');
+      context.invoke('code', '<p>hello<img>world</p>');
+      const $img = $editable.find('img');
+      range.create($img[0].nextSibling, 2).select();
+      editor.setLastRange();
+      editor.saveTarget($img[0]);
+
+      editor.removeMedia();
+      editor.insertText('X');
+
+      expectContents(context, '<p>hellowoXrld</p>');
+    });
+  });
+
+  it('should not link a selection without text', () => {
+    $editable.appendTo('body');
+    context.invoke('code', '<p>ab</p><hr><p>cd</p>');
+    range.create($editable[0], 1, $editable[0], 2).select();
+    editor.setLastRange();
+
+    editor.createLink({ url: 'https://summernote.org', text: '' });
+
+    expectContents(context, '<p>ab</p><hr><p>cd</p>');
+  });
+
+  describe('fontSize', () => {
+    it('should use px if the current size has no unit', () => {
+      $editable.appendTo('body');
+      context.invoke('code', '<p style="font-size: calc(10px + 1vw)">hello</p>');
+      range.createFromNode($editable.find('p')[0].firstChild).select();
+      editor.setLastRange();
+
+      editor.fontSize('18');
+
+      expect($editable.find('span')[0].style.fontSize).toBe('18px');
     });
   });
 });

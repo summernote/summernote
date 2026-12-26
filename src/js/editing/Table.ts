@@ -6,18 +6,20 @@ import type { WrappedRange } from '../core/range';
 import type { Settings } from '../types';
 
 interface VirtualCell {
-  baseRow: HTMLTableRowElement;
   baseCell: HTMLTableCellElement;
   isRowSpan: boolean;
   isColSpan: boolean;
-  /** Whether a span covers this position, so that the cell itself is elsewhere. */
-  isVirtual: boolean;
+  /** Whether this position is in the first row of the cell. */
+  isFirstRow: boolean;
+  /** Whether this position is in the first column of the cell. */
+  isFirstCol: boolean;
 }
 
 interface ActionCell {
   baseCell: HTMLTableCellElement;
   action: ResultAction;
-  virtualTable: { rowIndex: number; cellIndex: number };
+  /** The cell of the next row that comes after baseCell when it moves there. */
+  nextRowCell?: HTMLTableCellElement;
 }
 
 interface TableResultActionConstructor {
@@ -25,8 +27,9 @@ interface TableResultActionConstructor {
     startPoint: HTMLTableCellElement | null,
     where: Where,
     action: RequestAction,
-    domTable: HTMLTableElement
-  ): { getActionList(): ActionCell[] };
+    domTable: HTMLTableElement,
+    isBefore?: boolean
+  ): { getActionList(): ActionCell[]; getBaseRow(): HTMLTableRowElement };
   where: { Row: 0; Column: 1 };
   requestAction: { Add: 0; Delete: 1 };
   resultAction: { Ignore: 0; SubtractSpanCount: 1; RemoveCell: 2; AddCell: 3; SumSpanCount: 4 };
@@ -36,8 +39,29 @@ type Where = TableResultActionConstructor['where'][keyof TableResultActionConstr
 type RequestAction = TableResultActionConstructor['requestAction'][keyof TableResultActionConstructor['requestAction']];
 type ResultAction = TableResultActionConstructor['resultAction'][keyof TableResultActionConstructor['resultAction']];
 
-/** The attributes of a cell by name. */
-type CellAttributes = NamedNodeMap & { rowSpan?: Attr; colSpan?: Attr };
+/** Set how many rows or columns a cell covers. */
+function setSpan(cell: HTMLTableCellElement, name: 'rowSpan' | 'colSpan', count: number) {
+  if (count > 1) {
+    cell.setAttribute(name, String(count));
+  } else {
+    cell.removeAttribute(name);
+  }
+}
+
+/** Create an element with the attributes of another one, except its id and the given one. */
+function createLike<K extends 'tr' | 'td'>(name: K, base: Element, except?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(name);
+  Array.from(base.attributes)
+    .filter((attr) => attr.name !== 'id' && attr.name !== except)
+    .forEach((attr) => node.setAttributeNode(attr.cloneNode() as Attr));
+  return node;
+}
+
+function createCell(base: Element, except: string) {
+  const cell = createLike('td', base, except);
+  cell.innerHTML = dom.blank;
+  return cell;
+}
 
 /**
  * @class Create a virtual table to create what actions to do in change.
@@ -45,13 +69,15 @@ type CellAttributes = NamedNodeMap & { rowSpan?: Attr; colSpan?: Attr };
  * @param {enum} where  Where change will be applied Row or Col. Use enum: TableResultAction.where
  * @param {enum} action Action to be applied. Use enum: TableResultAction.requestAction
  * @param {object} domTable Dom element of table to make changes.
+ * @param {bool} isBefore Whether a row or column is added before the selected cell, not after it.
  */
 const TableResultAction = function(
   this: InstanceType<TableResultActionConstructor>,
   startPoint: HTMLTableCellElement | null,
   where: Where,
   action: RequestAction,
-  domTable: HTMLTableElement
+  domTable: HTMLTableElement,
+  isBefore?: boolean
 ) {
   const _startPoint = { 'colPos': 0, 'rowPos': 0 };
   const _virtualTable: VirtualCell[][] = [];
@@ -62,142 +88,34 @@ const TableResultAction = function(
   /// ///////////////////////////////////////////
 
   /**
-   * Set the startPoint of action.
-   */
-  function setStartPoint() {
-    if (!startPoint || !startPoint.tagName || (startPoint.tagName.toLowerCase() !== 'td' && startPoint.tagName.toLowerCase() !== 'th')) {
-      // Impossible to identify start Cell point
-      return;
-    }
-    _startPoint.colPos = startPoint.cellIndex;
-    if (!startPoint.parentElement || !startPoint.parentElement.tagName || startPoint.parentElement.tagName.toLowerCase() !== 'tr') {
-      // Impossible to identify start Row point
-      return;
-    }
-    _startPoint.rowPos = (startPoint.parentElement as HTMLTableRowElement).rowIndex;
-  }
-
-  /**
-   * Define virtual table position info object.
+   * Add a cell to every position it covers.
    *
-   * @param {int} rowIndex Index position in line of virtual table.
-   * @param {int} cellIndex Index position in column of virtual table.
-   * @param {object} baseRow Row affected by this position.
-   * @param {object} baseCell Cell affected by this position.
-   * @param {bool} isSpan Inform if it is an span cell/row.
-   */
-  function setVirtualTablePosition(
-    rowIndex: number,
-    cellIndex: number,
-    baseRow: HTMLTableRowElement,
-    baseCell: HTMLTableCellElement,
-    isRowSpan: boolean,
-    isColSpan: boolean,
-    isVirtualCell: boolean
-  ) {
-    const objPosition = {
-      'baseRow': baseRow,
-      'baseCell': baseCell,
-      'isRowSpan': isRowSpan,
-      'isColSpan': isColSpan,
-      'isVirtual': isVirtualCell,
-    };
-    if (!_virtualTable[rowIndex]) {
-      _virtualTable[rowIndex] = [];
-    }
-    _virtualTable[rowIndex][cellIndex] = objPosition;
-  }
-
-  /**
-   * Create action cell object.
-   *
-   * @param {object} virtualTableCellObj Object of specific position on virtual table.
-   * @param {enum} resultAction Action to be applied in that item.
-   */
-  function getActionCell(
-    virtualTableCellObj: VirtualCell,
-    resultAction: ResultAction,
-    virtualRowPosition: number,
-    virtualColPosition: number
-  ): ActionCell {
-    return {
-      'baseCell': virtualTableCellObj.baseCell,
-      'action': resultAction,
-      'virtualTable': {
-        'rowIndex': virtualRowPosition,
-        'cellIndex': virtualColPosition,
-      },
-    };
-  }
-
-  /**
-   * Recover free index of row to append Cell.
-   *
-   * @param {int} rowIndex Index of row to find free space.
-   * @param {int} cellIndex Index of cell to find free space in table.
-   */
-  function recoverCellIndex(rowIndex: number, cellIndex: number): number | undefined {
-    if (!_virtualTable[rowIndex]) {
-      return cellIndex;
-    }
-    if (!_virtualTable[rowIndex][cellIndex]) {
-      return cellIndex;
-    }
-
-    let newCellIndex = cellIndex;
-    while (_virtualTable[rowIndex][newCellIndex]) {
-      newCellIndex++;
-      if (!_virtualTable[rowIndex][newCellIndex]) {
-        return newCellIndex;
-      }
-    }
-  }
-
-  /**
-   * Recover info about row and cell and add information to virtual table.
-   *
-   * @param {object} row Row to recover information.
-   * @param {object} cell Cell to recover information.
+   * @param {object} row Row of the cell.
+   * @param {object} cell Cell to add.
    */
   function addCellInfoToVirtual(row: HTMLTableRowElement, cell: HTMLTableCellElement) {
-    const cellIndex = recoverCellIndex(row.rowIndex, cell.cellIndex)!;
-    const cellHasColspan = (cell.colSpan > 1);
-    const cellHasRowspan = (cell.rowSpan > 1);
-    const isThisSelectedCell = (row.rowIndex === _startPoint.rowPos && cell.cellIndex === _startPoint.colPos);
-    setVirtualTablePosition(row.rowIndex, cellIndex, row, cell, cellHasRowspan, cellHasColspan, false);
-
-    // Add span rows to virtual Table.
-    const rowspanNumber = (cell.attributes as CellAttributes).rowSpan ? parseInt((cell.attributes as CellAttributes).rowSpan!.value, 10) : 0;
-    if (rowspanNumber > 1) {
-      for (let rp = 1; rp < rowspanNumber; rp++) {
-        const rowspanIndex = row.rowIndex + rp;
-        adjustStartPoint(rowspanIndex, cellIndex, cell, isThisSelectedCell);
-        setVirtualTablePosition(rowspanIndex, cellIndex, row, cell, true, cellHasColspan, true);
-      }
+    const rowIndex = row.rowIndex;
+    let colIndex = 0;
+    while (_virtualTable[rowIndex][colIndex]) {
+      colIndex++;
+    }
+    if (cell === startPoint) {
+      _startPoint.rowPos = rowIndex;
+      _startPoint.colPos = colIndex;
     }
 
-    // Add span cols to virtual table.
-    const colspanNumber = (cell.attributes as CellAttributes).colSpan ? parseInt((cell.attributes as CellAttributes).colSpan!.value, 10) : 0;
-    if (colspanNumber > 1) {
-      for (let cp = 1; cp < colspanNumber; cp++) {
-        const cellspanIndex = recoverCellIndex(row.rowIndex, (cellIndex + cp))!;
-        adjustStartPoint(row.rowIndex, cellspanIndex, cell, isThisSelectedCell);
-        setVirtualTablePosition(row.rowIndex, cellspanIndex, row, cell, cellHasRowspan, true, true);
+    // a rowspan of 0 reaches to the end of the thead, tbody or tfoot, and no span goes beyond it
+    const rowEnd = rowIndex + (cell.rowSpan || Infinity);
+    for (let r = rowIndex; r < rowEnd && domTable.rows[r]?.parentNode === row.parentNode; r++) {
+      for (let c = colIndex; c < colIndex + cell.colSpan; c++) {
+        _virtualTable[r][c] = _virtualTable[r][c] || {
+          baseCell: cell,
+          isRowSpan: cell.rowSpan !== 1,
+          isColSpan: cell.colSpan > 1,
+          isFirstRow: r === rowIndex,
+          isFirstCol: c === colIndex,
+        };
       }
-    }
-  }
-
-  /**
-   * Process validation and adjust of start point if needed
-   *
-   * @param {int} rowIndex
-   * @param {int} cellIndex
-   * @param {object} cell
-   * @param {bool} isSelectedCell
-   */
-  function adjustStartPoint(rowIndex: number, cellIndex: number, cell: HTMLTableCellElement, isSelectedCell: boolean) {
-    if (rowIndex === _startPoint.rowPos && _startPoint.colPos >= cell.cellIndex && cell.cellIndex <= cellIndex && !isSelectedCell) {
-      _startPoint.colPos++;
     }
   }
 
@@ -205,13 +123,9 @@ const TableResultAction = function(
    * Create virtual table of cells with all cells, including span cells.
    */
   function createVirtualTable() {
-    const rows = domTable.rows;
-    for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-      const cells = rows[rowIndex].cells;
-      for (let cellIndex = 0; cellIndex < cells.length; cellIndex++) {
-        addCellInfoToVirtual(rows[rowIndex], cells[cellIndex]);
-      }
-    }
+    const rows = Array.from(domTable.rows);
+    rows.forEach(() => _virtualTable.push([]));
+    rows.forEach((row) => Array.from(row.cells).forEach((cell) => addCellInfoToVirtual(row, cell)));
   }
 
   /**
@@ -227,7 +141,7 @@ const TableResultAction = function(
         }
         break;
       case TableResultAction.where.Row:
-        if (!cell.isVirtual && cell.isRowSpan) {
+        if (cell.isFirstRow && cell.isRowSpan) {
           return TableResultAction.resultAction.AddCell;
         } else if (cell.isRowSpan) {
           return TableResultAction.resultAction.SubtractSpanCount;
@@ -245,26 +159,40 @@ const TableResultAction = function(
   function getAddResultActionToCell(cell: VirtualCell): ResultAction {
     switch (where) {
       case TableResultAction.where.Column:
-        if (cell.isColSpan) {
+        if (cell.isColSpan && !(isBefore && cell.isFirstCol)) {
           return TableResultAction.resultAction.SumSpanCount;
-        } else if (cell.isRowSpan && cell.isVirtual) {
-          return TableResultAction.resultAction.Ignore;
         }
         break;
       case TableResultAction.where.Row:
-        if (cell.isRowSpan) {
+        if (cell.isRowSpan && !(isBefore && cell.isFirstRow)) {
           return TableResultAction.resultAction.SumSpanCount;
-        } else if (cell.isColSpan && cell.isVirtual) {
-          return TableResultAction.resultAction.Ignore;
         }
         break;
     }
     return TableResultAction.resultAction.AddCell;
   }
 
-  function init() {
-    setStartPoint();
-    createVirtualTable();
+  /**
+   * Find the cell of the next row that comes after the given cell of the current row.
+   */
+  function findNextRowCell(cell: HTMLTableCellElement): HTMLTableCellElement | undefined {
+    const colIndex = _virtualTable[_startPoint.rowPos].findIndex((position) => position?.baseCell === cell);
+    const nextRow = _virtualTable[_startPoint.rowPos + 1] || [];
+    return nextRow.find((position, index) => position?.isFirstRow && index > colIndex)?.baseCell;
+  }
+
+  /**
+   * Get the index of the row to change: the row of the selected cell, or its
+   * last row when a row is added after it.
+   */
+  function getBaseRowIndex(): number {
+    let rowIndex = _startPoint.rowPos;
+    if (action === TableResultAction.requestAction.Add && !isBefore) {
+      while (_virtualTable[rowIndex + 1]?.[_startPoint.colPos]?.baseCell === startPoint) {
+        rowIndex++;
+      }
+    }
+    return rowIndex;
   }
 
   /// ///////////////////////////////////////////
@@ -272,46 +200,37 @@ const TableResultAction = function(
   /// ///////////////////////////////////////////
 
   /**
+   * Get the row next to which a row is added.
+   */
+  this.getBaseRow = () => domTable.rows[getBaseRowIndex()];
+
+  /**
    * Recover array os what to do in table.
    */
   this.getActionList = function() {
-    const fixedRow = (where === TableResultAction.where.Row) ? _startPoint.rowPos : -1;
-    const fixedCol = (where === TableResultAction.where.Column) ? _startPoint.colPos : -1;
+    const isRow = where === TableResultAction.where.Row;
+    const cells = isRow ? _virtualTable[getBaseRowIndex()] : _virtualTable.map((row) => row[_startPoint.colPos]);
 
-    let actualPosition = 0;
-    let canContinue = true;
-    while (canContinue) {
-      const rowPosition = (fixedRow >= 0) ? fixedRow : actualPosition;
-      const colPosition = (fixedCol >= 0) ? fixedCol : actualPosition;
-      const row = _virtualTable[rowPosition];
-      if (!row) {
-        canContinue = false;
-        return _actionCellList;
-      }
-      const cell = row[colPosition];
-      if (!cell) {
-        canContinue = false;
-        return _actionCellList;
+    cells.forEach((cell) => {
+      // a merged cell covers several positions, but changes once
+      if (!cell || !(isRow ? cell.isFirstCol : cell.isFirstRow)) {
+        return;
       }
 
-      // Define action to be applied in this cell
-      let resultAction: ResultAction = TableResultAction.resultAction.Ignore;
-      switch (action) {
-        case TableResultAction.requestAction.Add:
-          resultAction = getAddResultActionToCell(cell);
-          break;
-        case TableResultAction.requestAction.Delete:
-          resultAction = getDeleteResultActionToCell(cell);
-          break;
-      }
-      _actionCellList.push(getActionCell(cell, resultAction, rowPosition, colPosition));
-      actualPosition++;
-    }
+      const resultAction = action === TableResultAction.requestAction.Add
+        ? getAddResultActionToCell(cell)
+        : getDeleteResultActionToCell(cell);
+      _actionCellList.push({
+        baseCell: cell.baseCell,
+        action: resultAction,
+        nextRowCell: isRow && action === TableResultAction.requestAction.Delete ? findNextRowCell(cell.baseCell) : undefined,
+      });
+    });
 
     return _actionCellList;
   };
 
-  init();
+  createVirtualTable();
 } as unknown as TableResultActionConstructor;
 /**
 *
@@ -365,49 +284,28 @@ export default class Table {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
 
     const currentTr = $(cell).closest('tr');
-    const trAttributes = this.recoverAttributes(currentTr);
-    const html = $('<tr' + trAttributes + '></tr>');
-
     const vTable = new TableResultAction(cell, TableResultAction.where.Row,
-      TableResultAction.requestAction.Add, $(currentTr).closest('table')[0]);
+      TableResultAction.requestAction.Add, $(currentTr).closest('table')[0], position === 'top');
     const actions = vTable.getActionList();
+    const baseRow = vTable.getBaseRow();
+    const newRow = createLike('tr', baseRow);
 
     for (let idCell = 0; idCell < actions.length; idCell++) {
       const currentCell = actions[idCell];
-      const tdAttributes = this.recoverAttributes(currentCell.baseCell);
       switch (currentCell.action) {
         case TableResultAction.resultAction.AddCell:
-          html.append('<td' + tdAttributes + '>' + dom.blank + '</td>');
+          newRow.append(createCell(currentCell.baseCell, 'rowspan'));
           break;
         case TableResultAction.resultAction.SumSpanCount:
-          {
-            if (position === 'top') {
-              const baseCellTr = (currentCell.baseCell as HTMLTableCellElement & { parent?: unknown }).parent;
-              const isTopFromRowSpan = (!baseCellTr ? 0 : currentCell.baseCell.closest('tr')!.rowIndex) <= currentTr[0].rowIndex;
-              if (isTopFromRowSpan) {
-                const newTd = $('<div></div>').append($('<td' + tdAttributes + '>' + dom.blank + '</td>').removeAttr('rowspan')).html();
-                html.append(newTd);
-                break;
-              }
-            }
-            let rowspanNumber = parseInt(currentCell.baseCell.rowSpan as unknown as string, 10);
-            rowspanNumber++;
-            currentCell.baseCell.setAttribute('rowSpan', rowspanNumber as unknown as string);
-          }
+          if (currentCell.baseCell.rowSpan) { setSpan(currentCell.baseCell, 'rowSpan', currentCell.baseCell.rowSpan + 1); }
           break;
       }
     }
 
     if (position === 'top') {
-      currentTr.before(html);
+      $(baseRow).before(newRow);
     } else {
-      const cellHasRowspan = (cell.rowSpan > 1);
-      if (cellHasRowspan) {
-        const lastTrIndex = currentTr[0].rowIndex + (cell.rowSpan - 2);
-        $($(currentTr).parent().find('tr')[lastTrIndex]).after($(html));
-        return;
-      }
-      currentTr.after(html);
+      $(baseRow).after(newRow);
     }
   }
 
@@ -423,61 +321,27 @@ export default class Table {
     const row = $(cell).closest('tr');
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Column,
-      TableResultAction.requestAction.Add, $(row).closest('table')[0]);
+      TableResultAction.requestAction.Add, $(row).closest('table')[0], position !== 'right');
     const actions = vTable.getActionList();
 
     for (let actionIndex = 0; actionIndex < actions.length; actionIndex++) {
       const currentCell = actions[actionIndex];
-      const tdAttributes = this.recoverAttributes(currentCell.baseCell);
       switch (currentCell.action) {
         case TableResultAction.resultAction.AddCell:
-          if (position === 'right') {
-            $(currentCell.baseCell).after('<td' + tdAttributes + '>' + dom.blank + '</td>');
-          } else {
-            $(currentCell.baseCell).before('<td' + tdAttributes + '>' + dom.blank + '</td>');
+          {
+            const newTd = createCell(currentCell.baseCell, 'colspan');
+            if (position === 'right') {
+              $(currentCell.baseCell).after(newTd);
+            } else {
+              $(currentCell.baseCell).before(newTd);
+            }
           }
           break;
         case TableResultAction.resultAction.SumSpanCount:
-          if (position === 'right') {
-            let colspanNumber = parseInt(currentCell.baseCell.colSpan as unknown as string, 10);
-            colspanNumber++;
-            currentCell.baseCell.setAttribute('colSpan', colspanNumber as unknown as string);
-          } else {
-            $(currentCell.baseCell).before('<td' + tdAttributes + '>' + dom.blank + '</td>');
-          }
+          setSpan(currentCell.baseCell, 'colSpan', currentCell.baseCell.colSpan + 1);
           break;
       }
     }
-  }
-
-  /*
-  * Copy attributes from element.
-  *
-  * @param {object} Element to recover attributes.
-  * @return {string} Copied string elements.
-  */
-  recoverAttributes(el: Element | JQuery | null | undefined): string {
-    let resultStr = '';
-
-    if (!el) {
-      return resultStr;
-    }
-
-    const attrList = (el as Element).attributes || [];
-
-    for (let i = 0; i < attrList.length; i++) {
-      if (attrList[i].name.toLowerCase() === 'id') {
-        continue;
-      }
-
-      if (attrList[i].specified) {
-        // the value is parsed again: a quote in it must not end it
-        const value = attrList[i].value.replace(/[&'<>]/g, (char) => '&#' + char.charCodeAt(0) + ';');
-        resultStr += ' ' + attrList[i].name + '=\'' + value + '\'';
-      }
-    }
-
-    return resultStr;
   }
 
   /**
@@ -489,8 +353,6 @@ export default class Table {
   deleteRow(rng: WrappedRange) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
     const row = $(cell).closest('tr');
-    const cellPos = row.children('td, th').index($(cell));
-    const rowPos = row[0].rowIndex;
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Row,
       TableResultAction.requestAction.Delete, $(row).closest('table')[0]);
@@ -501,10 +363,7 @@ export default class Table {
         continue;
       }
 
-      const baseCell = actions[actionIndex].baseCell;
-      const virtualPosition = actions[actionIndex].virtualTable;
-      const hasRowspan = (baseCell.rowSpan && baseCell.rowSpan > 1);
-      let rowspanNumber = (hasRowspan) ? parseInt(baseCell.rowSpan as unknown as string, 10) : 0;
+      const { baseCell, nextRowCell } = actions[actionIndex];
       switch (actions[actionIndex].action) {
         case TableResultAction.resultAction.Ignore:
           continue;
@@ -512,32 +371,13 @@ export default class Table {
           {
             const nextRow = row.next('tr')[0];
             if (!nextRow) { continue; }
-            const cloneRow = row[0].cells[cellPos];
-            if (hasRowspan) {
-              if (rowspanNumber > 2) {
-                rowspanNumber--;
-                nextRow.insertBefore(cloneRow, nextRow.cells[cellPos]);
-                nextRow.cells[cellPos].setAttribute('rowSpan', rowspanNumber as unknown as string);
-                nextRow.cells[cellPos].innerHTML = '';
-              } else if (rowspanNumber === 2) {
-                nextRow.insertBefore(cloneRow, nextRow.cells[cellPos]);
-                nextRow.cells[cellPos].removeAttribute('rowSpan');
-                nextRow.cells[cellPos].innerHTML = '';
-              }
-            }
+            nextRow.insertBefore(baseCell, nextRowCell || null);
+            if (baseCell.rowSpan) { setSpan(baseCell, 'rowSpan', baseCell.rowSpan - 1); }
+            if (baseCell === cell) { baseCell.innerHTML = ''; }
           }
           continue;
         case TableResultAction.resultAction.SubtractSpanCount:
-          if (hasRowspan) {
-            if (rowspanNumber > 2) {
-              rowspanNumber--;
-              baseCell.setAttribute('rowSpan', rowspanNumber as unknown as string);
-              if (virtualPosition.rowIndex !== rowPos && baseCell.cellIndex === cellPos) { baseCell.innerHTML = ''; }
-            } else if (rowspanNumber === 2) {
-              baseCell.removeAttribute('rowSpan');
-              if (virtualPosition.rowIndex !== rowPos && baseCell.cellIndex === cellPos) { baseCell.innerHTML = ''; }
-            }
-          }
+          if (baseCell.rowSpan) { setSpan(baseCell, 'rowSpan', baseCell.rowSpan - 1); }
           continue;
         case TableResultAction.resultAction.RemoveCell:
           // Do not need remove cell because row will be deleted.
@@ -556,7 +396,6 @@ export default class Table {
   deleteCol(rng: WrappedRange) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
     const row = $(cell).closest('tr');
-    const cellPos = row.children('td, th').index($(cell));
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Column,
       TableResultAction.requestAction.Delete, $(row).closest('table')[0]);
@@ -572,18 +411,8 @@ export default class Table {
         case TableResultAction.resultAction.SubtractSpanCount:
           {
             const baseCell = actions[actionIndex].baseCell;
-            const hasColspan = (baseCell.colSpan && baseCell.colSpan > 1);
-            if (hasColspan) {
-              let colspanNumber = (baseCell.colSpan) ? parseInt(baseCell.colSpan as unknown as string, 10) : 0;
-              if (colspanNumber > 2) {
-                colspanNumber--;
-                baseCell.setAttribute('colSpan', colspanNumber as unknown as string);
-                if (baseCell.cellIndex === cellPos) { baseCell.innerHTML = ''; }
-              } else if (colspanNumber === 2) {
-                baseCell.removeAttribute('colSpan');
-                if (baseCell.cellIndex === cellPos) { baseCell.innerHTML = ''; }
-              }
-            }
+            setSpan(baseCell, 'colSpan', baseCell.colSpan - 1);
+            if (baseCell === cell) { baseCell.innerHTML = ''; }
           }
           continue;
         case TableResultAction.resultAction.RemoveCell:

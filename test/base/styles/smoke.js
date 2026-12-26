@@ -84,6 +84,35 @@ export default function describeStyle(name, classNames) {
       await vi.waitFor(() => expect($dialog.is(':visible'), 'dialog is visible').toBe(false));
     });
 
+    it('should label the items of dropdownCheck with their value', () => {
+      $note.summernote();
+      const items = ['a', { value: 'b', title: 'B' }];
+      const $menu = $.summernote.ui.dropdownCheck({
+        items, checkClassName: 'check', template: (item) => item.title || item,
+      }).render();
+      expect($menu.find('[aria-label]').toArray().map((node) => node.getAttribute('aria-label'))).toEqual(['a', 'b']);
+    });
+
+    it('should keep a button enabled in codeview by either option', () => {
+      $note.summernote();
+      const isKept = (options) => $.summernote.ui.button(options).render().hasClass('note-codeview-keep');
+      expect(isKept({ codeviewButton: true }), 'codeviewButton').toBe(true);
+      expect(isKept({ codeviewKeepButton: true }), 'codeviewKeepButton').toBe(true);
+      expect(isKept({})).toBe(false);
+    });
+
+    it('should create a button with children', () => {
+      $note.summernote();
+      const { ui } = $.summernote;
+      const child = () => ui.buttonGroup({ className: 'child' });
+      expect(ui.button([child()]).render().find('.child'), 'children').toHaveLength(1);
+
+      const $button = ui.button([child()], { className: 'named', contents: '<i></i>' }).render();
+      expect($button.hasClass('named')).toBe(true);
+      expect($button.children('i'), 'contents').toHaveLength(1);
+      expect($button.find('.child'), 'children next to contents').toHaveLength(1);
+    });
+
     it('should restore the DOM by destroy', () => {
       $note.summernote();
       $note.summernote('code', '<p>changed</p>');

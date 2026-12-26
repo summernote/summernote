@@ -369,4 +369,58 @@ describe('Buttons', () => {
       expect($editable.find('p').css('text-align')).to.equal('center');
     });
   });
+
+  describe('current font name', () => {
+    it('should not keep the previous font if none of the selection is installed', () => {
+      const $name = $toolbar.find('.note-current-fontname');
+      const buttons = context.modules.buttons;
+      buttons.isFontInstalled = (name) => name === 'Arial';
+      const show = (fonts) => {
+        $editable.find('p').css('font-family', fonts);
+        range.createFromNode($editable.find('p')[0]).normalize().select();
+        buttons.updateCurrentStyle();
+      };
+
+      show('Arial');
+      expect($name.text()).to.equal('Arial');
+      show('Missing');
+      expect($name.text()).to.equal('');
+      expect($name[0].style.fontFamily).to.equal('');
+    });
+  });
+
+  describe('style buttons of object styleTags', () => {
+    function create(styleTags, buttons, extra) {
+      $('body').empty();
+      const $note = $('<div><p>hello</p></div>').appendTo('body');
+      const ctx = new Context($note, $.extend({}, $.summernote.options, {
+        styleTags,
+        toolbar: [['style', buttons]],
+      }, extra));
+      range.createFromNode(ctx.layoutInfo.editable.find('p')[0]).normalize().select();
+      return ctx;
+    }
+    const blockquote = { title: 'Quote', tag: 'blockquote', className: 'blockquote', value: 'blockquote' };
+
+    it('should apply the tag with its class', () => {
+      const ctx = create(['p', blockquote], ['style.blockquote']);
+      const $button = ctx.layoutInfo.toolbar.find('.note-btn-style-blockquote');
+      expect($button.text()).to.equal('BLOCKQUOTE');
+
+      $button.find('div').trigger('click');
+      expect(ctx.layoutInfo.editable.find('blockquote.blockquote').text()).to.equal('hello');
+    });
+
+    it('should not replace the button of a plain tag or of the options', () => {
+      const lead = { title: 'Lead', tag: 'p', className: 'lead', value: 'p' };
+      const ctx = create(['p', lead, blockquote], ['style.p', 'style.blockquote'], {
+        buttons: { 'style.blockquote': () => $('<button class="own">') },
+      });
+      const $toolbar = ctx.layoutInfo.toolbar;
+      expect($toolbar.find('.own')).toHaveLength(1);
+
+      $toolbar.find('.note-btn-style-p div').trigger('click');
+      expect(ctx.layoutInfo.editable.find('.lead')).toHaveLength(0);
+    });
+  });
 });

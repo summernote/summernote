@@ -10,6 +10,11 @@ import type { EventHandler, Hint, HintItem, Settings, UI } from '../types';
 
 const POPOVER_DIST = 5;
 
+/** A global regex would continue after its last match instead of at the start. */
+const matchOf = ({ match }: Hint): RegExp => (
+  match.global ? new RegExp(match.source, match.flags.replace('g', '')) : match
+);
+
 export default class HintPopover {
   context: Context;
   ui: UI;
@@ -197,8 +202,8 @@ export default class HintPopover {
 
   searchKeyword(index: number, keyword: string, callback: (items?: HintItem[] | null) => void): void {
     const hint = this.hints[index];
-    if (hint && hint.match.test(keyword) && hint.search) {
-      const matches = hint.match.exec(keyword)!;
+    const matches = hint && matchOf(hint).exec(keyword);
+    if (matches && hint.search) {
       this.matchingWord = matches[0];
       hint.search(matches[1], callback);
     } else {
@@ -227,12 +232,12 @@ export default class HintPopover {
         wordRange = range.getWordsRange(range as unknown as boolean);
         keyword = wordRange.toString();
 
-        this.hints.forEach((hint) => {
-          if (hint.match.test(keyword)) {
-            wordRange = range.getWordsMatchRange(hint.match);
-            return false;
-          }
-        });
+        // the last hint that matches up to the caret
+        wordRange = this.hints.map(matchOf)
+          .filter((match) => match.test(keyword))
+          .map((match) => range.getWordsMatchRange(match))
+          .filter(Boolean)
+          .pop() || null;
 
         if (!wordRange) {
           this.hide();
@@ -257,7 +262,7 @@ export default class HintPopover {
           this.$popover.hide();
           this.lastWordRange = wordRange;
           this.hints.forEach((hint, idx) => {
-            if (hint.match.test(keyword)) {
+            if (matchOf(hint).test(keyword)) {
               this.createGroup(idx, keyword).appendTo(this.$content);
             }
           });

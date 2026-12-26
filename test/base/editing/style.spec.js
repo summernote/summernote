@@ -12,6 +12,23 @@ import Style from '@/js/editing/Style';
 describe('base:editing.Style', () => {
   var style = new Style();
 
+  describe('fromNode', () => {
+    [
+      ['a number with a unit', '1.5em', '1', 'em'],
+      ['a keyword', 'large', '18', 'px'],
+      ['a function', 'calc(10px + 10px)', '20', 'px'],
+    ].forEach(([name, fontSize, size, unit]) => {
+      it('should return the font size and its unit when the inline style is ' + name, () => {
+        const $node = $('<span>text</span>').css('font-size', fontSize).appendTo('body');
+        const styleInfo = style.fromNode($node);
+        $node.remove();
+
+        expect(String(styleInfo['font-size'])).toBe(size);
+        expect(String(styleInfo['font-size-unit'])).toBe(unit);
+      });
+    });
+  });
+
   describe('styleNodes', () => {
     it('should wrap selected text with span', () => {
       var $cont = $('<div class="note-editable"><p>text</p></div>');
@@ -76,6 +93,14 @@ describe('base:editing.Style', () => {
       style.styleNodes(rng, { nodeName: 'B', expandClosestSibling: true });
 
       expect($cont.html()).to.deep.equal('<p><b>textbold</b></p>');
+    });
+
+    it('should move every child of the sibling when providing the expandClosestSibling option', () => {
+      var $cont = $('<div class="note-editable"><p>text<b>bold <i>italic</i> end</b></p></div>');
+      var text = $cont.find('p')[0].firstChild;
+      style.styleNodes(range.create(text, 0, text, 4), { nodeName: 'B', expandClosestSibling: true });
+
+      expect($cont.html()).to.deep.equal('<p><b>textbold <i>italic</i> end</b></p>');
     });
 
     it('should not expand b tag when providing the onlyPartialContains option', () => {
