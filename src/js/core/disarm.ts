@@ -21,6 +21,9 @@ const REMOVED_WITH_CONTENTS = new RegExp(`^(?:${RAW_NAMES}|applet|embed|frame|fr
 const TAG_NAME = /<([a-z][^\t\n\f\r />]*)/gi;
 const ATTRIBUTE = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >"'][^\t\n\f\r >]*)))?/y;
 
+// of elements whose contents are text, in each other
+const MAX_DEPTH = 10;
+
 /** Whether to remove an element for another reason, given its start tag */
 type IsForbidden = (name: string, src: string | undefined, tag: string) => boolean;
 
@@ -130,10 +133,13 @@ function createMarker(markup: string): string {
 
 /** Turn the stand-ins with the marker back into <noscript>. */
 function write(contents: HTMLElement, marker: string) {
+  const { getAttributeNames, removeAttribute } = Element.prototype;
   const copy = contents.cloneNode(true) as HTMLElement;
-  forEachElement(copy, (node) => {
-    if (node.hasAttribute(marker)) {
+  forEachElement(copy, (node, tagName) => {
+    if (tagName === 'noembed' && getAttributeNames.call(node)[0] === marker) {
       node.append(marker); // to tell its end tag
+    } else {
+      removeAttribute.call(node, marker); // of e.g. <b <noscript>
     }
   });
   return copy.innerHTML
@@ -142,7 +148,7 @@ function write(contents: HTMLElement, marker: string) {
     .split(`noembed ${marker}`).join('noscript');
 }
 
-function clean(contents: HTMLElement, isForbidden: IsForbidden) {
+function clean(contents: HTMLElement, isForbidden: IsForbidden, depth: number) {
   const { getAttribute, getAttributeNames, remove, removeAttribute, replaceWith } = Element.prototype;
   const { cloneNode } = Node.prototype;
 
@@ -156,7 +162,7 @@ function clean(contents: HTMLElement, isForbidden: IsForbidden) {
         replaceWith.call(node, ...Array.from(Reflect.get(Node.prototype, 'childNodes', node) as NodeList));
       }
     } else if (RAW.test(tagName) && !node.firstElementChild && node.textContent!.includes('<')) {
-      node.textContent = disarm(node.textContent!, isForbidden);
+      node.textContent = depth < MAX_DEPTH ? disarm(node.textContent!, isForbidden, depth + 1) : '';
     } else if (/^(?:pre|listing)$/.test(tagName) && /^\n/.test(node.textContent!)) {
       node.prepend('\n'); // The parser skips the first one.
     }
@@ -210,7 +216,7 @@ function removeMarkupInData(contents: HTMLElement) {
  * @return the same markup if it is harmless, or else what is left of it, written
  *   by the browser
  */
-export default function disarm(markup: string, isForbidden: IsForbidden): string {
+export default function disarm(markup: string, isForbidden: IsForbidden, depth = 0): string {
   if (isStable(markup, isForbidden)) {
     return markup;
   }
@@ -218,7 +224,7 @@ export default function disarm(markup: string, isForbidden: IsForbidden): string
   // <noembed> is parsed everywhere like <noscript> is where scripts run.
   const marker = createMarker(markup);
   const contents = parse(markup.replace(/<(\/?)noscript(?![^\s/>])/gi, `<$1noembed ${marker}`));
-  clean(contents, isForbidden);
+  clean(contents, isForbidden, depth);
   let result = write(contents, marker);
 
   if (!isStable(result, isForbidden)) {

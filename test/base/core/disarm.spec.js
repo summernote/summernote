@@ -37,4 +37,22 @@ describe('base:core.disarm', () => {
   it('should find a handler behind many attributes', () => {
     expect(clean(`<b ${'a=b '.repeat(20000)}onclick="a()">b</b>`)).not.toContain('onclick');
   });
+
+  it.each([
+    '<form><input name="hasAttribute"></form>',
+    '<form <noscript><input name="append">c</form>',
+    '<form><input name="getAttributeNames"></form>',
+  ])('should not call the controls of a form: %s', (form) => {
+    expect(clean(`${form}<p onclick="a()">b</p>`)).toMatch(/<p>b<\/p>$/);
+  });
+
+  it.each(['b', 'noembed'])('should not leave its marker when "<noscript" is an attribute of <%s>', (name) => {
+    const result = clean(`<${name} <noscript>k</${name}><p onclick="a()">x</p>`);
+    expect(result).not.toContain('data-note-');
+    expect(parse(result).querySelector('p').textContent).toBe('x');
+  });
+
+  it('should take any depth of elements that hold text', () => {
+    expect(clean('<xmp>'.repeat(10000) + '<b onclick="a()">')).not.toContain('onclick');
+  });
 });
