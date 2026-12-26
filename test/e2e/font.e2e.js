@@ -69,7 +69,21 @@ test.describe('font of the text to come', () => {
     await pick(editor, 'fontname', 'Impact');
     await editor.press('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
     await editor.type('x');
-    await expect.poll(async() => (await editor.html()).replace(/<[^>]*>|\ufeff/g, '')).toBe('xab');
+    await expect.poll(async() => (await editor.editable.textContent()).replace(FILLER, '')).toBe('xab');
+  });
+
+  test('lets Shift and an arrow key select', async({ editor }) => {
+    await pick(editor, 'fontname', 'Impact');
+    await editor.press('Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft');
+    expect((await editor.selectedText()).replace(FILLER, '')).toBe('ab');
+  });
+
+  test('replaces the filler by the spaces of a tab', async({ editor, page }) => {
+    await page.evaluate(() => { window.$('#summernote').data('summernote').options.tabDisable = true; });
+    await pick(editor, 'fontname', 'Impact');
+    await editor.press('Tab');
+    await expect.poll(async() => (await editor.editable.textContent()).length).toBe(6);
+    expect(await editor.html()).not.toContain(FILLER);
   });
 
   test('deletes an image that is selected together with the filler', async({ editor }) => {

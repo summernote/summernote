@@ -458,7 +458,9 @@ export default class Editor {
   }
 
   initialize() {
-    const movesCaret = ({ keyCode }: JQuery.TriggeredEvent) => key.isMove(keyCode) || key.isNavigation(keyCode);
+    const keepsFiller = ({ keyCode, key: name }: JQuery.TriggeredEvent) => (
+      key.isMove(keyCode) || key.isNavigation(keyCode) || /^(?:Shift|Control|Alt|AltGraph|Meta)$/.test(name!)
+    );
 
     // bind custom events
     this.$editable.on('keydown', (event) => {
@@ -478,7 +480,8 @@ export default class Editor {
         }
       }
       // here, as the key map ends some keys that type with afterCommand()
-      if (!event.isDefaultPrevented() && !movesCaret(event)) {
+      const isShortCut = event.metaKey || (event.ctrlKey && !event.altKey);
+      if (!event.isDefaultPrevented() && !isShortCut && !keepsFiller(event)) {
         this.selectFiller();
       }
       if (this.isLimited(1, event)) {
@@ -497,7 +500,7 @@ export default class Editor {
       }
     }).on('keyup', (event) => {
       this.setLastRange();
-      if (!movesCaret(event)) {
+      if (!keepsFiller(event)) {
         this.collapseFiller();
       }
       this.context.triggerEvent('keyup', event);
@@ -898,7 +901,7 @@ export default class Editor {
 
       if (!this.isLimited(this.options.tabSize)) {
         this.beforeCommand();
-        this.typing.insertTab(rng, this.options.tabSize);
+        this.typing.insertTab(this.getLastRange(), this.options.tabSize);
         this.afterCommand();
       }
     }
