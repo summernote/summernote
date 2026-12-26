@@ -593,8 +593,17 @@ class WrappedRange {
   pasteHTML(markup) {
     markup = ((markup || '') + '').trim();
 
-    const contentsContainer = $('<div></div>').html(markup)[0];
-    let childNodes = lists.from(contentsContainer.childNodes);
+    return this.insertContents($('<div></div>').html(markup)[0]);
+  }
+
+  /**
+   * insert the child nodes of the container at current cursor
+   *
+   * @param {Node} container
+   * @return {Node[]}
+   */
+  insertContents(container) {
+    let childNodes = lists.from(container.childNodes);
 
     // const rng = this.wrapBodyInlineWithPara().deleteContents();
     const rng = this;

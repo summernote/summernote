@@ -143,6 +143,21 @@ export default class Editor {
     });
 
     /**
+     * paste plain text the way the browser does, with its line breaks
+     * @param {String} text
+     */
+    this.pasteText = (text) => {
+      if (this.isLimited(text.length)) {
+        return;
+      }
+      this.beforeCommand();
+      this.getLastRange().select();
+      document.execCommand('insertText', false, text);
+      this.setLastRange();
+      this.afterCommand(true); // the input event triggers change
+    };
+
+    /**
      * paste HTML
      * @param {String} markup
      */
@@ -152,6 +167,18 @@ export default class Editor {
       }
       markup = this.context.invoke('codeview.purify', markup);
       const contents = this.getLastRange().pasteHTML(markup);
+      this.setLastRange(range.createFromNodeAfter(lists.last(contents)).select());
+    });
+
+    /**
+     * insert the child nodes of the container, like pasteHTML without parsing
+     * @param {Node} container
+     */
+    this.insertContents = this.wrapCommand((container) => {
+      if (!container.hasChildNodes() || this.isLimited(container.textContent.length)) {
+        return;
+      }
+      const contents = this.getLastRange().insertContents(container);
       this.setLastRange(range.createFromNodeAfter(lists.last(contents)).select());
     });
 
