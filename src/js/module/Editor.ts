@@ -926,8 +926,8 @@ export default class Editor {
         this.context.triggerEvent('image.upload.error', this.lang.image.maximumFileSizeError);
       } else {
         readFileAsDataURL(file).then((dataURL) => {
-          return this.insertImage(dataURL, filename);
-        }).fail(() => {
+          return this.insertImage(dataURL, filename); // reports its own errors
+        }, () => {
           this.context.triggerEvent('image.upload.error');
         });
       }

@@ -671,4 +671,33 @@ describe('Editor', () => {
       expectContents(context, '<h2>hello</h2>');
     });
   });
+
+  describe('insertImagesAsDataURL', () => {
+    it('should report a file that is not an image once, with the image', async() => {
+      const onImageUploadError = vi.fn();
+      context.options.callbacks = { onImageUploadError };
+
+      editor.insertImagesAsDataURL([new File(['text'], 'fake.png', { type: 'image/png' })]);
+
+      await vi.waitFor(() => expect(onImageUploadError).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(onImageUploadError).toHaveBeenCalledOnce();
+      expect(onImageUploadError.mock.calls[0][0].is('img')).toBe(true);
+    });
+
+    it('should report a file that cannot be read once', async() => {
+      const onImageUploadError = vi.fn();
+      context.options.callbacks = { onImageUploadError };
+      const read = vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function() {
+        this.onerror(new ProgressEvent('error'));
+      });
+
+      editor.insertImagesAsDataURL([new File(['text'], 'gone.png')]);
+      read.mockRestore();
+
+      await vi.waitFor(() => expect(onImageUploadError).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(onImageUploadError).toHaveBeenCalledOnce();
+    });
+  });
 });
