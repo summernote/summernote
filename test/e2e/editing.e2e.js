@@ -1,0 +1,208 @@
+import { test, expect } from './support/fixtures.js';
+
+test.describe('paragraphs', () => {
+  test('Enter starts a new paragraph', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.type('one');
+    await editor.press('Enter');
+    await editor.type('two');
+
+    await editor.expectHtml('<p>one</p><p>two</p>');
+  });
+
+  test('Enter splits the paragraph at the caret', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.type('onetwo');
+    await editor.press('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'Enter');
+    await editor.type('-');
+
+    await editor.expectHtml('<p>one</p><p>-two</p>');
+  });
+});
+
+test.describe('shortcuts', () => {
+  for (const [name, key, tag] of [['bold', 'B', 'b'], ['italic', 'I', 'i'], ['underline', 'U', 'u']]) {
+    test(`${name} wraps the selection and unwraps it again`, async({ editor }) => {
+      await editor.open();
+      await editor.focus();
+      await editor.type('one two');
+      await editor.selectLeft(3);
+      await editor.shortcut(key);
+      await editor.expectHtml(`<p>one <${tag}>two</${tag}></p>`);
+
+      await editor.shortcut(key);
+      await editor.expectHtml('<p>one two</p>');
+    });
+  }
+
+  // The keymap follows the user agent, so both can be checked on any host.
+  // Playwright's Firefox changes navigator.userAgent only, not the appVersion
+  // summernote looks at.
+  for (const [platform, userAgent, key] of [
+    ['Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Meta+B'],
+    ['PC', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Control+B'],
+  ]) {
+    test.describe(`on ${platform}`, () => {
+      test.use({ userAgent });
+      test.skip(({ browserName }) => browserName === 'firefox', 'appVersion cannot be emulated');
+
+      test(`${key} is bold`, async({ editor }) => {
+        await editor.open();
+        await editor.focus();
+        await editor.type('one');
+        await editor.selectLeft(3);
+        await editor.press(key);
+
+        await editor.expectHtml('<p><b>one</b></p>');
+      });
+    });
+  }
+});
+
+test.describe('lists', () => {
+  test('are created from the toolbar and left by Enter on an empty item', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.button('unorderedlist').click();
+    await editor.type('one');
+    await editor.press('Enter');
+    await editor.type('two');
+    await editor.press('Enter', 'Enter');
+    await editor.type('after');
+
+    await editor.expectHtml('<ul><li>one</li><li>two</li></ul><p>after</p>');
+  });
+
+  test('are indented and outdented by shortcut', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.type('one');
+    await editor.shortcut('Shift+8');
+    await editor.press('Enter');
+    await editor.type('two');
+    await editor.shortcut('BracketRight');
+    await editor.expectHtml('<ol><li>one<ol><li>two</li></ol></li></ol>');
+
+    await editor.shortcut('BracketLeft');
+    await editor.expectHtml('<ol><li>one</li><li>two</li></ol>');
+  });
+
+  test('are indented by Tab when the keymap says so', async({ editor }) => {
+    const keyMap = { 'TAB': 'indent', 'SHIFT+TAB': 'outdent' };
+    // A keymap entry for Tab is only looked up with tabDisable set.
+    await editor.open({ options: { tabDisable: true, keyMap: { pc: keyMap, mac: keyMap } } });
+    await editor.focus();
+    await editor.button('unorderedlist').click();
+    await editor.type('one');
+    await editor.press('Enter');
+    await editor.type('two');
+    await editor.press('Tab');
+    await editor.expectHtml('<ul><li>one<ul><li>two</li></ul></li></ul>');
+
+    await editor.press('Shift+Tab');
+    await editor.expectHtml('<ul><li>one</li><li>two</li></ul>');
+  });
+});
+
+test('Tab inserts spaces by default', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('a');
+  await editor.press('Tab');
+
+  // Bug: Editor.handleKeyMap() has the tabDisable check the wrong way round.
+  // With the default, false, it skips the 'TAB' keymap entry and the browser
+  // moves the focus out of the editor; with true, Tab inserts the spaces.
+  test.fail();
+  await expect(editor.editable).toBeFocused({ timeout: 1000 });
+  await expect(editor.editable).toHaveText(/^a\s{4}$/, { useInnerText: true });
+});
+
+test.describe('AutoLink', () => {
+  test('links an address on Space', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.type('www.example.com ');
+
+    await editor.expectHtml('<p><a href="http://www.example.com" target="_blank">www.example.com</a>&nbsp;</p>');
+  });
+
+  test('links an address on Enter and types on in the next paragraph', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.type('https://example.com');
+    await editor.press('Enter');
+    await editor.type('next');
+
+    await editor.expectHtml(
+      '<p><a href="https://example.com" target="_blank">https://example.com</a></p><p>next</p>'
+    );
+  });
+
+  test('keeps the caret behind the link', async({ editor, browserName }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.type('www.example.com next');
+
+    // Bug: AutoLink.replace() swaps the text the caret is in and does not put
+    // the caret back. Chromium and Firefox keep it in place, WebKit moves it to
+    // the start of the paragraph and typing goes on in front of the link.
+    test.fail(browserName === 'webkit');
+    await expect(editor.editable).toHaveText('www.example.com next', { timeout: 1000 });
+  });
+});
+
+test.describe('maxTextLength', () => {
+  test('stops typing at the limit', async({ editor }) => {
+    await editor.open({ options: { maxTextLength: 5 } });
+    await editor.focus();
+    await editor.type('abcdefg');
+    await editor.expectHtml('<p>abcde</p>');
+
+    await editor.press('Backspace');
+    await editor.type('xyz');
+    await editor.expectHtml('<p>abcdx</p>');
+  });
+
+  test('refuses a paste that would exceed it', async({ editor }) => {
+    await editor.open({ options: { maxTextLength: 5 }, record: ['onPaste'] });
+    await editor.copyText('xyz');
+    await editor.focus();
+    await editor.type('abc');
+    await editor.paste();
+    await expect.poll(async() => (await editor.calls('onPaste')).length).toBe(1);
+    await editor.type('d');
+
+    await editor.expectHtml('<p>abcd</p>');
+  });
+});
+
+test('codeview shows the markup and takes the edited one back', async({ editor }) => {
+  await editor.open({ html: '<p>one <b>two</b></p>' });
+  await editor.button('code').click();
+  await expect(editor.editable).toBeHidden();
+  await expect(editor.codable).toHaveValue(/^<p>one <b>two<\/b><\/p>\s*$/);
+
+  await expect(editor.codable).toBeFocused();
+  await editor.press('ControlOrMeta+A');
+  await editor.type('<p>three <i>four</i></p>');
+  await editor.button('code').click();
+
+  await expect(editor.codable).toBeHidden();
+  await editor.expectHtml('<p>three <i>four</i></p>');
+});
+
+test('onChange reports the content after typing and after a command', async({ editor }) => {
+  await editor.open({ record: ['onChange'] });
+  const lastChange = async() => (await editor.calls('onChange')).at(-1);
+
+  await editor.focus();
+  expect(await editor.calls('onChange')).toEqual([]);
+  await editor.type('ab');
+  await expect.poll(lastChange).toEqual(['<p>ab</p>']);
+
+  await editor.press('Enter');
+  await expect.poll(lastChange).toEqual(['<p>ab</p><p><br></p>']);
+});

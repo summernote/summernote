@@ -1,0 +1,84 @@
+import { test, expect } from './support/fixtures.js';
+
+// Typing is recorded late: on Space, Enter, Backspace, Delete and mouseup, and
+// by undo() itself when the content differs from the last record. Every step
+// below is therefore a word or a paragraph, never a single character.
+
+test('undo and redo walk through the typed paragraphs', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('one');
+  await editor.press('Enter');
+  await editor.type('two');
+
+  await editor.undo();
+  await editor.expectHtml('<p>one</p><p><br></p>');
+  await editor.undo();
+  await editor.expectHtml('<p><br></p>');
+
+  await editor.redo();
+  await editor.expectHtml('<p>one</p><p><br></p>');
+  await editor.redo();
+  await editor.expectHtml('<p>one</p><p>two</p>');
+});
+
+test('typing continues where the caret was after undo and redo', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('one');
+  await editor.press('Enter');
+  await editor.type('two');
+
+  await editor.undo();
+  await editor.type('2');
+  await editor.expectHtml('<p>one</p><p>2</p>');
+
+  await editor.undo();
+  await editor.redo();
+  await editor.type('3');
+  await editor.expectHtml('<p>one</p><p>23</p>');
+});
+
+test('undo brings the selection back', async({ editor }) => {
+  await editor.open({ html: '<p>one two</p>' });
+  // On the first word.
+  await editor.editable.locator('p').dblclick({ position: { x: 8, y: 8 } });
+  await expect.poll(() => editor.selectedText()).toBe('one');
+  await editor.shortcut('B');
+  await editor.expectHtml('<p><b>one</b> two</p>');
+
+  await editor.undo();
+  await editor.expectHtml('<p>one two</p>');
+  expect(await editor.selectedText()).toBe('one');
+  await editor.type('1');
+  await editor.expectHtml('<p>1 two</p>');
+});
+
+test('typing after an undo drops the undone steps', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('one');
+  await editor.press('Enter');
+  await editor.type('two');
+  await editor.undo();
+  await editor.type('new ');
+  await editor.redo();
+
+  await expect(editor.editable.locator('p')).toHaveText(['one', 'new']);
+});
+
+test('undoing a command keeps the text typed before it', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('one two');
+  await editor.selectLeft(3);
+  await editor.shortcut('B');
+  await editor.expectHtml('<p>one <b>two</b></p>');
+  await editor.undo();
+  await expect(editor.editable.locator('b')).toHaveCount(0);
+
+  // Bug: beforeCommand() does not record the text typed since the last record,
+  // so the first undo after a command takes back that text along with it.
+  test.fail();
+  await expect(editor.editable).toHaveText('one two', { timeout: 1000 });
+});
