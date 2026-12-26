@@ -334,7 +334,8 @@ function checkPackage(tarball, tempDir) {
   const { main, version } = JSON.parse(read('package.json'));
   const languages = fs.readdirSync(path.join(root, 'public/lang'))
     .filter(name => name.endsWith('.js'))
-    .map(name => name.replace(/\.js$/, ''));
+    .map(name => name.replace(/\.js$/, ''))
+    .concat('summernote-en-US'); // built from src/js
   const plugins = listFiles(path.join(root, 'public/plugin')).map(name => `dist/plugin/${name}`);
 
   checkFileList(files, packageDir, languages, plugins);

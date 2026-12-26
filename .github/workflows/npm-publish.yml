@@ -31,7 +31,7 @@ jobs:
         run: |
           yarn pack --filename "$RUNNER_TEMP/summernote.tgz"
           yarn check:package "$RUNNER_TEMP/summernote.tgz"
-      # Only now, so that no script above can read the token
+      # Only now, so that the scripts above do not see the token
       - name: Configure npm for authentication
         run: echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
       - run: yarn publish --non-interactive

@@ -40,11 +40,12 @@ The names and the format of the files in `dist` are public API: they are used in
 | `src/styles/bs5`   | `summernote-bs5.{js,css}`                         |
 | `src/styles/lite`  | `summernote-lite.{js,css}`                        |
 | `public/lang`      | `lang/*.js`                                       |
+| `src/js/summernote-en-US.js` | `lang/summernote-en-US.js`              |
 | `public/plugin`    | `plugin/`                                         |
 | `public/font`      | `font/`                                           |
 
 - Every script and style sheet, except for the plugins, also has a `.min` version. Both come with a source map.
-- The scripts are UMD. They take jQuery from `require('jquery')`, from AMD, or from the global `jQuery`, but never from `$`, which may belong to another library.
+- The four bundles and `lang/summernote-en-US.js` are UMD. They take jQuery from `require('jquery')`, from AMD, or from the global `jQuery`, but never from `$`, which may belong to another library. The other languages need the global `jQuery`.
 - `dist/package.json` marks the files as CommonJS, because the package itself is `"type": "module"`.
 - [.npmignore](./.npmignore) lists what is published. Anything new at the root stays out unless it is added there.
 

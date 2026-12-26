@@ -33,8 +33,15 @@ const defaultStyle = 'lite';
 /**
  * Returns a fresh config that builds one style, either readable or minified.
  */
-function createConfig(style, { minify = false } = {}) {
-  const basename = targets[style] + (minify ? '.min' : '');
+function createConfig(style, options) {
+  return createBundleConfig(`/src/styles/${style}/summernote-${style}.js`, targets[style], options);
+}
+
+/**
+ * Returns a fresh config that builds an entry into `dist/<name>.js`.
+ */
+function createBundleConfig(entry, name, { minify = false } = {}) {
+  const basename = name + (minify ? '.min' : '');
 
   return defineConfig({
     // prevent to build twice while calling `build` function manually
@@ -74,7 +81,7 @@ function createConfig(style, { minify = false } = {}) {
       copyPublicDir: false,
 
       lib: {
-        entry: `/src/styles/${style}/summernote-${style}.js`,
+        entry,
         name: 'summernote',
         formats: ['umd'],
         fileName: () => `${basename}.js`,
@@ -104,6 +111,7 @@ function createConfig(style, { minify = false } = {}) {
 export default createConfig(defaultStyle);
 export {
   banners,
+  createBundleConfig,
   createConfig,
   targets,
   version,

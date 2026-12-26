@@ -21,8 +21,8 @@ the Playwright browsers: `npx playwright install`.
 
 - `src/js/core` (DOM, range, key and env helpers) <- `src/js/editing` (history,
   styles, lists, tables, typing) <- `src/js/module` (editor, toolbar, dialogs,
-  popovers). Imports only go to the left; ESLint enforces it. `src/js` never
-  imports `src/styles`.
+  popovers). Imports only go to the left, and `src/js` never imports
+  `src/styles`. ESLint enforces both for static imports.
 - `Context` is one editor instance. It holds the `modules`, `memos` (lazy
   buttons and help text) and `layoutInfo` (the DOM parts).
   `context.invoke('module.method', ...)` calls a module; a name without a dot
