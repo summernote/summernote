@@ -524,7 +524,8 @@ export interface UI {
   icon(iconClassName: string, tagName?: string): string;
   options: Settings;
 
-  toggleBtn($btn: JQuery, isEnable: boolean): void;
+  /** Enables the buttons if `isEnable` is truthy, such as the text of an input. */
+  toggleBtn($btn: JQuery, isEnable: unknown): void;
   toggleBtnActive($btn: JQuery, isActive: boolean): void;
   onDialogShown($dialog: JQuery, handler: EventHandler): void;
   onDialogHidden($dialog: JQuery, handler: EventHandler): void;

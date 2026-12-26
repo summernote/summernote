@@ -1,9 +1,19 @@
 import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
+import type Context from '../Context';
+import type { LangInfo, Settings, UI } from '../types';
 
 export default class VideoDialog {
-  constructor(context) {
+  context: Context;
+  ui: UI;
+  $body: JQuery;
+  $editor: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  $dialog!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.ui = $.summernote.ui;
@@ -13,7 +23,7 @@ export default class VideoDialog {
     this.lang = this.options.langInfo;
   }
 
-  initialize() {
+  initialize(): void {
     const $container = this.options.dialogsInBody ? this.$body : this.options.container;
     const body = [
       '<div class="form-group note-form-group row-fluid">',
@@ -30,15 +40,15 @@ export default class VideoDialog {
       body: body,
       footer: footer,
       lang: this.lang,
-    }).render().appendTo($container);
+    }).render().appendTo($container!);
   }
 
-  destroy() {
+  destroy(): void {
     this.ui.hideDialog(this.$dialog);
     this.$dialog.remove();
   }
 
-  bindEnterKey($input, $btn) {
+  bindEnterKey($input: JQuery, $btn: JQuery): void {
     $input.on('keypress', (event) => {
       if (event.keyCode === key.code.ENTER) {
         event.preventDefault();
@@ -47,7 +57,7 @@ export default class VideoDialog {
     });
   }
 
-  createVideoNode(url) {
+  createVideoNode(url: string): HTMLElement | false {
     // video url patterns(youtube, instagram, vimeo, dailymotion, youku, peertube, mp4, ogg, webm)
     const ytRegExp = /(?:youtu\.be\/|youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=|shorts\/|live\/))([^&\n?]+)(?:.*[?&]t=([^&\n]+))?.*/;
     const ytRegExpForStart = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/;
@@ -92,7 +102,7 @@ export default class VideoDialog {
     const fbRegExp = /(?:www\.|\/\/)facebook\.com\/([^\/]+)\/videos\/([0-9]+)/;
     const fbMatch = url.match(fbRegExp);
 
-    let $video;
+    let $video: JQuery;
     if (ytMatch && ytMatch[1].length === 11) {
       const youtubeId = ytMatch[1];
       var start = 0;
@@ -145,24 +155,24 @@ export default class VideoDialog {
         .attr('width', '510')
         .attr('src', '//player.youku.com/embed/' + youkuMatch[1]);
     } else if (peerTubeMatch && peerTubeMatch[0].length){
-      var begin = 0;
+      var begin: string | number = 0;
       if (peerTubeMatch[2] !== 'undefined') begin = peerTubeMatch[2];
-      var end =0;
+      var end: string | number =0;
       if (peerTubeMatch[3] !== 'undefined') end = peerTubeMatch[3];
-      var loop = 0;
+      var loop: string | number = 0;
       if (peerTubeMatch[4] !== 'undefined') loop = peerTubeMatch[4];
-      var autoplay = 0;
+      var autoplay: string | number = 0;
       if (peerTubeMatch[5] !== 'undefined') autoplay = peerTubeMatch[5];
-      var muted = 0;
+      var muted: string | number = 0;
       if (peerTubeMatch[6] !== 'undefined') muted = peerTubeMatch[6];
       $video = $('<iframe allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups">')
         .attr('frameborder', 0)
         .attr('src', '//'+ peerTubeMatch[1] +'/videos/embed/' + peerTubeMatch[2]+"?loop="+loop
-      +"&autoplay="+autoplay+"&muted="+muted +(begin > 0 ? '&start=' + begin : '')+(end > 0 ? '&end=' + start : ''))
+      +"&autoplay="+autoplay+"&muted="+muted +(begin as number > 0 ? '&start=' + begin : '')+(end as number > 0 ? '&end=' + start! : ''))
         .attr('width', '560')
         .attr('height', '315');
     }else if ((qqMatch && qqMatch[1].length) || (qqMatch2 && qqMatch2[2].length)) {
-      const vid = ((qqMatch && qqMatch[1].length) ? qqMatch[1] : qqMatch2[2]);
+      const vid = ((qqMatch && qqMatch[1].length) ? qqMatch[1] : qqMatch2![2]);
       $video = $('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>')
         .attr('frameborder', 0)
         .attr('height', '310')
@@ -189,8 +199,8 @@ export default class VideoDialog {
     return $video[0];
   }
 
-  show() {
-    const text = this.context.invoke('editor.getSelectedText');
+  show(): void {
+    const text: string = this.context.invoke('editor.getSelectedText');
     this.context.invoke('editor.saveRange');
     this.showVideoDialog(text).then((url) => {
       // [workaround] hide dialog before restore range for IE range focus
@@ -209,14 +219,15 @@ export default class VideoDialog {
     });
   }
 
+  showVideoDialog(text?: string): JQuery.Promise<string>;
   /**
    * show video dialog
    *
    * @param {jQuery} $dialog
    * @return {Promise}
    */
-  showVideoDialog(/* text */) {
-    return $.Deferred((deferred) => {
+  showVideoDialog(/* text */): JQuery.Promise<string> {
+    return $.Deferred<string>((deferred) => {
       const $videoUrl = this.$dialog.find('.note-video-url');
       const $videoBtn = this.$dialog.find('.note-video-btn');
 
@@ -233,7 +244,7 @@ export default class VideoDialog {
 
         $videoBtn.on('click', (event) => {
           event.preventDefault();
-          deferred.resolve($videoUrl.val());
+          deferred.resolve($videoUrl.val() as string);
         });
 
         this.bindEnterKey($videoUrl, $videoBtn);

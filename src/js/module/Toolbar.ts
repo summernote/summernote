@@ -1,6 +1,21 @@
 import $ from 'jquery';
+import type Context from '../Context';
+import type { Settings, UI } from '../types';
+
 export default class Toolbar {
-  constructor(context) {
+  context: Context;
+  $window: JQuery<Window>;
+  $document: JQuery<Document>;
+  ui: UI;
+  $note: JQuery;
+  $editor: JQuery;
+  $toolbar: JQuery;
+  $editable: JQuery;
+  $statusbar: JQuery;
+  options: Settings;
+  isFollowing: boolean;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.$window = $(window);
@@ -18,11 +33,11 @@ export default class Toolbar {
     this.followScroll = this.followScroll.bind(this);
   }
 
-  shouldInitialize() {
+  shouldInitialize(): boolean {
     return !this.options.airMode;
   }
 
-  initialize() {
+  initialize(): void {
     this.options.toolbar = this.options.toolbar || [];
 
     if (!this.options.toolbar.length) {
@@ -47,7 +62,7 @@ export default class Toolbar {
     }
   }
 
-  destroy() {
+  destroy(): void {
     this.$toolbar.children().remove();
 
     if (this.options.followingToolbar) {
@@ -55,24 +70,24 @@ export default class Toolbar {
     }
   }
 
-  followScroll() {
+  followScroll(): false | void {
     if (this.$editor.hasClass('fullscreen')) {
       return false;
     }
 
-    const editorHeight = this.$editor.outerHeight();
-    const editorWidth = this.$editor.width();
-    const toolbarHeight = this.$toolbar.height();
-    const statusbarHeight = this.$statusbar.height();
+    const editorHeight = this.$editor.outerHeight()!;
+    const editorWidth = this.$editor.width()!;
+    const toolbarHeight = this.$toolbar.height()!;
+    const statusbarHeight = this.$statusbar.height()!;
 
     // check if the web app is currently using another static bar
     let otherBarHeight = 0;
     if (this.options.otherStaticBar) {
-      otherBarHeight = $(this.options.otherStaticBar).outerHeight();
+      otherBarHeight = $(this.options.otherStaticBar as JQuery).outerHeight()!;
     }
 
-    const currentOffset = this.$document.scrollTop();
-    const editorOffsetTop = this.$editor.offset().top;
+    const currentOffset = this.$document.scrollTop()!;
+    const editorOffsetTop = this.$editor.offset()!.top;
     const editorOffsetBottom = editorOffsetTop + editorHeight;
     const activateOffset = editorOffsetTop - otherBarHeight;
     const deactivateOffsetBottom = editorOffsetBottom - otherBarHeight - toolbarHeight - statusbarHeight;
@@ -81,7 +96,7 @@ export default class Toolbar {
       (currentOffset > activateOffset) && (currentOffset < deactivateOffsetBottom - toolbarHeight)) {
       this.isFollowing = true;
       this.$editable.css({
-        marginTop: this.$toolbar.outerHeight(),
+        marginTop: this.$toolbar.outerHeight()!,
       });
       this.$toolbar.css({
         position: 'fixed',
@@ -104,7 +119,7 @@ export default class Toolbar {
     }
   }
 
-  changeContainer(isFullscreen) {
+  changeContainer(isFullscreen: boolean): void {
     if (isFullscreen) {
       this.$toolbar.prependTo(this.$editor);
     } else {
@@ -117,13 +132,13 @@ export default class Toolbar {
     }
   }
 
-  updateFullscreen(isFullscreen) {
+  updateFullscreen(isFullscreen: boolean): void {
     this.ui.toggleBtnActive(this.$toolbar.find('.btn-fullscreen'), isFullscreen);
 
     this.changeContainer(isFullscreen);
   }
 
-  updateCodeview(isCodeview) {
+  updateCodeview(isCodeview: boolean): void {
     this.ui.toggleBtnActive(this.$toolbar.find('.btn-codeview'), isCodeview);
     if (isCodeview) {
       this.deactivate();
@@ -132,7 +147,7 @@ export default class Toolbar {
     }
   }
 
-  activate(isIncludeCodeview) {
+  activate(isIncludeCodeview?: boolean): void {
     let $btn = this.$toolbar.find('button');
     if (!isIncludeCodeview) {
       $btn = $btn.not('.note-codeview-keep');
@@ -140,7 +155,7 @@ export default class Toolbar {
     this.ui.toggleBtn($btn, true);
   }
 
-  deactivate(isIncludeCodeview) {
+  deactivate(isIncludeCodeview?: boolean): void {
     let $btn = this.$toolbar.find('button');
     if (!isIncludeCodeview) {
       $btn = $btn.not('.note-codeview-keep');

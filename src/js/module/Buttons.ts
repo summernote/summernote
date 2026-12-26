@@ -2,9 +2,20 @@ import $ from 'jquery';
 import func from '../core/func';
 import lists from '../core/lists';
 import env from '../core/env';
+import type Context from '../Context';
+import type { ButtonOptions, Component, LangInfo, Settings, StyleTag, ToolbarGroup, UI } from '../types';
 
 export default class Buttons {
-  constructor(context) {
+  ui: UI;
+  context: Context;
+  $toolbar: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  /** The shortcut of each method. */
+  invertedKeyMap: Partial<Record<string, string>>;
+  fontInstalledMap?: Record<string, boolean>;
+
+  constructor(context: Context) {
     this.ui = $.summernote.ui;
     this.context = context;
     this.$toolbar = context.layoutInfo.toolbar;
@@ -15,7 +26,7 @@ export default class Buttons {
     );
   }
 
-  representShortcut(editorMethod) {
+  representShortcut(editorMethod: string): string {
     let shortcut = this.invertedKeyMap[editorMethod];
     if (!this.options.shortcuts || !shortcut) {
       return '';
@@ -33,7 +44,7 @@ export default class Buttons {
     return ' (' + shortcut + ')';
   }
 
-  button(o) {
+  button(o: ButtonOptions): Component {
     if (!this.options.tooltip && o.tooltip) {
       delete o.tooltip;
     }
@@ -41,7 +52,7 @@ export default class Buttons {
     return this.ui.button(o);
   }
 
-  initialize() {
+  initialize(): void {
     this.addToolbarButtons();
     this.addImagePopoverButtons();
     this.addLinkPopoverButtons();
@@ -49,24 +60,24 @@ export default class Buttons {
     this.fontInstalledMap = {};
   }
 
-  destroy() {
+  destroy(): void {
     delete this.fontInstalledMap;
   }
 
-  isFontInstalled(name) {
+  isFontInstalled(name: string): boolean {
     if (!Object.prototype.hasOwnProperty.call(this.fontInstalledMap, name)) {
-      this.fontInstalledMap[name] = env.isFontInstalled(name) ||
+      this.fontInstalledMap![name] = env.isFontInstalled(name) ||
         lists.contains(this.options.fontNamesIgnoreCheck, name);
     }
-    return this.fontInstalledMap[name];
+    return this.fontInstalledMap![name];
   }
 
-  isFontDeservedToAdd(name) {
+  isFontDeservedToAdd(name: string): boolean {
     name = name.toLowerCase();
     return (name !== '' && this.isFontInstalled(name) && env.genericFontFamilies.indexOf(name) === -1);
   }
 
-  colorPalette(className, tooltip, backColor, foreColor) {
+  colorPalette(className: string, tooltip: string, backColor: boolean, foreColor: boolean): JQuery {
     return this.ui.buttonGroup({
       className: 'note-color ' + className,
       children: [
@@ -178,7 +189,7 @@ export default class Buttons {
             $dropdown.find('input[type=color]').each((idx, item) => {
               $(item).on("change", function() {
                 const $chip = $dropdown.find('#' + $(this).data('event')).find('.note-color-btn').first();
-                const color = this.value.toUpperCase();
+                const color = (this as HTMLInputElement).value.toUpperCase();
                 $chip.css('background-color', color)
                   .attr('aria-label', color)
                   .attr('data-value', color)
@@ -193,7 +204,7 @@ export default class Buttons {
             const $parent = $('.' + className).find('.note-dropdown-menu');
             const $button = $(event.target);
             const eventName = $button.data('event');
-            const value = $button.attr('data-value');
+            const value = $button.attr('data-value')!;
 
             if (eventName === 'openPalette') {
               const $picker = $parent.find('#' + value);
@@ -203,7 +214,7 @@ export default class Buttons {
               const $chip = $palette.find('.note-color-btn').last().detach();
 
               // Set chip attributes
-              const color = $picker.val();
+              const color = $picker.val() as string;
               $chip.css('background-color', color)
                 .attr('aria-label', color)
                 .attr('data-value', color)
@@ -227,7 +238,7 @@ export default class Buttons {
     }).render();
   }
 
-  addToolbarButtons() {
+  addToolbarButtons(): void {
     this.context.memo('button.style', () => {
       return this.ui.buttonGroup([
         this.button({
@@ -244,12 +255,12 @@ export default class Buttons {
           className: 'dropdown-style',
           items: this.options.styleTags,
           title: this.lang.style.style,
-          template: (item) => {
+          template: (item: string | StyleTag) => {
             // TBD: need to be simplified
             if (typeof item === 'string') {
               item = {
                 tag: item,
-                title: (Object.prototype.hasOwnProperty.call(this.lang.style, item) ? this.lang.style[item] : item),
+                title: (Object.prototype.hasOwnProperty.call(this.lang.style, item) ? this.lang.style[item as keyof LangInfo['style']] : item),
               };
             }
 
@@ -266,13 +277,13 @@ export default class Buttons {
     });
 
     for (let styleIdx = 0, styleLen = this.options.styleTags.length; styleIdx < styleLen; styleIdx++) {
-      const item = this.options.styleTags[styleIdx];
+      const item = this.options.styleTags[styleIdx] as string;
 
       this.context.memo('button.style.' + item, () => {
         return this.button({
           className: 'note-btn-style-' + item,
           contents: '<div data-value="' + item + '">' + item.toUpperCase() + '</div>',
-          tooltip: this.lang.style[item],
+          tooltip: this.lang.style[item as keyof LangInfo['style']],
           click: this.context.createInvokeHandler('editor.formatBlock'),
         }).render();
       });
@@ -345,7 +356,7 @@ export default class Buttons {
 
       if (this.options.addDefaultFonts) {
         // Add 'default' fonts into the fontnames array if not exist
-        $.each(styleInfo['font-family'].split(','), (idx, fontname) => {
+        $.each(styleInfo['font-family'].split(',') as string[], (idx, fontname) => {
           fontname = fontname.trim().replace(/['"]+/g, '');
           if (this.isFontDeservedToAdd(fontname)) {
             if (this.options.fontNames.indexOf(fontname) === -1) {
@@ -371,7 +382,7 @@ export default class Buttons {
           checkClassName: this.options.icons.menuCheck,
           items: this.options.fontNames.filter(this.isFontInstalled.bind(this)),
           title: this.lang.font.name,
-          template: (item) => {
+          template: (item: string) => {
             return '<span style="font-family: ' + env.validFontName(item) + '">' + item + '</span>';
           },
           click: this.context.createInvokeHandlerAndUpdateState('editor.fontName'),
@@ -651,7 +662,7 @@ export default class Buttons {
    *   ['remove', ['removeMedia']],
    * ],
    */
-  addImagePopoverButtons() {
+  addImagePopoverButtons(): void {
     // Image Size Buttons
     this.context.memo('button.resizeFull', () => {
       return this.button({
@@ -717,7 +728,7 @@ export default class Buttons {
     });
   }
 
-  addLinkPopoverButtons() {
+  addLinkPopoverButtons(): void {
     this.context.memo('button.linkDialogShow', () => {
       return this.button({
         contents: this.ui.icon(this.options.icons.link),
@@ -741,7 +752,7 @@ export default class Buttons {
    *  ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]
    * ],
    */
-  addTablePopoverButtons() {
+  addTablePopoverButtons(): void {
     this.context.memo('button.addRowUp', () => {
       return this.button({
         className: 'btn-md',
@@ -800,7 +811,7 @@ export default class Buttons {
     });
   }
 
-  build($container, groups) {
+  build($container: JQuery, groups: (ToolbarGroup | [button: string] | string)[]): void {
     for (let groupIdx = 0, groupLen = groups.length; groupIdx < groupLen; groupIdx++) {
       const group = groups[groupIdx];
       const groupName = Array.isArray(group) ? group[0] : group;
@@ -823,7 +834,7 @@ export default class Buttons {
   /**
    * @param {jQuery} [$container]
    */
-  updateCurrentStyle($container) {
+  updateCurrentStyle($container?: JQuery): void {
     const $cont = $container || this.$toolbar;
 
     const styleInfo = this.context.invoke('editor.currentStyle');
@@ -849,7 +860,7 @@ export default class Buttons {
     });
 
     if (styleInfo['font-family']) {
-      const fontNames = styleInfo['font-family'].split(',').map((name) => {
+      const fontNames: string[] = styleInfo['font-family'].split(',').map((name: string) => {
         return name.replace(/[\'\"]/g, '')
           .replace(/\s+$/, '')
           .replace(/^\s+/, '');
@@ -862,7 +873,7 @@ export default class Buttons {
         const isChecked = ($item.data('value') + '') === (fontName + '');
         $item.toggleClass('checked', isChecked);
       });
-      $cont.find('.note-current-fontname').text(fontName).css('font-family', fontName);
+      $cont.find('.note-current-fontname').text(fontName!).css('font-family', fontName!);
     }
 
     if (styleInfo['font-size']) {
@@ -896,13 +907,13 @@ export default class Buttons {
     }
   }
 
-  updateBtnStates($container, infos) {
+  updateBtnStates($container: JQuery, infos: Record<string, () => boolean>): void {
     $.each(infos, (selector, pred) => {
       this.ui.toggleBtnActive($container.find(selector), pred());
     });
   }
 
-  tableMoveHandler(event) {
+  tableMoveHandler(event: JQuery.TriggeredEvent): void {
     const PX_PER_EM = 18;
     const $picker = $(event.target.parentNode); // target is mousecatcher
     const $dimensionDisplay = $picker.next();
@@ -913,15 +924,15 @@ export default class Buttons {
     let posOffset;
     // HTML5 with jQuery - e.offsetX is undefined in Firefox
     if (event.offsetX === undefined) {
-      const posCatcher = $(event.target).offset();
+      const posCatcher = $(event.target).offset()!;
       posOffset = {
-        x: event.pageX - posCatcher.left,
-        y: event.pageY - posCatcher.top,
+        x: event.pageX! - posCatcher.left,
+        y: event.pageY! - posCatcher.top,
       };
     } else {
       posOffset = {
         x: event.offsetX,
-        y: event.offsetY,
+        y: event.offsetY!,
       };
     }
 

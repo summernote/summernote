@@ -1,8 +1,18 @@
 import $ from 'jquery';
 import env from '../core/env';
+import type Context from '../Context';
+import type { LangInfo, Settings, UI } from '../types';
 
 export default class HelpDialog {
-  constructor(context) {
+  context: Context;
+  ui: UI;
+  $body: JQuery;
+  $editor: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  $dialog!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.ui = $.summernote.ui;
@@ -12,7 +22,7 @@ export default class HelpDialog {
     this.lang = this.options.langInfo;
   }
 
-  initialize() {
+  initialize(): void {
     const $container = this.options.dialogsInBody ? this.$body : this.options.container;
     const body = [
       '<p class="text-center">',
@@ -34,15 +44,15 @@ export default class HelpDialog {
           'overflow': 'scroll',
         });
       },
-    }).render().appendTo($container);
+    }).render().appendTo($container!);
   }
 
-  destroy() {
+  destroy(): void {
     this.ui.hideDialog(this.$dialog);
     this.$dialog.remove();
   }
 
-  createShortcutList() {
+  createShortcutList(): string {
     const keyMap = this.options.keyMap[env.isMac ? 'mac' : 'pc'];
     return Object.keys(keyMap).map((key) => {
       const command = keyMap[key];
@@ -60,8 +70,8 @@ export default class HelpDialog {
    *
    * @return {Promise}
    */
-  showHelpDialog() {
-    return $.Deferred((deferred) => {
+  showHelpDialog(): JQuery.Promise<void> {
+    return $.Deferred<void>((deferred) => {
       this.ui.onDialogShown(this.$dialog, () => {
         this.context.triggerEvent('dialog.shown');
         deferred.resolve();
@@ -70,7 +80,7 @@ export default class HelpDialog {
     }).promise();
   }
 
-  show() {
+  show(): void {
     this.context.invoke('editor.saveRange');
     this.showHelpDialog().then(() => {
       this.context.invoke('editor.restoreRange');

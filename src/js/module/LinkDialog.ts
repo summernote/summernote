@@ -2,13 +2,34 @@ import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
 import func from '../core/func';
+import type Context from '../Context';
+import type { WrappedRange } from '../core/range';
+import type { LangInfo, Settings, UI } from '../types';
 
 const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const TEL_PATTERN = /^(\+?\d{1,3}[\s-]?)?(\d{1,4})[\s-]?(\d{1,4})[\s-]?(\d{1,4})$/;
 const URL_SCHEME_PATTERN = /^([A-Za-z][A-Za-z0-9+-.]*\:|#|\/)/;
 
+/** What the link dialog shows, and what `editor.createLink` takes. */
+export interface LinkInfo {
+  /** The range to link. Defaults to the last range of the editor. */
+  range?: WrappedRange;
+  text: string;
+  /** Undefined for an anchor without `href`. */
+  url?: string;
+  isNewWindow?: boolean;
+}
+
 export default class LinkDialog {
-  constructor(context) {
+  context: Context;
+  ui: UI;
+  $body: JQuery;
+  $editor: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  $dialog!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.ui = $.summernote.ui;
@@ -20,7 +41,7 @@ export default class LinkDialog {
     context.memo('help.linkDialog.show', this.options.langInfo.help['linkDialog.show']);
   }
 
-  initialize() {
+  initialize(): void {
     const $container = this.options.dialogsInBody ? this.$body : this.options.container;
     const body = [
       '<div class="form-group note-form-group">',
@@ -50,15 +71,15 @@ export default class LinkDialog {
       body: body,
       footer: footer,
       lang: this.lang,
-    }).render().appendTo($container);
+    }).render().appendTo($container!);
   }
 
-  destroy() {
+  destroy(): void {
     this.ui.hideDialog(this.$dialog);
     this.$dialog.remove();
   }
 
-  bindEnterKey($input, $btn) {
+  bindEnterKey($input: JQuery, $btn: JQuery): void {
     $input.on('keypress', (event) => {
       if (event.keyCode === key.code.ENTER) {
         event.preventDefault();
@@ -67,7 +88,7 @@ export default class LinkDialog {
     });
   }
 
-  checkLinkUrl(linkUrl) {
+  checkLinkUrl(linkUrl: string): string {
     if (this.options.onCreateLink) {
       return this.options.onCreateLink(linkUrl);
     }
@@ -81,17 +102,17 @@ export default class LinkDialog {
     return linkUrl;
   }
 
-  onCheckLinkUrl($input) {
+  onCheckLinkUrl($input: JQuery): void {
     $input.on('blur', (event) => {
-      event.target.value =
-        event.target.value == '' ? '' : this.checkLinkUrl(event.target.value);
+      (event.target as HTMLInputElement).value =
+        (event.target as HTMLInputElement).value == '' ? '' : this.checkLinkUrl((event.target as HTMLInputElement).value);
     });
   }
 
   /**
    * toggle update button
    */
-  toggleLinkBtn($linkBtn, $linkText, $linkUrl) {
+  toggleLinkBtn($linkBtn: JQuery, $linkText: JQuery, $linkUrl: JQuery): void {
     this.ui.toggleBtn($linkBtn, $linkText.val() && $linkUrl.val());
   }
 
@@ -101,8 +122,8 @@ export default class LinkDialog {
    * @param {Object} linkInfo
    * @return {Promise}
    */
-  showLinkDialog(linkInfo) {
-    return $.Deferred((deferred) => {
+  showLinkDialog(linkInfo: LinkInfo): JQuery.Promise<LinkInfo> {
+    return $.Deferred<LinkInfo>((deferred) => {
       const $linkText = this.$dialog.find('.note-link-text');
       const $linkUrl = this.$dialog.find('.note-link-url');
       const $linkBtn = this.$dialog.find('.note-link-btn');
@@ -120,7 +141,7 @@ export default class LinkDialog {
         $linkText.on('input paste propertychange', () => {
           // If linktext was modified by input events,
           // cloning text from linkUrl will be stopped.
-          let text = $linkText.val();
+          let text = $linkText.val() as string;
           let div = document.createElement('div');
           div.innerText = text;
           text = div.innerHTML;
@@ -132,10 +153,10 @@ export default class LinkDialog {
           // Display same text on `Text to display` as default
           // when linktext has no text
           if (!linkInfo.text) {
-            $linkText.val($linkUrl.val());
+            $linkText.val($linkUrl.val()!);
           }
           this.toggleLinkBtn($linkBtn, $linkText, $linkUrl);
-        }).val(linkInfo.url);
+        }).val(linkInfo.url!);
 
         if (!env.isSupportTouch) {
           $linkUrl.trigger('focus');
@@ -156,8 +177,8 @@ export default class LinkDialog {
 
           deferred.resolve({
             range: linkInfo.range,
-            url: $linkUrl.val(),
-            text: $linkText.val(),
+            url: $linkUrl.val() as string,
+            text: $linkText.val() as string,
             isNewWindow: $openInNewWindow.is(':checked'),
           });
           this.ui.hideDialog(this.$dialog);
@@ -182,8 +203,8 @@ export default class LinkDialog {
   /**
    * @param {Object} layoutInfo
    */
-  show() {
-    const linkInfo = this.context.invoke('editor.getLinkInfo');
+  show(): void {
+    const linkInfo: LinkInfo = this.context.invoke('editor.getLinkInfo');
 
     this.context.invoke('editor.saveRange');
     this.showLinkDialog(linkInfo).then((linkInfo) => {

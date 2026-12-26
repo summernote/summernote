@@ -1,9 +1,19 @@
 import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
+import type Context from '../Context';
+import type { LangInfo, Settings, UI } from '../types';
 
 export default class ImageDialog {
-  constructor(context) {
+  context: Context;
+  ui: UI;
+  $body: JQuery;
+  $editor: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  $dialog!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
     this.ui = $.summernote.ui;
     this.$body = $(document.body);
@@ -12,11 +22,11 @@ export default class ImageDialog {
     this.lang = this.options.langInfo;
   }
 
-  initialize() {
+  initialize(): void {
     let imageLimitation = '';
     if (this.options.maximumImageFileSize) {
       const unit = Math.floor(Math.log(this.options.maximumImageFileSize) / Math.log(1024));
-      const readableSize = (this.options.maximumImageFileSize / Math.pow(1024, unit)).toFixed(2) * 1 +
+      const readableSize = (this.options.maximumImageFileSize / Math.pow(1024, unit)).toFixed(2) as unknown as number * 1 +
                          ' ' + ' KMGTP'[unit] + 'B';
       imageLimitation = `<small>${this.lang.image.maximumFileSize + ' : ' + readableSize}</small>`;
     }
@@ -43,15 +53,15 @@ export default class ImageDialog {
       body: body,
       footer: footer,
       lang: this.lang,
-    }).render().appendTo($container);
+    }).render().appendTo($container!);
   }
 
-  destroy() {
+  destroy(): void {
     this.ui.hideDialog(this.$dialog);
     this.$dialog.remove();
   }
 
-  bindEnterKey($input, $btn) {
+  bindEnterKey($input: JQuery, $btn: JQuery): void {
     $input.on('keypress', (event) => {
       if (event.keyCode === key.code.ENTER) {
         event.preventDefault();
@@ -60,7 +70,7 @@ export default class ImageDialog {
     });
   }
 
-  show() {
+  show(): void {
     this.context.invoke('editor.saveRange');
     this.showImageDialog().then((data) => {
       // [workaround] hide dialog before restore range for IE range focus
@@ -88,8 +98,8 @@ export default class ImageDialog {
    * @param {jQuery} $dialog
    * @return {Promise}
    */
-  showImageDialog() {
-    return $.Deferred((deferred) => {
+  showImageDialog(): JQuery.Promise<FileList | string> {
+    return $.Deferred<FileList | string>((deferred) => {
       const $imageInput = this.$dialog.find('.note-image-input');
       const $imageUrl = this.$dialog.find('.note-image-url');
       const $imageBtn = this.$dialog.find('.note-image-btn');
@@ -99,7 +109,7 @@ export default class ImageDialog {
 
         // Cloning imageInput to clear element.
         $imageInput.replaceWith($imageInput.clone().on('change', (event) => {
-          deferred.resolve(event.target.files || event.target.value);
+          deferred.resolve((event.target as HTMLInputElement).files || (event.target as HTMLInputElement).value);
         }).val(''));
 
         $imageUrl.on('input paste propertychange', () => {
@@ -112,7 +122,7 @@ export default class ImageDialog {
 
         $imageBtn.on('click', (event) => {
           event.preventDefault();
-          deferred.resolve($imageUrl.val());
+          deferred.resolve($imageUrl.val() as string);
         });
 
         this.bindEnterKey($imageUrl, $imageBtn);
