@@ -460,6 +460,7 @@ export default class Editor {
   initialize() {
     // bind custom events
     this.$editable.on('keydown', (event) => {
+      this.selectFiller();
       if (event.keyCode === key.code.ENTER) {
         this.context.triggerEvent('enter', event);
       }
@@ -491,6 +492,7 @@ export default class Editor {
       }
     }).on('keyup', (event) => {
       this.setLastRange();
+      this.collapseFiller();
       this.context.triggerEvent('keyup', event);
     }).on('focus', (event) => {
       this.setLastRange();
@@ -506,6 +508,7 @@ export default class Editor {
     }).on('scroll', (event) => {
       this.context.triggerEvent('scroll', event);
     }).on('paste', (event) => {
+      this.selectFiller();
       this.setLastRange();
       this.history.recordChanges();
       this.context.triggerEvent('paste', event);
@@ -811,6 +814,7 @@ export default class Editor {
     // record what was typed since the last record, so that undoing the command
     // does not take it back as well
     this.history.recordChanges();
+    this.selectFiller();
   }
 
   /**
@@ -819,9 +823,43 @@ export default class Editor {
    */
   afterCommand(isPreventTrigger?: boolean) {
     this.normalizeContent();
+    this.collapseFiller();
     this.history.recordCommand();
     if (!isPreventTrigger) {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    }
+  }
+
+  /**
+   * The selected part of the filler that holds a new font until text is typed,
+   * see fontStyling().
+   */
+  getFillerRange(): WrappedRange | null {
+    const rng = range.create();
+    // The start can be at the end of the text before it (WebKit after bold).
+    const isInFiller = rng && this.editable.contains(rng.ec) &&
+      dom.isText(rng.ec) && rng.ec.nodeValue === dom.ZERO_WIDTH_NBSP_CHAR &&
+      ['', dom.ZERO_WIDTH_NBSP_CHAR].includes(rng.toString());
+    return isInFiller ? range.createFromNode(rng.ec) : null;
+  }
+
+  /**
+   * Select the filler, so that what comes next replaces it.
+   */
+  selectFiller() {
+    const rng = this.getFillerRange();
+    if (rng) {
+      this.setLastRange(rng.select());
+    }
+  }
+
+  /**
+   * Put the caret behind the filler, as browsers hide it while text is selected.
+   */
+  collapseFiller() {
+    const rng = this.getFillerRange();
+    if (rng) {
+      this.setLastRange(rng.collapse().select());
     }
   }
 
@@ -995,9 +1033,10 @@ export default class Editor {
   }
 
   fontStyling(target: string, value: string | number) {
-    const rng = this.getLastRange();
+    let rng = this.getLastRange();
 
     if ((rng as unknown) !== '') {
+      rng = rng.splitText(); // here, as the range has to be selected again
       const spans = this.style.styleNodes(rng) as HTMLElement[];
       this.$editor.find('.note-status-output').html('');
       $(spans).css(target, value);
@@ -1013,7 +1052,7 @@ export default class Editor {
           this.$editable.data(KEY_BOGUS, firstSpan);
         }
       } else {
-        rng.select();
+        this.setLastRange(rng.select());
       }
     } else {
       const noteStatusOutput = Date.now();
