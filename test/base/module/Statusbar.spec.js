@@ -56,9 +56,7 @@ describe('Statusbar', () => {
     expect($codable.height()).toBe(250);
   });
 
-  // FIXME: Statusbar reads options.minheight instead of options.minHeight.
-  //  - The editable is saved by its css, but the codable is not.
-  it.fails('should not shrink the codable below minHeight', () => {
+  it('should not shrink the codable below minHeight', () => {
     createEditor({ minHeight: 100 });
     dragStatusbar(-1000);
     expect($codable.height()).toBe(100);
