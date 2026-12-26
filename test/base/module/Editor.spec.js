@@ -763,6 +763,20 @@ describe('Editor', () => {
       expect(onMediaDelete).toHaveBeenCalledOnce();
       expect($editable[0].contains(editor.getLastRange().sc)).toBe(true);
     });
+
+    it('should keep the last range when the texts around an image are merged', () => {
+      $editable.appendTo('body');
+      context.invoke('code', '<p>hello<img>world</p>');
+      const $img = $editable.find('img');
+      range.create($img[0].nextSibling, 2).select();
+      editor.setLastRange();
+      editor.saveTarget($img[0]);
+
+      editor.removeMedia();
+      editor.insertText('X');
+
+      expectContents(context, '<p>hellowoXrld</p>');
+    });
   });
 
   describe('fontSize', () => {

@@ -1176,5 +1176,11 @@ export default class Editor {
    */
   normalizeContent() {
     this.$editable[0].normalize();
+
+    // Merging texts removes nodes. The selection moves along, the last range does not.
+    const last = this.lastRange;
+    if (last && !(this.editable.contains(last.sc) && this.editable.contains(last.ec))) {
+      this.setLastRange();
+    }
   }
 }
