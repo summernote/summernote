@@ -442,8 +442,7 @@ export interface ComponentOptions {
 
 /** Creates a component from its children, its options, or both. */
 export interface ComponentFactory<O extends ComponentOptions = ComponentOptions> {
-  (children: (Component | JQuery)[], options?: O): Component;
-  (options?: O): Component;
+  (childrenOrOptions?: Component[] | O, options?: O): Component;
 }
 
 export interface ButtonOptions extends ComponentOptions {
@@ -504,7 +503,7 @@ export interface UI {
   airEditor: ComponentFactory;
   airEditable: ComponentFactory;
   buttonGroup: ComponentFactory;
-  button: ComponentFactory<ButtonOptions>;
+  button(options: ButtonOptions): Component;
   dropdown: ComponentFactory<DropdownOptions>;
   dropdownCheck: ComponentFactory<DropdownOptions>;
   dropdownButtonContents(contents: string, options: Settings): string;

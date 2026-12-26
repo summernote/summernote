@@ -27,6 +27,7 @@ import VideoDialog from './module/VideoDialog';
 import HelpDialog from './module/HelpDialog';
 import AirPopover from './module/AirPopover';
 import HintPopover from './module/HintPopover';
+import type { Settings } from './types';
 
 $.summernote = $.extend($.summernote, {
   version,
@@ -367,5 +368,5 @@ $.summernote = $.extend($.summernote, {
       'unorderedlist': 'note-icon-unorderedlist',
       'video': 'note-icon-video',
     },
-  },
+  } satisfies Omit<Settings, 'id'>,
 });

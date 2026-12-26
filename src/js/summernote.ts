@@ -2,6 +2,7 @@ import $ from 'jquery';
 import env from './core/env';
 import lists from './core/lists';
 import Context from './Context';
+import type { Settings } from './types';
 
 $.fn.extend({
   /**
@@ -10,12 +11,12 @@ $.fn.extend({
    * @param {Object|String}
    * @return {this}
    */
-  summernote: function() {
+  summernote: function(this: JQuery) {
     const type = typeof(lists.head(arguments));
     const isExternalAPICalled = type === 'string';
     const hasInitOptions = type === 'object';
 
-    const options = $.extend({}, $.summernote.options, hasInitOptions ? lists.head(arguments) : {});
+    const options: Settings = $.extend({}, $.summernote.options, hasInitOptions ? lists.head(arguments) : {});
 
     // Update options
     options.langInfo = $.extend(true, {}, $.summernote.lang['en-US'], $.summernote.lang[options.lang]);
@@ -33,9 +34,9 @@ $.fn.extend({
 
     const $note = this.first();
     if ($note.length) {
-      const context = $note.data('summernote');
+      const context: Context = $note.data('summernote');
       if (isExternalAPICalled) {
-        return context.invoke.apply(context, lists.from(arguments));
+        return context.invoke.apply(context, lists.from(arguments) as [string, ...unknown[]]);
       } else if (options.focus) {
         context.invoke('editor.focus');
       }

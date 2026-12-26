@@ -1,18 +1,27 @@
 import $ from 'jquery';
+import type { Component, ComponentFactory, ComponentOptions } from './types';
 
-class Renderer {
-  constructor(markup, children, options, callback) {
+/** Fills the new element of a component in. */
+export type RenderCallback<O extends ComponentOptions> = ($node: JQuery, options: O) => void;
+
+class Renderer<O extends ComponentOptions> implements Component {
+  markup: string;
+  children: Component[];
+  options: O | undefined;
+  callback: RenderCallback<O> | undefined;
+
+  constructor(markup: string, children: Component[], options?: O, callback?: RenderCallback<O>) {
     this.markup = markup;
     this.children = children;
     this.options = options;
     this.callback = callback;
   }
 
-  render($parent) {
+  render($parent?: JQuery): JQuery {
     const $node = $(this.markup);
 
     if (this.options && this.options.contents) {
-      $node.html(this.options.contents);
+      $node.html(this.options.contents as JQuery.htmlString | JQuery.Node);
     }
 
     if (this.options && this.options.className) {
@@ -37,7 +46,7 @@ class Renderer {
     }
 
     if (this.callback) {
-      this.callback($node, this.options);
+      this.callback($node, this.options as O);
     }
 
     if (this.options && this.options.callback) {
@@ -53,10 +62,13 @@ class Renderer {
 }
 
 export default {
-  create: (markup, callback) => {
+  create: <O extends ComponentOptions = ComponentOptions>(
+    markup: string,
+    callback?: RenderCallback<O>
+  ): ComponentFactory<O> => {
     return function() {
       const options = typeof arguments[1] === 'object' ? arguments[1] : arguments[0];
-      let children = Array.isArray(arguments[0]) ? arguments[0] : [];
+      let children: Component[] = Array.isArray(arguments[0]) ? arguments[0] : [];
       if (options && options.children) {
         children = options.children;
       }

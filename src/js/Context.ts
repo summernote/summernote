@@ -2,18 +2,29 @@ import $ from 'jquery';
 import func from './core/func';
 import lists from './core/lists';
 import dom from './core/dom';
+import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from './types';
 
+type Methods = Record<string, (...args: unknown[]) => unknown>;
+
+/** One editor. Modules and plugins get it as their first argument. */
 export default class Context {
+  $note: JQuery;
+  memos: Record<string, Memo>;
+  modules: Record<string, Module>;
+  layoutInfo: LayoutInfo;
+  options: Settings;
+  ui: UI;
+
   /**
    * @param {jQuery} $note
    * @param {Object} options
    */
-  constructor($note, options) {
+  constructor($note: JQuery, options: Settings) {
     this.$note = $note;
 
     this.memos = {};
     this.modules = {};
-    this.layoutInfo = {};
+    this.layoutInfo = {} as LayoutInfo;
     this.options = $.extend(true, {}, options);
 
     // init ui with options
@@ -26,7 +37,7 @@ export default class Context {
   /**
    * create layout and initialize modules and other resources
    */
-  initialize() {
+  initialize(): this {
     this.layoutInfo = this.ui.createLayout(this.$note);
     this._initialize();
     this.$note.hide();
@@ -36,7 +47,7 @@ export default class Context {
   /**
    * destroy modules and other resources and remove layout
    */
-  destroy() {
+  destroy(): void {
     this._destroy();
     this.$note.removeData('summernote');
     this.ui.removeLayout(this.$note, this.layoutInfo);
@@ -45,7 +56,7 @@ export default class Context {
   /**
    * destory modules and other resources and initialize it again
    */
-  reset() {
+  reset(): void {
     const disabled = this.isDisabled();
     this.code(dom.emptyPara);
     this._destroy();
@@ -56,7 +67,7 @@ export default class Context {
     }
   }
 
-  _initialize() {
+  _initialize(): void {
     // set own id
     this.options.id = func.uniqueId(Date.now());
     // set default container for tooltips, popovers, and dialogs
@@ -80,7 +91,7 @@ export default class Context {
     });
   }
 
-  _destroy() {
+  _destroy(): void {
     // destroy modules with reversed order
     Object.keys(this.modules)
       .reverse()
@@ -95,12 +106,14 @@ export default class Context {
     this.triggerEvent('destroy', this);
   }
 
-  code(html) {
+  code(html?: undefined): string;
+  code(html: string): void;
+  code(html?: string): string | void {
     const isActivated = this.invoke('codeview.isActivated');
 
     if (html === undefined) {
       this.invoke('codeview.sync');
-      return isActivated ? this.layoutInfo.codable.val() : this.layoutInfo.editable.html();
+      return isActivated ? this.layoutInfo.codable.val() as string : this.layoutInfo.editable.html();
     } else {
       if (isActivated) {
         this.invoke('codeview.sync', html);
@@ -112,18 +125,18 @@ export default class Context {
     }
   }
 
-  isDisabled() {
+  isDisabled(): boolean {
     return this.layoutInfo.editable.attr('contenteditable') === 'false';
   }
 
-  enable() {
+  enable(): void {
     this.layoutInfo.editable.attr('contenteditable', 'true');
     this.invoke('toolbar.activate', true);
     this.triggerEvent('disable', false);
     this.options.editing = true;
   }
 
-  disable() {
+  disable(): void {
     // close codeview if codeview is opend
     if (this.invoke('codeview.isActivated')) {
       this.invoke('codeview.deactivate');
@@ -136,18 +149,19 @@ export default class Context {
     this.triggerEvent('disable', true);
   }
 
+  triggerEvent(namespace: string, ...args: unknown[]): void;
   triggerEvent() {
-    const namespace = lists.head(arguments);
+    const namespace: string = lists.head(arguments);
     const args = lists.tail(lists.from(arguments));
 
-    const callback = this.options.callbacks[func.namespaceToCamel(namespace, 'on')];
+    const callback = this.options.callbacks[func.namespaceToCamel(namespace, 'on') as `on${string}`];
     if (callback) {
       callback.apply(this.$note[0], args);
     }
     this.$note.trigger('summernote.' + namespace, args);
   }
 
-  initializeModule(key) {
+  initializeModule(key: string): void {
     const module = this.modules[key];
     module.shouldInitialize = module.shouldInitialize || func.ok;
     if (!module.shouldInitialize()) {
@@ -165,21 +179,23 @@ export default class Context {
     }
   }
 
-  module(key, ModuleClass, withoutIntialize) {
+  module(key: string): Module | undefined;
+  module(key: string, ModuleClass: ModuleConstructor, withoutIntialize?: boolean): void;
+  module(key: string, ModuleClass?: ModuleConstructor, withoutIntialize?: boolean): Module | undefined | void {
     if (arguments.length === 1) {
       return this.modules[key];
     }
 
-    this.modules[key] = new ModuleClass(this);
+    this.modules[key] = new (ModuleClass as new (context: Context) => Module)(this);
 
     if (!withoutIntialize) {
       this.initializeModule(key);
     }
   }
 
-  removeModule(key) {
+  removeModule(key: string): void {
     const module = this.modules[key];
-    if (module.shouldInitialize()) {
+    if (module.shouldInitialize!()) {
       if (module.events) {
         dom.detachEvents(this.$note, module.events);
       }
@@ -192,14 +208,16 @@ export default class Context {
     delete this.modules[key];
   }
 
-  memo(key, obj) {
+  memo(key: string): Memo;
+  memo(key: string, obj: Memo): void;
+  memo(key: string, obj?: Memo): Memo {
     if (arguments.length === 1) {
       return this.memos[key];
     }
     this.memos[key] = obj;
   }
 
-  removeMemo(key) {
+  removeMemo(key: string): void {
     if (this.memos[key] && this.memos[key].destroy) {
       this.memos[key].destroy();
     }
@@ -210,14 +228,14 @@ export default class Context {
   /**
    * Some buttons need to change their visual style immediately once they get pressed
    */
-  createInvokeHandlerAndUpdateState(namespace, value) {
+  createInvokeHandlerAndUpdateState(namespace: string, value?: unknown): (event: JQuery.TriggeredEvent) => void {
     return (event) => {
       this.createInvokeHandler(namespace, value)(event);
       this.invoke('buttons.updateCurrentStyle');
     };
   }
 
-  createInvokeHandler(namespace, value) {
+  createInvokeHandler(namespace: string, value?: unknown): (event: JQuery.TriggeredEvent) => void {
     return (event) => {
       event.preventDefault();
       const $target = $(event.target);
@@ -225,8 +243,14 @@ export default class Context {
     };
   }
 
+  /**
+   * Calls `module.method`. A name without a dot is a method of the context, or
+   * else of the editor. Returns `undefined` if there is no such method.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  invoke(namespace: string, ...args: unknown[]): any;
   invoke() {
-    const namespace = lists.head(arguments);
+    const namespace: string = lists.head(arguments);
     const args = lists.tail(lists.from(arguments));
 
     const splits = namespace.split('.');
@@ -235,9 +259,9 @@ export default class Context {
     const methodName = hasSeparator ? lists.last(splits) : lists.head(splits);
 
     const module = this.modules[moduleName || 'editor'];
-    if (!moduleName && this[methodName]) {
-      return this[methodName].apply(this, args);
-    } else if (module && module[methodName] && module.shouldInitialize()) {
+    if (!moduleName && (this as unknown as Methods)[methodName]) {
+      return (this as unknown as Methods)[methodName].apply(this, args);
+    } else if (module && module[methodName] && module.shouldInitialize!()) {
       return module[methodName].apply(module, args);
     }
   }

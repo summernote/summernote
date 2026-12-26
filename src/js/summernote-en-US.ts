@@ -1,4 +1,5 @@
 import $ from 'jquery';
+import type { LangInfo } from './types';
 
 $.summernote = $.summernote || {
   lang: {},
@@ -162,5 +163,5 @@ $.extend(true, $.summernote.lang, {
     output: {
       noSelection: 'No Selection Made!',
     },
-  },
+  } satisfies LangInfo,
 });
