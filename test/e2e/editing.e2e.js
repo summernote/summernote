@@ -34,6 +34,70 @@ test.describe('paragraphs', () => {
 
     await editor.expectHtml('<p>one</p><p>-two</p>');
   });
+
+  test.describe('scrolling after Enter', () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `<p>line ${i}</p>`).join('');
+
+    async function open(editor, options) {
+      await editor.open({ html: lines, options });
+      // below the editor, so that the page could scroll as well
+      await editor.page.evaluate(() => window.$('body').append('<div style="height: 3000px"></div>'));
+      await editor.focus();
+    }
+
+    /** Put the caret into the line and scroll it to the bottom or the middle. */
+    function moveTo(editor, line, offset, block) {
+      return editor.editable.evaluate((node, [line, offset, block]) => {
+        const p = node.children[line];
+        window.getSelection().collapse(p.firstChild, offset);
+        const space = node.clientHeight - p.offsetHeight;
+        node.scrollTop += p.getBoundingClientRect().top - node.getBoundingClientRect().top - (block === 'end' ? space : space / 2);
+      }, [line, offset, block]);
+    }
+
+    /** Where the line is in the visible part of the editor, and the scroll positions. */
+    function measure(editor, line) {
+      return editor.editable.evaluate((node, line) => {
+        const box = node.getBoundingClientRect();
+        const p = node.children[line];
+        const text = document.createRange();
+        text.selectNodeContents(p);
+        const rect = (p.textContent ? text : p).getBoundingClientRect();
+        return {
+          above: box.top + node.clientTop - rect.top,
+          below: rect.bottom - (box.top + node.clientTop + node.clientHeight),
+          top: node.scrollTop,
+          page: window.scrollY,
+        };
+      }, line);
+    }
+
+    for (const [name, offset] of [['in front of text', 2], ['at the end of a line', 7]]) {
+      test(`shows the new line when the caret was at the bottom, ${name}`, async({ editor }) => {
+        await open(editor, { height: 150 });
+        await moveTo(editor, 10, offset, 'end');
+        await editor.press('Enter');
+
+        await expect(editor.editable.locator('p')).toHaveCount(21);
+        const { above, below, page } = await measure(editor, 11);
+        expect(below).toBeLessThanOrEqual(0);
+        expect(above).toBeLessThanOrEqual(0);
+        expect(page).toBe(0);
+      });
+    }
+
+    test('stays where it is when the new line is visible', async({ editor }) => {
+      await open(editor, { height: 150 });
+      await moveTo(editor, 10, 2, 'middle');
+      const before = await measure(editor, 10);
+      await editor.press('Enter');
+
+      await expect(editor.editable.locator('p')).toHaveCount(21);
+      const after = await measure(editor, 11);
+      expect(after.top).toBe(before.top);
+      expect(after.page).toBe(before.page);
+    });
+  });
 });
 
 test.describe('shortcuts', () => {

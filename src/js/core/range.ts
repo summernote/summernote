@@ -244,14 +244,18 @@ class WrappedRange {
   }
 
   /**
-   * Moves the scrollbar to start container(sc) of current range
+   * Scrolls the container down if the start of the range is below its visible part
    *
    * @return {WrappedRange}
    */
   scrollIntoView(container: HTMLElement) {
-    const height = $(container).height()!;
-    if (container.scrollTop + height < (this.sc as HTMLElement).offsetTop) {
-      container.scrollTop += Math.abs(container.scrollTop + height - (this.sc as HTMLElement).offsetTop);
+    container = $(container)[0]; // may be a jQuery object
+    const element = (dom.isElement(this.sc) ? this.sc : this.sc.parentNode) as Element;
+    // a caret in an empty paragraph has no rectangle of its own
+    const rect = this.collapse(true).getClientRects()[0] || element.getBoundingClientRect();
+    const bottom = container.getBoundingClientRect().top + container.clientTop + container.clientHeight;
+    if (rect.bottom > bottom) {
+      container.scrollTop += Math.ceil(rect.bottom - bottom);
     }
 
     return this;
