@@ -54,7 +54,6 @@
     "rollup-plugin-external-globals": "^0.11.0",
     "sass": "^1.26.3",
     "vite": "^5.4.9",
-    "vite-plugin-banner": "^0.8.0",
     "vitest": "^1.6.0",
     "webdriverio": "^8.35.1",
     "webfont": "^11.1.1"
