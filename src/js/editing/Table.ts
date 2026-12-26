@@ -273,7 +273,7 @@ export default class Table {
       TableResultAction.requestAction.Add, $(currentTr).closest('table')[0], position === 'top');
     const actions = vTable.getActionList();
     const baseRow = vTable.getBaseRow();
-    const trAttributes = this.recoverAttributes($(baseRow));
+    const trAttributes = this.recoverAttributes(baseRow);
     const html = $('<tr' + trAttributes + '></tr>');
 
     for (let idCell = 0; idCell < actions.length; idCell++) {
@@ -338,14 +338,14 @@ export default class Table {
   * @param {object} Element to recover attributes.
   * @return {string} Copied string elements.
   */
-  recoverAttributes(el: Element | JQuery | null | undefined): string {
+  recoverAttributes(el: Element | null | undefined): string {
     let resultStr = '';
 
     if (!el) {
       return resultStr;
     }
 
-    const attrList = (el as Element).attributes || [];
+    const attrList = el.attributes;
 
     for (let i = 0; i < attrList.length; i++) {
       if (attrList[i].name.toLowerCase() === 'id') {

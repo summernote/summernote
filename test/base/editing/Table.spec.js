@@ -729,4 +729,16 @@ describe('base:editing.Table', () => {
       expect(failures.slice(0, 3), `${failures.length} broken tables`).toEqual([]);
     });
   });
+
+  it('should copy the attributes of the row except its id to a new row', () => {
+    ['top', 'bottom'].forEach((position) => {
+      const $cont = $('<div class="note-editable"><table><tbody>' +
+        '<tr id="r" class="odd" style="color: red;"><td>a</td></tr></tbody></table></div>');
+      table.addRow(range.create($cont.find('td')[0].firstChild, 0), position);
+
+      const $added = $cont.find('tr').not('#r');
+      expect($added, position).toHaveLength(1);
+      expect($added[0].outerHTML, position).toBe('<tr class="odd" style="color: red;"><td><br></td></tr>');
+    });
+  });
 });
