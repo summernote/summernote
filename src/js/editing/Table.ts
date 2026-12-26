@@ -48,6 +48,21 @@ function setSpan(cell: HTMLTableCellElement, name: 'rowSpan' | 'colSpan', count:
   }
 }
 
+/** Create an element with the attributes of another one, except its id and the given one. */
+function createLike<K extends 'tr' | 'td'>(name: K, base: Element, except?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(name);
+  Array.from(base.attributes)
+    .filter((attr) => attr.name !== 'id' && attr.name !== except)
+    .forEach((attr) => node.setAttributeNode(attr.cloneNode() as Attr));
+  return node;
+}
+
+function createCell(base: Element, except: string) {
+  const cell = createLike('td', base, except);
+  cell.innerHTML = dom.blank;
+  return cell;
+}
+
 /**
  * @class Create a virtual table to create what actions to do in change.
  * @param {object} startPoint Cell selected to apply change.
@@ -273,15 +288,13 @@ export default class Table {
       TableResultAction.requestAction.Add, $(currentTr).closest('table')[0], position === 'top');
     const actions = vTable.getActionList();
     const baseRow = vTable.getBaseRow();
-    const trAttributes = this.recoverAttributes(baseRow);
-    const html = $('<tr' + trAttributes + '></tr>');
+    const newRow = createLike('tr', baseRow);
 
     for (let idCell = 0; idCell < actions.length; idCell++) {
       const currentCell = actions[idCell];
-      const tdAttributes = this.recoverAttributes(currentCell.baseCell);
       switch (currentCell.action) {
         case TableResultAction.resultAction.AddCell:
-          html.append($('<td' + tdAttributes + '>' + dom.blank + '</td>').removeAttr('rowspan'));
+          newRow.append(createCell(currentCell.baseCell, 'rowspan'));
           break;
         case TableResultAction.resultAction.SumSpanCount:
           if (currentCell.baseCell.rowSpan) { setSpan(currentCell.baseCell, 'rowSpan', currentCell.baseCell.rowSpan + 1); }
@@ -290,9 +303,9 @@ export default class Table {
     }
 
     if (position === 'top') {
-      $(baseRow).before(html);
+      $(baseRow).before(newRow);
     } else {
-      $(baseRow).after(html);
+      $(baseRow).after(newRow);
     }
   }
 
@@ -313,11 +326,10 @@ export default class Table {
 
     for (let actionIndex = 0; actionIndex < actions.length; actionIndex++) {
       const currentCell = actions[actionIndex];
-      const tdAttributes = this.recoverAttributes(currentCell.baseCell);
       switch (currentCell.action) {
         case TableResultAction.resultAction.AddCell:
           {
-            const newTd = $('<td' + tdAttributes + '>' + dom.blank + '</td>').removeAttr('colspan');
+            const newTd = createCell(currentCell.baseCell, 'colspan');
             if (position === 'right') {
               $(currentCell.baseCell).after(newTd);
             } else {
@@ -330,36 +342,6 @@ export default class Table {
           break;
       }
     }
-  }
-
-  /*
-  * Copy attributes from element.
-  *
-  * @param {object} Element to recover attributes.
-  * @return {string} Copied string elements.
-  */
-  recoverAttributes(el: Element | null | undefined): string {
-    let resultStr = '';
-
-    if (!el) {
-      return resultStr;
-    }
-
-    const attrList = el.attributes;
-
-    for (let i = 0; i < attrList.length; i++) {
-      if (attrList[i].name.toLowerCase() === 'id') {
-        continue;
-      }
-
-      if (attrList[i].specified) {
-        // the value is parsed again: a quote in it must not end it
-        const value = attrList[i].value.replace(/[&'<>]/g, (char) => '&#' + char.charCodeAt(0) + ';');
-        resultStr += ' ' + attrList[i].name + '=\'' + value + '\'';
-      }
-    }
-
-    return resultStr;
   }
 
   /**

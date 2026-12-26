@@ -11,8 +11,8 @@ const ANIMATED_ATTRIBUTE = /^(?:from|to|by|values)$/;
 // Their contents are text in one place and elements in another, e.g. in an svg.
 const RAW_NAMES = 'iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp';
 const RAW = new RegExp(`^(?:${RAW_NAMES})$`);
-const RAW_TAG = new RegExp(`<(?:${RAW_NAMES})(?![^\\s/>])`, 'i');
-const EMPTY_FRAME = /<iframe(?:\s[^<>]*)?><\/iframe>/gi;
+// An <iframe> without contents is harmless.
+const RAW_TAG = new RegExp(`<(?!iframe(?:\\s[^<>]*)?></iframe>)(?:${RAW_NAMES})(?![^\\s/>])`, 'i');
 
 // Not text to read, unlike the contents of other elements that are not allowed.
 const REMOVED_WITH_CONTENTS = new RegExp(`^(?:${RAW_NAMES}|applet|embed|frame|frameset|object|svg|math|template)$`);
@@ -93,7 +93,7 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
 function isStable(markup: string, isForbidden: IsForbidden) {
   // before jQuery 3.5, .html() changes the markup first
   const markups = [markup, $.htmlPrefilter(markup)];
-  if (RAW_TAG.test(markup.replace(EMPTY_FRAME, ''))) {
+  if (RAW_TAG.test(markup)) {
     // Not every browser escapes the "<" of an attribute.
     markups.push(...markups.map(decode));
   }
@@ -237,7 +237,7 @@ export default function disarm(markup: string, isForbidden: IsForbidden, depth =
   // out by an element whose contents are text, or by the prefilter.
   const filtered = $.htmlPrefilter(result);
   if (
-    (RAW_TAG.test(result.replace(EMPTY_FRAME, '')) && !isHarmless(result, isForbidden)) ||
+    (RAW_TAG.test(result) && !isHarmless(result, isForbidden)) ||
     (filtered !== result && !isHarmless(filtered, isForbidden))
   ) {
     removeMarkupInRaw(contents);
