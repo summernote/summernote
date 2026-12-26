@@ -1,3 +1,4 @@
+// Former name of summernote-eu-ES.js, for the pages that load it. Use that one.
 (function($) {
   $.extend(true, $.summernote.lang, {
     'es-EU': {
