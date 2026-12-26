@@ -25,6 +25,8 @@ jobs:
           registry-url: 'https://registry.npmjs.org/'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      # the unit tests run in Chromium
+      - run: npx playwright install --with-deps chromium
       - run: pnpm verify
       - run: pnpm build
       - run: pnpm check:package

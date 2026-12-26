@@ -1,4 +1,5 @@
 import $ from 'jquery';
+import sanitize from '../core/sanitize';
 
 export default class Dropzone {
   constructor(context) {
@@ -90,20 +91,54 @@ export default class Dropzone {
       // stop the browser from opening the dropped content
       event.preventDefault();
 
+      if (this.context.isDisabled()) {
+        return;
+      }
+
       if (dataTransfer && dataTransfer.files && dataTransfer.files.length) {
         this.$editable.trigger('focus');
         this.context.invoke('editor.insertImagesOrCallback', dataTransfer.files);
       } else {
-        // The types are alternatives of the same content, so insert only one:
-        // the richest that fits. Other types are not meant to be read as HTML.
-        const content = ['text/html', 'text/plain', 'text/uri-list']
-          .map((type) => dataTransfer.getData(type))
-          .find((content) => content && !this.context.invoke('editor.isLimited', content.length));
-        if (content) {
-          this.context.invoke('editor.pasteHTML', content);
-        }
+        this.insertContents(dataTransfer);
       }
     }).on('dragover', false); // prevent default dragover event
+  }
+
+  /**
+   * The types are alternatives of the same content, so insert only one: the
+   * richest that fits. Other types are not meant to be inserted.
+   *
+   * @param {DataTransfer} dataTransfer
+   */
+  insertContents(dataTransfer) {
+    const fits = (data) => data && !this.context.invoke('editor.isLimited', data.length);
+
+    const markup = dataTransfer.getData('text/html');
+    if (fits(markup)) {
+      const contents = this.sanitize(markup);
+      if (contents.hasChildNodes()) {
+        this.context.invoke('editor.insertContents', contents);
+        return;
+      }
+    }
+
+    const text = ['text/plain', 'text/uri-list'].map((type) => dataTransfer.getData(type)).find(fits);
+    if (text) {
+      this.context.invoke('editor.pasteText', text.replace(/\r\n?/g, '\n').replace(/\n+$/, ''));
+    }
+  }
+
+  /**
+   * Dropped HTML may come from any page or application, and unlike its own drop
+   * or paste, the browser does not sanitize what a script inserts.
+   *
+   * @param {String} markup
+   * @return {HTMLElement}
+   */
+  sanitize(markup) {
+    // The filter of the code view may be customized, so it applies here as well.
+    // It edits a string, which can turn an attribute into markup: sanitize last.
+    return sanitize(this.context.invoke('codeview.purify', sanitize(markup).innerHTML));
   }
 
   destroy() {

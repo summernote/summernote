@@ -418,7 +418,9 @@ export default class Table {
       }
 
       if (attrList[i].specified) {
-        resultStr += ' ' + attrList[i].name + '=\'' + attrList[i].value + '\'';
+        // the value is parsed again: a quote in it must not end it
+        const value = attrList[i].value.replace(/[&'<>]/g, (char) => '&#' + char.charCodeAt(0) + ';');
+        resultStr += ' ' + attrList[i].name + '=\'' + value + '\'';
       }
     }
 

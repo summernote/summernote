@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { build, transformWithEsbuild } from 'vite';
-import AdmZip from 'adm-zip';
+import { zipSync } from 'fflate';
 import { banners, createBundleConfig, createConfig, targets, version } from '../vite.config.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -58,11 +58,24 @@ for (const style of Object.keys(targets)) {
 
 // Compress them all into a zip file for releasing. The archive is written after
 // it is filled, so it does not contain itself.
-const zip = new AdmZip();
 const zipFilename = `summernote-${version}-dist.zip`;
 console.log(`Compressing dist files into ${zipFilename} ...`);
-zip.addLocalFolder(distDir);
-zip.writeZip(path.join(distDir, zipFilename));
+const entries = {};
+for (const name of fs.readdirSync(distDir, { recursive: true }).sort()) {
+  const file = path.join(distDir, name);
+  const stat = fs.statSync(file);
+  const isDirectory = stat.isDirectory();
+  // not the mode of the file: Windows has none that other systems could use
+  const mode = isDirectory ? 0o40755 : 0o100644;
+
+  // zip paths use slashes on every platform, and a trailing one for directories
+  entries[name.split(path.sep).join('/') + (isDirectory ? '/' : '')] = [
+    isDirectory ? new Uint8Array() : fs.readFileSync(file),
+    // Unix file modes, or some tools extract unreadable files
+    { mtime: stat.mtime, os: 3, attrs: (mode << 16) >>> 0, level: isDirectory ? 0 : 6 },
+  ];
+}
+fs.writeFileSync(path.join(distDir, zipFilename), zipSync(entries));
 
 // The package is `"type": "module"` for the sake of its own scripts, but the
 // published files are UMD. Without this, Node.js and bundlers parse them as ES

@@ -1,7 +1,11 @@
 # Install scripts run only for the packages allowed here.
 onlyBuiltDependencies:
   - esbuild
-# Drivers for browsers that the tests do not use.
+# Compiles from source only when there is no prebuilt binary for the platform.
 ignoredBuiltDependencies:
-  - edgedriver
-  - geckodriver
+  - '@parcel/watcher'
+
+# Only for patched versions that no release of the parent package accepts.
+overrides:
+  # webfont 11 asks for ^0.4.23, and webfont 12 needs Node.js 24.
+  webfont>xml2js: ^0.6.2

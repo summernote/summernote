@@ -10,7 +10,13 @@
     "no-useless-escape": 0,
     "no-unused-expressions": 0,
     "chai-friendly/no-unused-expressions": 2,
-    "comma-dangle": ["error", "always-multiline"]
+    "comma-dangle": ["error", {
+      "arrays": "always-multiline",
+      "objects": "always-multiline",
+      "imports": "always-multiline",
+      "exports": "always-multiline",
+      "functions": "ignore"
+    }]
   },
   "overrides": [
     // Layers: core <- editing <- module, and no style imports from src/js.
@@ -51,8 +57,8 @@
     "mocha": true,
     "node": true
   },
-  "parser": "@babel/eslint-parser",
   "parserOptions": {
+    "ecmaVersion": "latest",
     "sourceType": "module",
   }
 }

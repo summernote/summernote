@@ -68,6 +68,25 @@ describe('AutoReplace', () => {
     expect($editable.text()).toBe('omw');
   });
 
+  it('should take an answer while the next key is down', () => {
+    typeAfter('x', key.code.RIGHT);
+    const answers = [];
+    match.mockImplementation((keyword, callback) => answers.push(() => callback({ omw: 'on my way' }[keyword])));
+    $editable.html('<p>omw</p>');
+    const text = $editable.find('p')[0].firstChild;
+    select(text, 3);
+    dispatchKey($editable[0], 'keydown', 190, { key: '.' });
+    text.appendData('.');
+    select(text, 4);
+    dispatchKey($editable[0], 'keyup', 190, { key: '.' });
+
+    dispatchKey($editable[0], 'keydown', key.code.SPACE);
+    answers[0]();
+    dispatchKey($editable[0], 'keyup', key.code.SPACE);
+    answers.slice(1).forEach((answer) => answer());
+    expect($editable.text()).toBe('on my way.');
+  });
+
   it('should not take a letter for a punctuation mark', () => {
     typeAfter('omw', 186, '\u00fc'); // the semicolon key on a German keyboard
     expect(match).not.toHaveBeenCalled();

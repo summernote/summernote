@@ -38,6 +38,8 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # the unit tests run in Chromium
+      - run: npx playwright install --with-deps chromium
       - run: pnpm test
       - run: pnpm build
       - run: pnpm check:package
