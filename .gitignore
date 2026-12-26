@@ -58,3 +58,15 @@ selenium-debug.log
 
 # build files
 dist/
+
+# yarn
+.yarn/
+
+# playwright
+test-results/
+playwright-report/
+
+# claude code (personal settings and worktrees)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
