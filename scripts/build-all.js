@@ -48,7 +48,7 @@ for (const file of fs.readdirSync(langDir).filter(name => name.endsWith('.js')))
 // English is part of every bundle, so its source is a module in `src/js`, but it
 // has always been published next to the other languages as well
 for (const minify of [true, false]) {
-  await build(createBundleConfig('/src/js/summernote-en-US.js', 'lang/summernote-en-US', { minify }));
+  await build(createBundleConfig('/src/js/summernote-en-US.ts', 'lang/summernote-en-US', { minify }));
 }
 
 for (const style of Object.keys(targets)) {

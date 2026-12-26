@@ -1,5 +1,5 @@
 import $ from 'jquery';
-import '@/js/settings.js';
+import '@/js/settings';
 import renderer from '@/js/renderer';
 
 import './summernote-bs4.scss';

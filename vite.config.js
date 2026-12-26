@@ -34,7 +34,7 @@ const defaultStyle = 'lite';
  * Returns a fresh config that builds one style, either readable or minified.
  */
 function createConfig(style, options) {
-  return createBundleConfig(`/src/styles/${style}/summernote-${style}.js`, targets[style], options);
+  return createBundleConfig(`/src/styles/${style}/summernote-${style}.ts`, targets[style], options);
 }
 
 /**
