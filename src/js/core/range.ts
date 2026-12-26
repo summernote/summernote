@@ -141,6 +141,108 @@ function pointToTextRange(point: BoundaryPoint): TextRange {
   return textRange;
 }
 
+/** An <hr> or a video has no children either, but is not blank. */
+function isBlank(node: Node | null | undefined): node is Node {
+  return !!node && dom.isEmpty(node) && (!dom.isVoid(node) || dom.isBR(node));
+}
+
+/** Text that only formats the markup. A non-breaking space is not. */
+function isBlankText(node: Node): boolean {
+  return dom.isText(node) && !/[^ \t\r\n\f]/.test(node.data);
+}
+
+/** Whether splitting or deleting left nothing in the node but empty elements. */
+function isLeftover(node: Node): boolean {
+  return dom.listDescendant(node, (child) => !dom.hasChildren(child)).every((leaf) => (
+    dom.isBR(leaf) || isBlankText(leaf) ||
+    (dom.isElement(leaf) && !dom.isVoid(leaf) && !leaf.attributes.length)
+  ));
+}
+
+function removeWithEmptyParents(node: Node) {
+  let current: Node | null = node;
+  do {
+    const parent: Node | null = current.parentNode;
+    dom.remove(current, true);
+    current = parent;
+  } while (current && !dom.isBodyContainer(current) && lists.all(current.childNodes, isBlankText));
+}
+
+/** Sibling nodes that are all inline or all blocks. */
+interface Run {
+  isInline: boolean;
+  nodes: Node[];
+}
+
+/**
+ * Split the child nodes into runs. Whitespace between blocks only formats the
+ * markup and would become a paragraph, so it is left out, and a comment there
+ * stays next to the blocks.
+ */
+function toRuns(container: Node): Run[] {
+  const childNodes: Node[] = lists.from(container.childNodes);
+  const isComment = (node: Node) => node.nodeType === Node.COMMENT_NODE;
+  const isFormatting = (nodes: Node[]) => nodes.every((node) => isBlankText(node) || isComment(node));
+
+  const runs: Run[] = lists.clusterBy(childNodes, (a, b) => dom.isInline(a) === dom.isInline(b))
+    .map((nodes) => ({ isInline: dom.isInline(nodes[0]), nodes }));
+  if (runs.length < 2) {
+    return runs;
+  }
+  return runs
+    .map((run) => (run.isInline && isFormatting(run.nodes) ? { isInline: false, nodes: run.nodes.filter(isComment) } : run))
+    .filter((run) => run.nodes.length);
+}
+
+/**
+ * Wrap the inline nodes around a point that is in no paragraph, or insert an
+ * empty paragraph if there are none.
+ *
+ * @return {BoundaryPoint} the same point in the paragraph
+ */
+function wrapPointWithPara(point: BoundaryPoint): BoundaryPoint {
+  const isPhrasing = (node: Node) => dom.isInline(node) && !dom.listDescendant(node, dom.isBlock).length;
+  // such as a <section>, which is unknown here and so taken for inline
+  const isWrapper = (node: Node) => dom.isInline(node) && !isPhrasing(node) && !/^T/i.test(node.nodeName);
+  const container = dom.ancestor(point.node, (node) => dom.isBodyContainer(node) || isWrapper(node));
+  if (!container) {
+    return point;
+  }
+
+  let child: Node | undefined;
+  if (point.node === container) {
+    child = [container.childNodes[point.offset], container.childNodes[point.offset - 1]].find((node) => node && isPhrasing(node));
+  } else {
+    child = lists.last(dom.listAncestor(point.node, (node) => node.parentNode === container));
+  }
+
+  if (child && isPhrasing(child)) {
+    const isNotPhrasing = func.not(isPhrasing);
+    const siblings = dom.listPrev(child, isNotPhrasing).reverse().concat(dom.listNext(child.nextSibling, isNotPhrasing));
+    const offset = point.offset - dom.position(siblings[0]);
+    const para = dom.wrap(siblings[0], 'p');
+    dom.appendChildNodes(para, lists.tail(siblings));
+    return point.node === container ? { node: para, offset } : point;
+  }
+
+  // between the items of a list or the cells of a table: move to the closest one
+  if (child) {
+    const items = dom.listDescendant(child, (node) => dom.isLi(node) || dom.isCell(node));
+    const rng = document.createRange();
+    rng.setStart(point.node, point.offset);
+    const next = items.find((item) => rng.comparePoint(item, 0) >= 0);
+    const item = next || lists.last(items);
+    if (item) {
+      const itemPoint = { node: item, offset: next ? 0 : dom.nodeLength(item) };
+      return dom.isLi(item) ? itemPoint : wrapPointWithPara(itemPoint);
+    }
+  }
+
+  const para = $(dom.emptyPara)[0];
+  container.insertBefore(para, (child ? child.nextSibling : container.childNodes[point.offset]) || null);
+  return { node: para, offset: 0 };
+}
+
 /**
    * Wrapped Range
    *
@@ -618,9 +720,7 @@ class WrappedRange {
     const info = dom.splitPoint(rng.getStartPoint(), dom.isInline(node));
     if (info.rightNode) {
       info.rightNode.parentNode!.insertBefore(node, info.rightNode);
-      // an <hr> or a video has no children either, but is not empty
-      const isBlank = dom.isEmpty(info.rightNode) && (!dom.isVoid(info.rightNode) || dom.isBR(info.rightNode));
-      if (isBlank && (doNotInsertPara || dom.isPara(node))) {
+      if (isBlank(info.rightNode) && (doNotInsertPara || dom.isPara(node))) {
         info.rightNode.parentNode!.removeChild(info.rightNode);
       }
     } else {
@@ -668,38 +768,62 @@ class WrappedRange {
    * @return {Node[]}
    */
   insertContents(container: Node): Node[] {
-    const childNodes: Node[] = lists.from(container.childNodes);
+    const runs = toRuns(container);
+    const hasBlock = runs.some((run) => !run.isInline);
+    const head = runs.length && runs[0].isInline ? runs.shift()!.nodes : [];
+    const tail = runs.length && runs[runs.length - 1].isInline ? runs.pop()!.nodes : [];
 
-    // Delete the contents once: the range is stale after that.
-    const rng = childNodes.some(dom.isInline) ? this.wrapBodyInlineWithPara().deleteContents() : this;
-
-    // Splitting at the start of a text leaves the text on the right, so move the
-    // point out to where it stays on the left of everything that is inserted.
+    // Only markup with inline nodes, even blank ones, replaces the contents.
+    const isReplaced = !this.isCollapsed() && lists.from(container.childNodes).some(dom.isInline);
+    const inlines = head.concat(tail);
+    let rng: WrappedRange = isReplaced || inlines.length ? this.normalize() : this;
+    if (isReplaced) {
+      rng = rng.deleteContents();
+    }
     let point = rng.getStartPoint();
-    while (dom.isLeftEdgePoint(point) && dom.isInline(point.node)) {
-      point = { node: point.node.parentNode!, offset: dom.position(point.node) };
+    let isPlaceholder = false;
+
+    // The head and the tail go into the paragraph at the point, next to each other.
+    if (inlines.length) {
+      if (!dom.ancestor(point.node, dom.isPara)) {
+        point = wrapPointWithPara(point);
+        isPlaceholder = dom.isEmpty(point.node);
+      }
+      const info = dom.splitPoint(point, true);
+      inlines.forEach((node) => info.container.insertBefore(node, info.rightNode || null));
+      point = { node: info.container, offset: dom.position(inlines[0]) + head.length };
     }
 
-    // from the last to the first
-    let next: Node | undefined;
-    childNodes.slice().reverse().forEach((node) => {
-      const isInline = dom.isInline(node);
-      if (!next) {
-        rng.insertNode(node, !isInline);
-      } else if (isInline === dom.isInline(next)) {
-        next.parentNode!.insertBefore(node, next);
-      } else {
-        const info = dom.splitPoint(point, isInline);
-        info.container.insertBefore(node, info.rightNode || null);
-        // the split left a <br> to hold the empty paragraph open
-        if (isInline && dom.isBR(node.nextSibling) && !node.previousSibling && !node.nextSibling.nextSibling) {
-          dom.remove(node.nextSibling);
+    // The blocks split the paragraph between the two.
+    if (hasBlock) {
+      const para = dom.ancestor(point.node, dom.isPara);
+      // at the end of an item or a paragraph there is nothing to split off
+      while (para && dom.isRightEdgePoint(point) && !dom.isBodyContainer(point.node)) {
+        point = { node: point.node.parentNode!, offset: dom.position(point.node) + 1 };
+      }
+      const isSplit = !dom.isBodyContainer(point.node);
+      const { container, rightNode } = dom.splitPoint(point, false);
+      runs.forEach((run) => {
+        const nodes = run.isInline ? [dom.appendChildNodes(dom.create('P'), run.nodes)] : run.nodes;
+        nodes.forEach((node) => container.insertBefore(node, rightNode || null));
+      });
+      if (!tail.length && rightNode && (isSplit || !para)) {
+        // the paragraph that the split made, if there was one to split
+        let first: Node = rightNode;
+        while (para && first.firstChild) {
+          first = first.firstChild;
+        }
+        const rightPara = para && dom.ancestor(first, dom.isPara);
+        if (rightPara ? isLeftover(rightPara) : isBlank(rightNode)) {
+          removeWithEmptyParents(rightPara || rightNode);
         }
       }
-      next = node;
-    });
+      if (para && !head.length && (tail.length || isPlaceholder || isReplaced) && isLeftover(para)) {
+        removeWithEmptyParents(para);
+      }
+    }
 
-    return childNodes;
+    return head.concat(...runs.map((run) => run.nodes), tail);
   }
 
   /**
