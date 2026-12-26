@@ -98,6 +98,27 @@ describe('Dropzone', () => {
     expect($editable.text()).not.toContain('https://');
   });
 
+  it('should insert the plain text if the html is over the limit', () => {
+    createEditor({ maxTextLength: 15 });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/plain', 'dropped');
+    dataTransfer.setData('text/html', '<b>dropped</b>');
+
+    drag('drop', $dropzone[0], dataTransfer);
+    expect($editable.text().match(/dropped/g)).toHaveLength(1);
+    expect($editable.find('b')).toHaveLength(0);
+  });
+
+  it('should not read other types as html', () => {
+    createEditor();
+    const before = $editable.html();
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('application/x-custom', '<b>dropped</b>');
+
+    drag('drop', $dropzone[0], dataTransfer);
+    expect($editable.html()).toBe(before);
+  });
+
   it('should insert dropped plain text', () => {
     createEditor();
     const dataTransfer = new DataTransfer();

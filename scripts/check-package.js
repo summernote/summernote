@@ -191,7 +191,13 @@ function createProject(dir, packageDir) {
     const describe = ${describe};
     const [version, style, ...ids] = process.argv.slice(2);
     try {
-      for (const id of ids) require(id);
+      for (const id of ids) {
+        require(id);
+        // the bundles contain English, so look before one of them is loaded
+        if (id.includes('/lang/') && !(require('jquery').summernote || { lang: {} }).lang['en-US']) {
+          throw new Error('did not add en-US');
+        }
+      }
     } catch (error) {
       console.log(JSON.stringify({ problem: 'failed to load: ' + error.message.split('\\n')[0] }));
       process.exit();

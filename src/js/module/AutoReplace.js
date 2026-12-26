@@ -2,6 +2,7 @@ import $ from 'jquery';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import key from '../core/key';
+import range from '../core/range';
 
 export default class AutoReplace {
   constructor(context) {
@@ -44,8 +45,12 @@ export default class AutoReplace {
     }
     this.lastWord = null;
 
-    this.options.match(word.toString(), (match) => {
-      if (match) {
+    // The answer may come later. The native range follows what is typed until
+    // then, and a word that was edited is left alone.
+    const keyword = word.toString();
+    const current = word.nativeRange();
+    this.options.match(keyword, (match) => {
+      if (match && current.toString() === keyword) {
         let node = '';
 
         if (typeof match === 'string') {
@@ -57,7 +62,9 @@ export default class AutoReplace {
         }
 
         if (!node) return;
-        word.replaceWithNode(node);
+        range.create(
+          current.startContainer, current.startOffset, current.endContainer, current.endOffset
+        ).replaceWithNode(node);
         this.context.invoke('editor.focus');
       }
     });

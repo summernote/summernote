@@ -224,6 +224,27 @@ test.describe('AutoReplace', () => {
     await editor.type('omw. ');
     await expect(editor.editable).toHaveText('on my way.');
   });
+
+  test('leaves a word alone that was corrected before the answer', async({ editor }) => {
+    await open(editor);
+    await editor.page.evaluate(() => {
+      const $note = window.$('#summernote');
+      $note.summernote('destroy');
+      $note.html('').summernote({
+        replace: {
+          match: (word, done) => {
+            window.answer = window.answer || (() => done('on my way'));
+          },
+        },
+      });
+    });
+    await editor.focus();
+    await editor.type('omw.');
+    await editor.press('Backspace', 'Backspace');
+    await editor.type('g');
+    await editor.page.evaluate(() => window.answer());
+    await editor.expectHtml('<p>omg</p>');
+  });
 });
 
 test.describe('maxTextLength', () => {
