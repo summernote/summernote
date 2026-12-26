@@ -37,6 +37,15 @@ for (const style of Object.keys(styles)) {
       await expect(editor.editable.locator('p')).toHaveCount(0);
     });
 
+    test('applies a block style from its own toolbar button', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>', options: { toolbar: [['style', ['style.blockquote']]] } });
+      await editor.focus();
+      await editor.toolbar.locator('.note-btn-style-blockquote').click();
+
+      await expect(editor.editable.locator('blockquote')).toHaveText('hello');
+      await expect(editor.editable.locator('.blockquote')).toHaveCount(['bs4', 'bs5'].includes(style) ? 1 : 0);
+    });
+
     test('inserts a link from the dialog', async({ editor, page }) => {
       await editor.open({ style, html: '<p>hello</p>' });
       await editor.focus();

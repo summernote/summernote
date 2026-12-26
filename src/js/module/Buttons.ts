@@ -278,14 +278,26 @@ export default class Buttons {
     });
 
     for (let styleIdx = 0, styleLen = this.options.styleTags.length; styleIdx < styleLen; styleIdx++) {
-      const item = this.options.styleTags[styleIdx] as string;
+      const item = this.options.styleTags[styleIdx];
+      const isPlain = typeof item === 'string';
+      const tag = isPlain ? item : item.tag;
 
-      this.context.memo('button.style.' + item, () => {
+      // Several objects may share a tag, so they do not replace a button.
+      if (!isPlain && this.context.memo('button.style.' + tag)) {
+        continue;
+      }
+
+      this.context.memo('button.style.' + tag, () => {
         return this.button({
-          className: 'note-btn-style-' + item,
-          contents: '<div data-value="' + item + '">' + item.toUpperCase() + '</div>',
-          tooltip: this.lang.style[item as keyof LangInfo['style']],
-          click: this.context.createInvokeHandler('editor.formatBlock'),
+          className: 'note-btn-style-' + tag,
+          contents: '<div data-value="' + tag + '">' + tag.toUpperCase() + '</div>',
+          tooltip: isPlain ? this.lang.style[item as keyof LangInfo['style']] : item.title,
+          click: isPlain ? this.context.createInvokeHandler('editor.formatBlock') : (event) => {
+            event.preventDefault();
+            // formatBlock takes the class from the target
+            const $target = $(document.createElement(tag)).addClass(item.className || '');
+            this.context.invoke('editor.formatBlock', item.value || tag, $target);
+          },
         }).render();
       });
     }
