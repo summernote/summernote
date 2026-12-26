@@ -19,11 +19,26 @@
     }]
   },
   "overrides": [
+    {
+      "files": ["*.ts"],
+      "parser": "@typescript-eslint/parser",
+      "plugins": ["@typescript-eslint"],
+      "rules": {
+        // the compiler reports these, and it knows about types and overloads
+        "no-dupe-class-members": "off",
+        "no-redeclare": "off",
+        "no-undef": "off",
+        "no-unused-vars": "off",
+        "@typescript-eslint/no-unused-vars": ["error", {"caughtErrors": "none"}],
+        "@typescript-eslint/no-explicit-any": "error",
+        "@typescript-eslint/ban-ts-comment": "error"
+      }
+    },
     // Layers: core <- editing <- module, and no style imports from src/js.
     // Only the last matching override applies to a file, so each layer
     // repeats the restrictions of the ones above it.
     {
-      "files": ["src/js/**/*.js"],
+      "files": ["src/js/**/*.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."}
@@ -31,7 +46,7 @@
       }
     },
     {
-      "files": ["src/js/editing/**/*.js"],
+      "files": ["src/js/editing/**/*.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."},
@@ -40,7 +55,7 @@
       }
     },
     {
-      "files": ["src/js/core/**/*.js"],
+      "files": ["src/js/core/**/*.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."},

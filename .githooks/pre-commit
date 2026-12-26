@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lint the staged JavaScript. Tests run in pre-push.
+# Lint the staged sources. Tests run in pre-push.
 # Bypass with `git commit --no-verify`.
 set -euo pipefail
 
@@ -13,7 +13,7 @@ while IFS= read -r -d '' file; do
     partial+=("$file")
   fi
 done < <(git diff --cached --name-only --diff-filter=d -z -- \
-  'src/*.js' 'public/plugin/*.js' 'public/lang/*.js' 'test/*.js' 'scripts/*.js')
+  'src/*.ts' 'public/plugin/*.js' 'public/lang/*.js' 'test/*.js' 'scripts/*.js')
 
 if [ $((${#clean[@]} + ${#partial[@]})) -eq 0 ]; then
   exit 0
