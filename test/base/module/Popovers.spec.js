@@ -70,6 +70,14 @@ describe('Popovers', () => {
       expect($('.note-air-popover')[0].style.left).not.toBe('');
       expect($('.note-air-popover')[0].style.top).not.toBe('');
     });
+
+    it('should not be moved by a scroll before the pointer was used', () => {
+      const textNode = $editable.find('p')[0].firstChild;
+      select(textNode, 1, textNode, 3);
+      $editable.trigger('scroll');
+      expect($('.note-air-popover')[0].style.left).toBe('');
+      expect($('.note-air-popover')[0].style.top).toBe('');
+    });
   });
 
   describe('LinkPopover', () => {

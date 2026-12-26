@@ -55,7 +55,9 @@ export default class AirPopover {
             this.pageX = event.pageX;
             this.pageY = event.pageY;
           }
-          this.update();
+          if (typeof this.pageX === 'number') {
+            this.update();
+          }
         }
         this.onContextmenu = false;
       },

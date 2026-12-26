@@ -228,22 +228,16 @@ describe('HintPopover', () => {
       return $('.note-hint-popover').is(':visible');
     }
 
-    it('should use the first of several hints that match in words mode', () => {
-      type({
-        hintMode: 'words',
-        hint: [{ match: /\B@([a-z ]*)/i, search }, { match: /([a-z]+)$/i, search: (keyword, callback) => callback([]) }],
-      }, ' @David S');
-      expect(isShownByKeyup()).toBe(true);
-      expect(context.modules.hintPopover.lastWordRange.toString()).toBe('@David S');
-    });
-
-    it('should skip a hint that matches only before the last words', () => {
-      type({
-        hintMode: 'words',
-        hint: [{ match: /\B@(\w+)/, search }, { match: /\B:(\w+)/, search }],
-      }, ' @David :smi');
+    it.each([[/\B@(\w+)/, /\B:(\w+)/], [/\B:(\w+)/, /\B@(\w+)/]])('should skip a hint that matches only before the last words (%s, %s)', (...matches) => {
+      type({ hintMode: 'words', hint: matches.map((match) => ({ match, search })) }, ' @David :smi');
       expect(isShownByKeyup()).toBe(true);
       expect(context.modules.hintPopover.lastWordRange.toString()).toBe(':smi');
+    });
+
+    it('should use the last of several hints that match in words mode', () => {
+      type({ hintMode: 'words', hint: [/(\w{2,})/, /\B@(\w*)/].map((match) => ({ match, search })) }, ' @joh');
+      expect(isShownByKeyup()).toBe(true);
+      expect(context.modules.hintPopover.lastWordRange.toString()).toBe('@joh');
     });
 
     it.each(['word', 'words'])('should be shown on every keyup by a global regex in %s mode', (hintMode) => {

@@ -232,14 +232,12 @@ export default class HintPopover {
         wordRange = range.getWordsRange(range as unknown as boolean);
         keyword = wordRange.toString();
 
-        for (const match of this.hints.map(matchOf)) {
-          if (match.test(keyword)) {
-            wordRange = range.getWordsMatchRange(match);
-            if (wordRange) {
-              break;
-            }
-          }
-        }
+        // the last hint that matches up to the caret
+        wordRange = this.hints.map(matchOf)
+          .filter((match) => match.test(keyword))
+          .map((match) => range.getWordsMatchRange(match))
+          .filter(Boolean)
+          .pop() || null;
 
         if (!wordRange) {
           this.hide();
