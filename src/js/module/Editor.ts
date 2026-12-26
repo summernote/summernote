@@ -316,12 +316,16 @@ export default class Editor {
      * @param {Object} linkInfo
      */
     this.createLink = this.wrapCommand((linkInfo) => {
-      let rel: string[] = [];
+      const rel: string[] = [];
       let linkUrl = linkInfo.url;
       const linkText = linkInfo.text;
       const isNewWindow = linkInfo.isNewWindow;
-      const addNoReferrer = this.options.linkAddNoReferrer;
-      const addNoOpener = this.options.linkAddNoOpener;
+      if (this.options.linkAddNoReferrer) {
+        rel.push('noreferrer');
+      }
+      if (this.options.linkAddNoOpener) {
+        rel.push('noopener');
+      }
       let rng = linkInfo.range || this.getLastRange();
       const additionalTextLength = linkText.length - rng.toString().length;
       if (additionalTextLength > 0 && this.isLimited(additionalTextLength)) {
@@ -357,12 +361,6 @@ export default class Editor {
         $(anchor).attr('href', linkUrl);
         if (isNewWindow) {
           $(anchor).attr('target', '_blank');
-          if (addNoReferrer) {
-            rel.push('noreferrer');
-          }
-          if (addNoOpener) {
-            rel.push('noopener');
-          }
           if (rel.length) {
             $(anchor).attr('rel', rel.join(' '));
           }

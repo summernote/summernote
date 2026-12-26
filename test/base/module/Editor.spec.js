@@ -647,6 +647,20 @@ describe('Editor', () => {
     });
   });
 
+  describe('createLink over several paragraphs', () => {
+    it('should give each link the same rel', () => {
+      context.options.linkAddNoReferrer = true;
+      context.options.linkAddNoOpener = true;
+      context.invoke('code', '<p>one</p><p>two</p>');
+      const $paras = $editable.find('p');
+      const rng = range.create($paras[0].firstChild, 0, $paras[1].firstChild, 3);
+
+      editor.createLink({ url: 'http://summernote.org', text: rng.toString(), range: rng, isNewWindow: true });
+
+      expect($editable.find('a').get().map((a) => a.rel)).toEqual(['noreferrer noopener', 'noreferrer noopener']);
+    });
+  });
+
   describe('onApplyCustomStyle', () => {
     function selectAll() {
       $editable.appendTo('body');
