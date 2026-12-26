@@ -35,15 +35,11 @@
     "verify:full": "pnpm verify && pnpm build && pnpm check:package && pnpm test:e2e"
   },
   "devDependencies": {
-    "@babel/core": "^7.9.0",
-    "@babel/eslint-parser": "^7.12.16",
-    "@babel/preset-env": "^7.9.5",
     "@playwright/test": "1.66.1",
     "@popperjs/core": "^2.9.2",
     "@vitest/browser": "^1.6.0",
     "adm-zip": "^0.5.16",
     "autoprefixer": "^10.2.4",
-    "babel-plugin-module-resolver": "^5.0.2",
     "bootstrap": "^5.0.1",
     "bootstrap3": "npm:bootstrap@3.4.1",
     "bootstrap4": "npm:bootstrap@4.6.2",
