@@ -51,7 +51,7 @@ export default class AirPopover {
             const bnd = func.rect2bnd(lists.last(wordRange.getClientRects()));
             this.pageX = bnd.left;
             this.pageY = bnd.top;
-          } else {
+          } else if (event.type !== 'scroll') { // which has no position
             this.pageX = event.pageX;
             this.pageY = event.pageY;
           }

@@ -63,9 +63,9 @@ export default class ImagePopover {
       const position = $(target as HTMLElement).offset()!;
       const containerOffset = $(this.options.container as HTMLElement).offset()!;
       let pos = {} as JQuery.Coordinates;
-      if (this.options.popatmouse) {
-        pos.left = event!.pageX! - 20;
-        pos.top = event!.pageY!;
+      if (this.options.popatmouse && event) {
+        pos.left = event.pageX! - 20;
+        pos.top = event.pageY!;
       } else {
         pos = position;
       }
