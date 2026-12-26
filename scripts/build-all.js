@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -48,12 +49,20 @@ for (const file of fs.readdirSync(langDir).filter(name => name.endsWith('.js')))
 // English is part of every bundle, so its source is a module in `src/js`, but it
 // has always been published next to the other languages as well
 for (const minify of [true, false]) {
-  await build(createBundleConfig('/src/js/summernote-en-US.js', 'lang/summernote-en-US', { minify }));
+  await build(createBundleConfig('/src/js/summernote-en-US.ts', 'lang/summernote-en-US', { minify }));
 }
 
 for (const style of Object.keys(targets)) {
   await build(createConfig(style, { minify: true }));
   await build(createConfig(style, { minify: false }));
+}
+
+// Types of the public API. Every bundle has the same one, so each gets a file that
+// TypeScript finds next to it and that refers to the shared types.
+const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
+execFileSync(process.execPath, [tsc, '--project', 'tsconfig.types.json'], { stdio: 'inherit' });
+for (const name of Object.values(targets).flatMap(target => [target, `${target}.min`])) {
+  fs.writeFileSync(path.join(distDir, `${name}.d.ts`), "export * from './types/types';\n");
 }
 
 // Compress them all into a zip file for releasing. The archive is written after

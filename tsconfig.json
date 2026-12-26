@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2020",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "types": ["jquery"],
+    "paths": { "@/*": ["./src/*"] },
+
+    // esbuild compiles each file on its own
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+
+    // Fields without a value are only types. With the default, they would
+    // become `undefined` properties of the published classes.
+    "useDefineForClassFields": false
+  },
+  "include": ["src"]
+}

@@ -27,6 +27,7 @@ const bundles = {
   'summernote-lite': 'lite',
 };
 const mainFile = 'dist/summernote.js';
+const typesFile = 'dist/summernote.d.ts';
 const fonts = ['eot', 'hash', 'ttf', 'woff', 'woff2'].map(ext => `dist/font/summernote.${ext}`);
 const rootFiles = ['CHANGES.md', 'LICENSE', 'README.md', 'package.json'];
 
@@ -240,6 +241,8 @@ function checkFileList(files, packageDir, languages, plugins) {
     ...Object.keys(bundles).flatMap(name =>
       ['.js', '.min.js', '.css', '.min.css'].flatMap(ext => [`dist/${name}${ext}`, `dist/${name}${ext}.map`])
     ),
+    ...Object.keys(bundles).flatMap(name => [`dist/${name}.d.ts`, `dist/${name}.min.d.ts`]),
+    'dist/types/types.d.ts',
     ...languages.flatMap(name =>
       ['.js', '.min.js'].flatMap(ext => [`dist/lang/${name}${ext}`, `dist/lang/${name}${ext}.map`])
     ),
@@ -255,7 +258,9 @@ function checkFileList(files, packageDir, languages, plugins) {
   for (const file of files) {
     // sources are published for debugging, but nothing hidden or generated is
     const isSource = /^src\/(font|js|styles)\/[^.]/.test(file) && !/(^|\/)\.|\.(zip|tgz|log|spec\.js)$/.test(file);
-    if (!expected.has(file) && !isSource) {
+    // what else is there depends on what the public types refer to
+    const isType = /^dist\/types\/.+\.d\.ts$/.test(file);
+    if (!expected.has(file) && !isSource && !isType) {
       report(`${file}: should not be published (see .npmignore)`);
     }
   }
@@ -329,6 +334,54 @@ function checkAddons(files, read, languages, plugins) {
   plugins.filter(name => name.endsWith('.js')).forEach(file => check(file, 'plugins'));
 }
 
+/**
+ * Compiles a page that uses the installed package. It covers every bundle, as
+ * the types are found next to the file that is imported.
+ */
+function checkTypes(dir) {
+  const jqueryTypes = path.join(root, 'node_modules/@types/jquery');
+  fs.writeFileSync(path.join(dir, 'page.ts'), `
+    import $ from 'jquery';
+    import type { Context, Options } from 'summernote';
+    ${Object.keys(bundles).flatMap(name => [name, `${name}.min`]).map(name => `import 'summernote/dist/${name}';`).join('\n')}
+
+    const options: Options = {
+      height: 300,
+      toolbar: [['font', ['bold', 'clear']]],
+      popover: { plugin: [['group', ['button']]] },
+      callbacks: {
+        onChange(contents) { contents.trim(); },
+        onApplyCustomStyle($target) { return $target && this.options.styleTags; },
+      },
+      optionOfPlugin: true,
+    };
+    $('#editor').summernote(options).addClass('ready');
+    $('#editor').summernote('code').trim();
+    $('#editor').summernote('editor.insertText', 'text');
+    $.summernote.options.height = 300;
+    $.summernote.plugins.plugin = function(context: Context) {
+      this.initialize = () => context.invoke('editor.bold');
+    };
+    // @ts-expect-error: the types are in use, so this is wrong
+    const wrong: Options = { height: true };
+  `);
+  fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: {
+      strict: true,
+      noEmit: true,
+      target: 'ES2020',
+      module: 'NodeNext',
+      esModuleInterop: true,
+      types: [],
+      paths: { jquery: [jqueryTypes] },
+    },
+    files: ['page.ts'],
+  }));
+  const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
+  const result = spawnSync(process.execPath, [tsc, '--project', dir], { env: cleanEnv(), encoding: 'utf-8' });
+  if (result.status !== 0) report(`${typesFile}: does not compile in a project:\n${result.stdout || result.stderr}`);
+}
+
 function checkPackage(tarball, tempDir) {
   execFileSync('tar', ['-xzf', path.basename(tarball), '-C', tempDir], { cwd: path.dirname(tarball) });
 
@@ -337,7 +390,7 @@ function checkPackage(tarball, tempDir) {
   const packageDir = path.join(tempDir, 'node_modules/summernote');
   const read = (file) => fs.readFileSync(path.join(packageDir, file), 'utf-8');
 
-  const { main, version } = JSON.parse(read('package.json'));
+  const { main, types, version } = JSON.parse(read('package.json'));
   const languages = fs.readdirSync(path.join(root, 'public/lang'))
     .filter(name => name.endsWith('.js'))
     .map(name => name.replace(/\.js$/, ''))
@@ -350,6 +403,11 @@ function checkPackage(tarball, tempDir) {
   if (path.posix.normalize(main || '') !== mainFile) {
     report(`package.json: main is ${main}, expected ${mainFile}`);
   }
+  if (path.posix.normalize(types || '') !== typesFile) {
+    report(`package.json: types is ${types}, expected ${typesFile}`);
+  }
+  checkTypes(tempDir);
+
   const resolved = requireFrom(version, 'bs3', 'summernote');
   if (resolved && resolved.resolved !== fs.realpathSync(path.join(packageDir, mainFile))) {
     report(`require('summernote'): resolves to ${resolved.resolved}, expected ${mainFile}`);
@@ -405,5 +463,5 @@ if (problems.length) {
   }
   process.exitCode = 1;
 } else {
-  console.log(`The package is fine: ${count} files, loaded with script tags, AMD and CommonJS.`);
+  console.log(`The package is fine: ${count} files, loaded with script tags, AMD, CommonJS and TypeScript.`);
 }

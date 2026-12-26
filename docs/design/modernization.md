@@ -37,8 +37,9 @@ Replace the parts in place, behind the current API, and release as we go.
 2. **jQuery adapter.** `$().summernote()` stays as a thin layer over the core. It
    keeps passing jQuery objects where callbacks, events and plugins get them
    today.
-3. **TypeScript, file by file.** Convert a file when it is being changed anyway,
-   starting from `core`. JavaScript and TypeScript live side by side.
+3. **TypeScript.** Done for all of `src` at once, as types only: without them,
+   every file has the same code as before. Tests, languages and plugins stay
+   JavaScript, and the published bundles do not change.
 4. **`execCommand` replaced one command at a time.** First put all calls behind
    one internal function, then replace them one by one. Each replacement gets
    browser tests that record the old result first.
@@ -48,7 +49,7 @@ Step 4 goes slowly because commands carry more than markup:
 - Undo is a stack of HTML snapshots taken after each command. A replacement
   must still record one step and leave a selection that can be restored.
 - The browser fires `input` after `execCommand`. For bold, italic and the other
-  commands generated in `Editor.js`, only that event leads to
+  commands generated in `Editor.ts`, only that event leads to
   `summernote.change`, so a replacement has to trigger it itself.
 - With a collapsed selection, `bold` applies to the text typed next. The
   replacement has to keep that state.
@@ -77,6 +78,6 @@ Step 4 goes slowly because commands carry more than markup:
 | --- | --- |
 | Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized, so users' arbitrary HTML would change or be lost. API and plugins would break too |
 | New package written from scratch | Two code bases to maintain, and current users get nothing until it is complete |
-| Convert everything to TypeScript first | A large diff with no benefit to users, and it conflicts with open pull requests |
+| Convert to TypeScript file by file | Types are only reliable once the files below them have some, and two languages side by side need rules for both. Few pull requests were open when everything was converted |
 | Remove jQuery in one major release | Breaks every plugin and integration at once |
 | Keep `execCommand` | It works today, but browser differences stay and no fix will come from the browsers |

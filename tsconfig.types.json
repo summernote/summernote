@@ -1,0 +1,13 @@
+{
+  // Writes the published type declarations. scripts/build-all.js runs this.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src/js",
+    "outDir": "dist/types"
+  },
+  "include": [],
+  "files": ["src/js/types.ts"]
+}
