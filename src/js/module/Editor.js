@@ -386,6 +386,7 @@ export default class Editor {
       this.context.triggerEvent('scroll', event);
     }).on('paste', (event) => {
       this.setLastRange();
+      this.history.recordChanges();
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
@@ -693,7 +694,7 @@ export default class Editor {
    */
   afterCommand(isPreventTrigger) {
     this.normalizeContent();
-    this.history.recordUndo();
+    this.history.recordCommand();
     if (!isPreventTrigger) {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
     }

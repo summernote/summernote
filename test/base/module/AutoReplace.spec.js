@@ -15,7 +15,7 @@ describe('AutoReplace', () => {
   let $editable, match;
 
   // create an editor which has the text, and press the key at the end of it
-  function typeAfter(text, keyCode) {
+  function typeAfter(text, keyCode, char) {
     $('body').empty(); // important !
     const $note = $(`<div><p>${text}</p></div>`).appendTo('body');
     match = vi.fn((keyword, callback) => callback({ omw: 'on my way' }[keyword]));
@@ -24,8 +24,8 @@ describe('AutoReplace', () => {
     context.invoke('editor.focus');
     select($editable.find('p')[0].firstChild, text.length);
 
-    dispatchKey($editable[0], 'keydown', keyCode);
-    dispatchKey($editable[0], 'keyup', keyCode);
+    dispatchKey($editable[0], 'keydown', keyCode, { key: char });
+    dispatchKey($editable[0], 'keyup', keyCode, { key: char });
   }
 
   it('should replace the matched last word', () => {
@@ -46,9 +46,14 @@ describe('AutoReplace', () => {
   });
 
   it('should replace by punctuation marks', () => {
-    ['PERIOD', 'COMMA', 'SEMICOLON', 'SLASH'].forEach((name) => {
-      typeAfter('omw', key.code[name]);
-      expect($editable.text(), name).toBe('on my way');
+    [[190, '.'], [188, ','], [186, ';'], [59, ';'], [191, '/']].forEach(([keyCode, char]) => {
+      typeAfter('omw', keyCode, char);
+      expect($editable.text(), char).toBe('on my way');
     });
+  });
+
+  it('should not take a letter for a punctuation mark', () => {
+    typeAfter('omw', 186, '\u00fc'); // the semicolon key on a German keyboard
+    expect(match).not.toHaveBeenCalled();
   });
 });

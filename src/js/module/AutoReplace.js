@@ -8,11 +8,10 @@ export default class AutoReplace {
     this.context = context;
     this.options = context.options.replace || {};
 
-    this.keys = [
-      key.code.ENTER, key.code.SPACE, key.code.PERIOD, key.code.COMMA, key.code.SEMICOLON, key.code.SLASH,
-      59, // semicolon in Firefox
-    ];
-    this.previousKeydownCode = null;
+    this.keys = [key.code.ENTER, key.code.SPACE, key.code.SLASH];
+    // compared by character, as their key codes depend on the keyboard layout
+    this.marks = ['.', ',', ';'];
+    this.terminatorCode = null;
 
     this.events = {
       'summernote.keyup': (we, event) => {
@@ -39,13 +38,13 @@ export default class AutoReplace {
   }
 
   replace() {
-    if (!this.lastWord) {
+    const word = this.lastWord;
+    if (!word) {
       return;
     }
+    this.lastWord = null;
 
-    const self = this;
-    const keyword = this.lastWord.toString();
-    this.options.match(keyword, function(match) {
+    this.options.match(word.toString(), (match) => {
       if (match) {
         let node = '';
 
@@ -58,30 +57,32 @@ export default class AutoReplace {
         }
 
         if (!node) return;
-        self.lastWord.replaceWithNode(node);
-        self.lastWord = null;
-        self.context.invoke('editor.focus');
+        word.replaceWithNode(node);
+        this.context.invoke('editor.focus');
       }
     });
   }
 
+  isTerminator(event) {
+    return lists.contains(this.keys, event.keyCode) || lists.contains(this.marks, event.key);
+  }
+
   handleKeydown(event) {
+    const isTerminator = this.isTerminator(event);
+
     // this forces it to remember the last whole word, even if multiple termination keys are pressed
     // before the previous key is let go.
-    if (this.previousKeydownCode && lists.contains(this.keys, this.previousKeydownCode)) {
-      this.previousKeydownCode = event.keyCode;
-      return;
+    if (isTerminator && !this.terminatorCode) {
+      this.lastWord = this.context.invoke('editor.createRange').getWordRange();
     }
-
-    if (lists.contains(this.keys, event.keyCode)) {
-      const wordRange = this.context.invoke('editor.createRange').getWordRange();
-      this.lastWord = wordRange;
-    }
-    this.previousKeydownCode = event.keyCode;
+    this.terminatorCode = isTerminator ? event.keyCode : null;
   }
 
   handleKeyup(event) {
-    if (lists.contains(this.keys, event.keyCode)) {
+    if (event.keyCode === this.terminatorCode) {
+      this.terminatorCode = null;
+    }
+    if (this.isTerminator(event)) {
       this.replace();
     }
   }

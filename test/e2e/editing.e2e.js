@@ -149,6 +149,16 @@ test.describe('AutoLink', () => {
     await expect(editor.editable).toHaveText('www.example.com next');
   });
 
+  test('keeps the text in order and in style when typed in bold', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.shortcut('B');
+    await editor.type('www.a.com next more');
+
+    await expect(editor.editable).toHaveText('www.a.com next more');
+    await expect(editor.editable.locator('b').last()).toHaveText('next more');
+  });
+
   test('keeps the caret in the middle of a paragraph', async({ editor }) => {
     await editor.open({ html: '<p>before after</p>' });
     await editor.focus();
@@ -159,21 +169,61 @@ test.describe('AutoLink', () => {
   });
 });
 
-test('AutoReplace works on punctuation and keeps the caret behind it', async({ editor }) => {
-  await editor.open();
-  await editor.page.evaluate(() => {
-    const $note = window.$('#summernote');
-    $note.summernote('destroy');
-    $note.html('').summernote({
-      replace: { match: (word, done) => done(word === 'omw' ? 'on my way' : '') },
-    });
-  });
-  await editor.focus();
-
-  for (const mark of ['.', ',', ';']) {
-    await editor.type(`omw${mark} `);
+test.describe('AutoReplace', () => {
+  // `match` is a function, which open() cannot pass to the page.
+  async function open(editor, html = '', delay = null) {
+    await editor.open();
+    await editor.page.evaluate(({ html, delay }) => {
+      const words = { 'omw': 'on my way', '...': '\u2026', 'i.e.': 'that is' };
+      const $note = window.$('#summernote');
+      $note.summernote('destroy');
+      $note.html(html).summernote({
+        replace: {
+          match: (word, done) => {
+            if (delay === null) {
+              done(words[word]);
+            } else {
+              setTimeout(() => done(words[word]), delay);
+            }
+          },
+        },
+      });
+    }, { html, delay });
+    await editor.focus();
   }
-  await expect(editor.editable).toHaveText('on my way. on my way, on my way;');
+
+  test('works on punctuation and keeps the caret behind it', async({ editor }) => {
+    await open(editor);
+    for (const mark of ['.', ',', ';']) {
+      await editor.type(`omw${mark} `);
+    }
+    await expect(editor.editable).toHaveText('on my way. on my way, on my way;');
+  });
+
+  test('keeps the caret in the middle of a paragraph', async({ editor }) => {
+    await open(editor, '<p>before after</p>');
+    await editor.press(...Array('after'.length).fill('ArrowLeft'));
+    await editor.type('omw, next omw then ');
+    await expect(editor.editable).toHaveText('before on my way, next on my way then after');
+  });
+
+  test('replaces one word after another', async({ editor }) => {
+    await open(editor);
+    await editor.type('omw omw omw ');
+    await expect(editor.editable).toHaveText('on my way on my way on my way');
+  });
+
+  test('replaces words that contain punctuation', async({ editor }) => {
+    await open(editor);
+    await editor.type('... i.e. ');
+    await expect(editor.editable).toHaveText('\u2026 that is');
+  });
+
+  test('takes an answer that comes later', async({ editor }) => {
+    await open(editor, '', 0);
+    await editor.type('omw. ');
+    await expect(editor.editable).toHaveText('on my way.');
+  });
 });
 
 test.describe('maxTextLength', () => {

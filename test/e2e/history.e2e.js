@@ -87,3 +87,35 @@ test('undoing a command keeps the text typed before it', async({ editor }) => {
   await editor.redo();
   await editor.expectHtml('<p>one <b>two</b></p>');
 });
+
+test('undoing a paste keeps the text typed before it', async({ editor }) => {
+  await editor.open();
+  await editor.copyText('pasted');
+  await editor.focus();
+  await editor.type('typed');
+  await editor.paste();
+  await expect(editor.editable).toHaveText('typedpasted');
+
+  await editor.undo();
+  await expect(editor.editable).toHaveText('typed');
+});
+
+test('a command that changes nothing adds no undo step', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('b ');
+  await editor.shortcut('I');
+
+  await editor.undo();
+  await editor.expectHtml('<p>b</p>');
+});
+
+test('commands work without history', async({ editor }) => {
+  await editor.open({ options: { historyLimit: 0 } });
+  await editor.focus();
+  await editor.type('one');
+  await editor.press('Enter');
+  await editor.undo();
+  await editor.type('two');
+  await editor.expectHtml('<p>one</p><p>two</p>');
+});

@@ -105,9 +105,24 @@ export default class History {
    * Create a snapshot if the contents are not yet recorded
    */
   recordChanges() {
-    if (this.$editable.html() !== this.stack[this.stackOffset].contents) {
+    if (this.stack.length && !this.isRecorded()) {
       this.recordUndo();
     }
+  }
+
+  /**
+   * Record the result of a command. If it changed nothing, update the last
+   * record instead of adding a step that undoes nothing.
+   */
+  recordCommand() {
+    if (this.stack.length && this.isRecorded()) {
+      this.stackOffset--;
+    }
+    this.recordUndo();
+  }
+
+  isRecorded() {
+    return this.$editable.html() === this.stack[this.stackOffset].contents;
   }
 
   /**

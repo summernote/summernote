@@ -566,29 +566,25 @@ class WrappedRange {
   }
 
   /**
-   * Replace the contents of this range with the node. A caret behind the range
-   * in the same text keeps its place: not every browser moves it along when the
-   * text is split.
+   * Replace the contents of this range with the node and keep the caret where
+   * it is. Every browser moves a Range along when text nodes are split or
+   * merged, but WebKit does not move the selection.
    *
-   * @param {Node} node
-   * @return {Node}
+   * @param {Node} node - a text is merged with the ones next to it
    */
   replaceWithNode(node) {
     const selection = document.getSelection();
-    const isCaretBehind = selection.isCollapsed &&
-      selection.anchorNode === this.ec && selection.anchorOffset >= this.eo;
-    const distance = selection.anchorOffset - this.eo;
+    const caret = selection.rangeCount && selection.isCollapsed ? selection.getRangeAt(0).cloneRange() : null;
 
     this.insertNode(node);
-
-    if (isCaretBehind) {
-      const rest = node.nextSibling;
-      const [container, offset] = distance > 0 && dom.isText(rest)
-        ? [rest, Math.min(distance, dom.nodeLength(rest))]
-        : [node.parentNode, dom.position(node) + 1];
-      new WrappedRange(container, offset, container, offset).select();
+    if (dom.isText(node)) {
+      node.parentNode.normalize();
     }
-    return node;
+
+    if (caret && (selection.anchorNode !== caret.startContainer || selection.anchorOffset !== caret.startOffset)) {
+      selection.removeAllRanges();
+      selection.addRange(caret);
+    }
   }
 
   /**
