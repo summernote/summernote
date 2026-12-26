@@ -10,6 +10,22 @@ import Table from '@/js/editing/Table';
 
 describe('base:editing.Table', () => {
   var table = new Table();
+  describe('tab', () => {
+    it('should move between the cells only when the table has a head', () => {
+      const $cont = $('<div class="note-editable"><table><tbody><tr><td>a</td></tr></tbody><thead><tr><th>b</th></tr></thead></table></div>');
+      $cont.appendTo('body');
+      const td = $cont.find('td')[0];
+      const th = $cont.find('th')[0];
+
+      table.tab(range.create(td.firstChild, 0));
+      expect(document.getSelection().anchorNode).toBe(th);
+
+      table.tab(range.create(th.firstChild, 0), true);
+      expect(document.getSelection().anchorNode).toBe(td);
+      $cont.remove();
+    });
+  });
+
   describe('tableWorker', () => {
     it('should create simple 1x1 table', () => {
       var resultTable = table.createTable(1, 1);

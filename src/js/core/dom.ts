@@ -28,7 +28,6 @@ export type HeadingElement = NamedElement<`H${1 | 2 | 3 | 4 | 5 | 6 | 7}`>;
 export type PurePara = NamedElement<`DIV${string}` | `P${string}`> | HeadingElement;
 export type Para = PurePara | NamedElement<'LI', HTMLLIElement>;
 export type List = NamedElement<'UL', HTMLUListElement> | NamedElement<'OL', HTMLOListElement>;
-/** `isCell` lets a <thead> pass too, which this leaves out. */
 export type Cell = NamedElement<'TD' | 'TH', HTMLTableCellElement>;
 
 export interface SplitOptions {
@@ -147,7 +146,7 @@ function isList(node: MaybeNode): node is List {
 const isHr = makePredByNodeName('HR');
 
 function isCell(node: MaybeNode): node is Cell {
-  return (node && /^TD|^TH/.test(node.nodeName.toUpperCase())) as boolean;
+  return (node && /^T[DH]$/.test(node.nodeName.toUpperCase())) as boolean;
 }
 
 const isBlockquote = makePredByNodeName('BLOCKQUOTE');
