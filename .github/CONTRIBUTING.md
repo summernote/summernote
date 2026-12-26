@@ -26,6 +26,9 @@ For building Summernote, you will need to have Node.js and Yarn installed on you
 # Install dependencies
 $ yarn install
 
+# Use the git hooks of this repository (once per clone)
+$ ./scripts/setup.sh
+
 # Build summernote
 $ yarn build
 ```
@@ -36,15 +39,12 @@ After running `yarn build`, you should now have a `dist/` directory populated wi
 
 For developing Summernote, you can start a local server. This will allow you to make changes to the source code and see the changes in real-time.
 
-````bash
-
-## Start local server for developing Summernote.
-
 ```bash
+# Start local server for developing Summernote.
 $ yarn dev
-# Open a browser on http://localhost:3000.
+# Open a browser on http://localhost:5173 (or the port it prints).
 # If you change source code, automatically reload your page.
-````
+```
 
 ### Testing Summernote
 
@@ -61,6 +61,28 @@ $ yarn test --browser=chrome
 ```
 
 The following browsers are supported: https://vitest.dev/guide/browser.html#browser-option-types
+
+### Browser Tests
+
+Typing, pasting and shortcuts are tested in real browsers with [Playwright](https://playwright.dev). These tests run against `dist/`, so build first.
+
+```bash
+# Install the browsers (once)
+$ npx playwright install
+
+$ yarn build
+$ yarn test:e2e
+```
+
+### Before Submitting a Pull Request
+
+```bash
+# Lint and unit tests
+$ yarn verify
+
+# The above, plus the build, the package check and the browser tests
+$ yarn verify:full
+```
 
 ### Test Watch Mode
 
@@ -127,7 +149,7 @@ In order to maintain a consistent codebase, we have a few coding conventions in 
 - eslint: https://eslint.org
 - eslint rule: https://github.com/summernote/summernote/blob/main/.eslintrc
 
-> As part of this repo, we use [Husky](https://github.com/typicode/husky) for git hooks. We leverage the prepush hook to prevent bad commits.
+> The git hooks in `.githooks/` lint staged files, check the commit message format, and run `yarn verify` before a push. Run `./scripts/setup.sh` once to enable them.
 
 ### Format of the Commit Message
 
