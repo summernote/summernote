@@ -352,13 +352,14 @@ export interface Settings {
   toolbar: ToolbarGroup[] | false;
 
   popatmouse: boolean;
+  /** Replaced as a whole: a popover that is left out is not shown. */
   popover: {
-    image: ToolbarGroup[];
-    link: ToolbarGroup[];
-    table: ToolbarGroup[];
-    air: ToolbarGroup[];
+    image?: ToolbarGroup[];
+    link?: ToolbarGroup[];
+    table?: ToolbarGroup[];
+    air?: ToolbarGroup[];
     /** The popover of a plugin. */
-    [name: string]: ToolbarGroup[];
+    [name: string]: ToolbarGroup[] | undefined;
   };
 
   linkAddNoReferrer: boolean;
@@ -434,7 +435,7 @@ export interface Settings {
   codeviewIframeWhitelistSrc: string[];
   codeviewIframeWhitelistSrcBase: string[];
 
-  /** The method to invoke for a shortcut such as `CTRL+B`. */
+  /** The method to invoke for a shortcut such as `CTRL+B`. Replaced as a whole. */
   keyMap: {
     pc: Record<string, string>;
     mac: Record<string, string>;
@@ -443,10 +444,8 @@ export interface Settings {
 }
 
 /** The options of `$(...).summernote(options)`. */
-export type Options = Partial<Omit<Settings, 'id' | 'langInfo' | 'popover' | 'icons' | 'keyMap'>> & {
-  popover?: Partial<Settings['popover']>;
+export type Options = Partial<Omit<Settings, 'id' | 'langInfo' | 'icons'>> & {
   icons?: Partial<Icons>;
-  keyMap?: Partial<Settings['keyMap']>;
   // options of plugins
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [option: string]: any;
