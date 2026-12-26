@@ -1,6 +1,17 @@
 import $ from 'jquery';
 import '@/js/settings';
 import renderer from '@/js/renderer';
+import type {
+  ButtonOptions,
+  CheckboxOptions,
+  Component,
+  DialogOptions,
+  DropdownOptions,
+  PaletteOptions,
+  PopoverOptions,
+  Settings,
+  UI,
+} from '@/js/types';
 
 import './summernote-bs3.scss';
 
@@ -28,7 +39,7 @@ const airEditable = renderer.create([
 
 const buttonGroup = renderer.create('<div class="note-btn-group btn-group"></div>');
 
-const dropdown = renderer.create('<ul class="note-dropdown-menu dropdown-menu"></ul>', function($node, options) {
+const dropdown = renderer.create<DropdownOptions>('<ul class="note-dropdown-menu dropdown-menu"></ul>', function($node, options) {
   const markup = Array.isArray(options.items) ? options.items.map(function(item) {
     const value = (typeof item === 'string') ? item : (item.value || '');
     const content = options.template ? options.template(item) : item;
@@ -39,31 +50,31 @@ const dropdown = renderer.create('<ul class="note-dropdown-menu dropdown-menu"><
     return '<li aria-label="' + value + '"><a href="#" ' + (dataValue + dataOption) + '>' + content + '</a></li>';
   }).join('') : options.items;
 
-  $node.html(markup).attr({ 'aria-label': options.title });
+  $node.html(markup!).attr({ 'aria-label': options.title });
 
   if (options && options.codeviewKeepButton) {
     $node.addClass('note-codeview-keep');
   }
 });
 
-const dropdownButtonContents = function(contents, options) {
+const dropdownButtonContents = function(contents: string, options: Settings) {
   return contents + ' ' + icon(options.icons.caret, 'span');
 };
 
-const dropdownCheck = renderer.create('<ul class="note-dropdown-menu dropdown-menu note-check"></ul>', function($node, options) {
+const dropdownCheck = renderer.create<DropdownOptions>('<ul class="note-dropdown-menu dropdown-menu note-check"></ul>', function($node, options) {
   const markup = Array.isArray(options.items) ? options.items.map(function(item) {
     const value = (typeof item === 'string') ? item : (item.value || '');
     const content = options.template ? options.template(item) : item;
-    return '<li aria-label="' + item + '"><a href="#" data-value="' + value + '">' + icon(options.checkClassName) + ' ' + content + '</a></li>';
+    return '<li aria-label="' + item + '"><a href="#" data-value="' + value + '">' + icon(options.checkClassName!) + ' ' + content + '</a></li>';
   }).join('') : options.items;
-  $node.html(markup).attr({ 'aria-label': options.title });
+  $node.html(markup!).attr({ 'aria-label': options.title });
 
   if (options && options.codeviewKeepButton) {
     $node.addClass('note-codeview-keep');
   }
 });
 
-const dialog = renderer.create('<div class="modal note-modal" aria-hidden="false" tabindex="-1" role="dialog"></div>', function($node, options) {
+const dialog = renderer.create<DialogOptions>('<div class="modal note-modal" aria-hidden="false" tabindex="-1" role="dialog"></div>', function($node, options) {
   if (options.fade) {
     $node.addClass('fade');
   }
@@ -85,7 +96,7 @@ const dialog = renderer.create('<div class="modal note-modal" aria-hidden="false
   ].join(''));
 });
 
-const popover = renderer.create([
+const popover = renderer.create<PopoverOptions>([
   '<div class="note-popover popover in">',
     '<div class="arrow"></div>',
     '<div class="popover-content note-children-container"></div>',
@@ -100,7 +111,7 @@ const popover = renderer.create([
   }
 });
 
-const checkbox = renderer.create('<div class="checkbox"></div>', function($node, options) {
+const checkbox = renderer.create<CheckboxOptions>('<div class="checkbox"></div>', function($node, options) {
   $node.html([
     '<label' + (options.id ? ' for="note-' + options.id + '"' : '') + '>',
       '<input type="checkbox"' + (options.id ? ' id="note-' + options.id + '"' : ''),
@@ -111,7 +122,7 @@ const checkbox = renderer.create('<div class="checkbox"></div>', function($node,
   ].join(''));
 });
 
-const icon = function(iconClassName, tagName) {
+const icon = function(iconClassName: string, tagName?: string): string {
   if (iconClassName.match(/^</)) {
     return iconClassName;
   }
@@ -119,7 +130,7 @@ const icon = function(iconClassName, tagName) {
   return '<' + tagName + ' class="' + iconClassName + '"></' + tagName+'>';
 };
 
-const ui = function(editorOptions) {
+const ui = function(editorOptions: Settings): UI {
   return {
     editor: editor,
     toolbar: toolbar,
@@ -140,13 +151,13 @@ const ui = function(editorOptions) {
     options: editorOptions,
 
     palette: function($node, options) {
-      return renderer.create('<div class="note-color-palette"></div>', function($node, options) {
-        const contents = [];
+      return renderer.create<PaletteOptions>('<div class="note-color-palette"></div>', function($node, options) {
+        const contents: string[] = [];
         for (let row = 0, rowSize = options.colors.length; row < rowSize; row++) {
           const eventName = options.eventName;
           const colors = options.colors[row];
           const colorsName = options.colorsName[row];
-          const buttons = [];
+          const buttons: string[] = [];
           for (let col = 0, colSize = colors.length; col < colSize; col++) {
             const color = colors[col];
             const colorName = colorsName[col];
@@ -165,7 +176,7 @@ const ui = function(editorOptions) {
         $node.html(contents.join(''));
 
         if (options.tooltip) {
-          var tooltipOptions = {
+          var tooltipOptions: BootstrapTooltipOptions = {
             container: options.container || editorOptions.container,
             trigger: 'hover',
             placement: 'bottom',
@@ -179,8 +190,8 @@ const ui = function(editorOptions) {
       })($node, options);
     },
 
-    button: function($node, options) {
-      return renderer.create('<button type="button" class="note-btn btn btn-default btn-sm" tabindex="-1"></button>', function($node, options) {
+    button: function($node: Component[] | ButtonOptions, options?: ButtonOptions) {
+      return renderer.create<ButtonOptions>('<button type="button" class="note-btn btn btn-default btn-sm" tabindex="-1"></button>', function($node, options) {
         if (options && options.tooltip) {
           $node.attr({
             title: options.tooltip,
@@ -201,7 +212,7 @@ const ui = function(editorOptions) {
 
     toggleBtn: function($btn, isEnable) {
       $btn.toggleClass('disabled', !isEnable);
-      $btn.attr('disabled', !isEnable);
+      $btn.attr('disabled', !isEnable as unknown as string);
     },
 
     toggleBtnActive: function($btn, isActive) {

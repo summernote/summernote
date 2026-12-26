@@ -1,12 +1,17 @@
 import $ from 'jquery';
+import type { DialogOptions } from '@/js/types';
 
 class ModalUI {
-  constructor($node /*, options */) {
+  $modal: JQuery;
+  $backdrop: JQuery;
+
+  constructor($node: JQuery, options?: DialogOptions);
+  constructor($node: JQuery /*, options */) {
     this.$modal = $node;
     this.$backdrop = $('<div class="note-modal-backdrop"></div>');
   }
 
-  show() {
+  show(): void {
     this.$backdrop.appendTo(document.body).show();
     this.$modal.addClass('open').show();
     this.$modal.trigger('note.modal.show');
@@ -19,7 +24,7 @@ class ModalUI {
     });
   }
 
-  hide() {
+  hide(): void {
     this.$modal.removeClass('open').hide();
     this.$backdrop.hide();
     this.$modal.trigger('note.modal.hide');

@@ -1,11 +1,73 @@
 import $ from 'jquery';
 import '@/js/settings';
 import renderer from '@/js/renderer';
+import type {
+  ButtonOptions,
+  CheckboxOptions,
+  Component,
+  ComponentOptions,
+  DialogOptions,
+  DropdownOptions,
+  EventHandler,
+  LangInfo,
+  PaletteOptions,
+  PopoverOptions,
+  Settings,
+  UI,
+} from '@/js/types';
 
 import './summernote-lite.scss';
 import TooltipUI from './js/TooltipUI';
 import DropdownUI from './js/DropdownUI';
 import ModalUI from './js/ModalUI';
+
+/** What the buttons with a dropdown have in common. */
+interface DropdownButtonOptions {
+  title: string;
+  tooltip?: string;
+}
+
+interface ListButtonOptions extends DropdownButtonOptions,
+  Pick<DropdownOptions, 'className' | 'items' | 'template' | 'itemClick'> {}
+
+interface CheckButtonOptions extends ListButtonOptions {
+  checkClassName: string;
+}
+
+interface ParagraphButtonOptions extends DropdownButtonOptions {
+  /** The buttons to align, then those for lists. */
+  items: [Component[], Component[]];
+}
+
+interface TableButtonOptions extends DropdownButtonOptions {
+  /** The size of the largest table. */
+  col: number;
+  row: number;
+  itemClick: EventHandler;
+}
+
+interface ColorButtonOptions {
+  title: string;
+  lang: LangInfo;
+  colors: string[][];
+  currentClick?: EventHandler;
+  itemClick: (eventName: string, value: string) => void;
+}
+
+interface DialogHelperOptions {
+  id: string;
+  lang: LangInfo;
+  fade?: boolean;
+}
+
+interface ImageDialogOptions extends DialogHelperOptions {
+  /** Markup that tells the largest file size. */
+  imageLimitation: string;
+}
+
+interface LinkDialogOptions extends DialogHelperOptions {
+  disableLinkTarget?: boolean;
+}
 
 const editor = renderer.create('<div class="note-editor note-frame"></div>');
 const toolbar = renderer.create('<div class="note-toolbar" role="toolbar"></div>');
@@ -36,7 +98,7 @@ const airEditable = renderer.create(
 );
 
 const buttonGroup = renderer.create('<div class="note-btn-group"></div>');
-const button = renderer.create(
+const button = renderer.create<ButtonOptions>(
   '<button type="button" class="note-btn" tabindex="-1"></button>',
   function($node, options) {
     // set button type
@@ -45,7 +107,7 @@ const button = renderer.create(
       $node.attr({
         'aria-label': options.tooltip,
       });
-      if (container && $(container).length) {
+      if (container && $(container as JQuery).length) {
         $node
           .data(
             '_lite_tooltip',
@@ -62,7 +124,7 @@ const button = renderer.create(
       }
     }
     if (options.contents) {
-      $node.html(options.contents);
+      $node.html(options.contents as JQuery.htmlString | JQuery.Node);
     }
 
     if (options && options.data && options.data.toggle === 'dropdown') {
@@ -80,7 +142,7 @@ const button = renderer.create(
   },
 );
 
-const dropdown = renderer.create('<div class="note-dropdown-menu" role="list"></div>', function($node, options) {
+const dropdown = renderer.create<DropdownOptions>('<div class="note-dropdown-menu" role="list"></div>', function($node, options) {
   const markup = Array.isArray(options.items)
     ? options.items.map(function(item) {
       const value = typeof item === 'string' ? item : item.value || '';
@@ -99,7 +161,7 @@ const dropdown = renderer.create('<div class="note-dropdown-menu" role="list"></
     })
     : options.items;
 
-  $node.html(markup).attr({ 'aria-label': options.title });
+  $node.html(markup as JQuery.htmlString).attr({ 'aria-label': options.title });
 
   $node.on('click', '> .note-dropdown-item', function(e) {
     const $a = $(this);
@@ -118,7 +180,7 @@ const dropdown = renderer.create('<div class="note-dropdown-menu" role="list"></
   }
 });
 
-const dropdownCheck = renderer.create(
+const dropdownCheck = renderer.create<DropdownOptions>(
   '<div class="note-dropdown-menu note-check" role="list"></div>',
   function($node, options) {
     const markup = Array.isArray(options.items)
@@ -133,12 +195,12 @@ const dropdownCheck = renderer.create(
               item +
               '"></a>',
         );
-        $temp.html([icon(options.checkClassName), ' ', content]).data('item', item);
+        $temp.html([icon(options.checkClassName!), ' ', content] as unknown as string).data('item', item);
         return $temp;
       })
       : options.items;
 
-    $node.html(markup).attr({ 'aria-label': options.title });
+    $node.html(markup as JQuery.htmlString).attr({ 'aria-label': options.title });
 
     $node.on('click', '> .note-dropdown-item', function(e) {
       const $a = $(this);
@@ -158,11 +220,11 @@ const dropdownCheck = renderer.create(
   },
 );
 
-const dropdownButtonContents = function(contents, options) {
+const dropdownButtonContents = function(contents: string, options: Settings) {
   return contents + ' ' + icon(options.icons.caret, 'span');
 };
 
-const dropdownButton = function(opt, callback) {
+const dropdownButton = function(opt: ListButtonOptions, callback?: ComponentOptions['callback']) {
   return buttonGroup(
     [
       button({
@@ -184,7 +246,7 @@ const dropdownButton = function(opt, callback) {
   ).render();
 };
 
-const dropdownCheckButton = function(opt, callback) {
+const dropdownCheckButton = function(opt: CheckButtonOptions, callback?: ComponentOptions['callback']) {
   return buttonGroup(
     [
       button({
@@ -207,7 +269,7 @@ const dropdownCheckButton = function(opt, callback) {
   ).render();
 };
 
-const paragraphDropdownButton = function(opt) {
+const paragraphDropdownButton = function(opt: ParagraphButtonOptions) {
   return buttonGroup([
     button({
       className: 'dropdown-toggle',
@@ -230,7 +292,7 @@ const paragraphDropdownButton = function(opt) {
   ]).render();
 };
 
-const tableMoveHandler = function(event, col, row) {
+const tableMoveHandler = function(event: JQuery.MouseMoveEvent, col: number, row: number) {
   const PX_PER_EM = 18;
   const $picker = $(event.target.parentNode); // target is mousecatcher
   const $dimensionDisplay = $picker.next();
@@ -241,7 +303,7 @@ const tableMoveHandler = function(event, col, row) {
   let posOffset;
   // HTML5 with jQuery - e.offsetX is undefined in Firefox
   if (event.offsetX === undefined) {
-    const posCatcher = $(event.target).offset();
+    const posCatcher = $(event.target).offset()!;
     posOffset = {
       x: event.pageX - posCatcher.left,
       y: event.pageY - posCatcher.top,
@@ -272,7 +334,7 @@ const tableMoveHandler = function(event, col, row) {
   $dimensionDisplay.html(dim.c + ' x ' + dim.r);
 };
 
-const tableDropdownButton = function(opt) {
+const tableDropdownButton = function(opt: TableButtonOptions) {
   return buttonGroup(
     [
       button({
@@ -312,13 +374,13 @@ const tableDropdownButton = function(opt) {
   ).render();
 };
 
-const palette = renderer.create('<div class="note-color-palette"></div>', function($node, options) {
-  const contents = [];
+const palette = renderer.create<PaletteOptions>('<div class="note-color-palette"></div>', function($node, options) {
+  const contents: string[] = [];
   for (let row = 0, rowSize = options.colors.length; row < rowSize; row++) {
     const eventName = options.eventName;
     const colors = options.colors[row];
     const colorsName = options.colorsName[row];
-    const buttons = [];
+    const buttons: string[] = [];
     for (let col = 0, colSize = colors.length; col < colSize; col++) {
       const color = colors[col];
       const colorName = colorsName[col];
@@ -349,7 +411,7 @@ const palette = renderer.create('<div class="note-color-palette"></div>', functi
   $node.html(contents.join(''));
 
   $node.find('.note-color-btn').each(function() {
-    if (options.container && $(options.container).length) {
+    if (options.container && $(options.container as JQuery).length) {
       $(this).data(
         '_lite_tooltip',
         new TooltipUI($(this), {
@@ -362,7 +424,7 @@ const palette = renderer.create('<div class="note-color-palette"></div>', functi
   });
 });
 
-const colorDropdownButton = function(opt, type) {
+const colorDropdownButton = function(opt: ColorButtonOptions, type?: string) {
   return buttonGroup({
     className: 'note-color',
     children: [
@@ -430,7 +492,7 @@ const colorDropdownButton = function(opt, type) {
               palette({
                 colors: opt.colors,
                 eventName: $holder.data('event'),
-              }).render(),
+              } as PaletteOptions).render(),
             );
           });
 
@@ -446,8 +508,8 @@ const colorDropdownButton = function(opt, type) {
           const $button = $(event.target);
           const eventName = $button.data('event');
           let value = $button.data('value');
-          const foreinput = document.getElementById('html5fcp').value;
-          const backinput = document.getElementById('html5bcp').value;
+          const foreinput = (document.getElementById('html5fcp') as HTMLInputElement).value;
+          const backinput = (document.getElementById('html5bcp') as HTMLInputElement).value;
           if (value === 'cp') {
             event.stopPropagation();
           } else if (value === 'cpbackColor') {
@@ -478,7 +540,7 @@ const colorDropdownButton = function(opt, type) {
   }).render();
 };
 
-const dialog = renderer.create(
+const dialog = renderer.create<DialogOptions>(
   '<div class="note-modal" aria-hidden="false" tabindex="-1" role="dialog"></div>',
   function($node, options) {
     if (options.fade) {
@@ -506,7 +568,7 @@ const dialog = renderer.create(
   },
 );
 
-const videoDialog = function(opt) {
+const videoDialog = function(opt: DialogHelperOptions) {
   const body =
     '<div class="note-form-group">' +
     '<label for="note-dialog-video-url-' +
@@ -535,7 +597,7 @@ const videoDialog = function(opt) {
   }).render();
 };
 
-const imageDialog = function(opt) {
+const imageDialog = function(opt: ImageDialogOptions) {
   const body =
     '<div class="note-form-group note-group-select-from-files">' +
     '<label for="note-dialog-image-file-' +
@@ -573,7 +635,7 @@ const imageDialog = function(opt) {
   }).render();
 };
 
-const linkDialog = function(opt) {
+const linkDialog = function(opt: LinkDialogOptions) {
   const body =
     '<div class="note-form-group">' +
     '<label for="note-dialog-link-txt-' +
@@ -620,7 +682,7 @@ const linkDialog = function(opt) {
   }).render();
 };
 
-const popover = renderer.create(
+const popover = renderer.create<PopoverOptions>(
   [
     '<div class="note-popover bottom">',
     '<div class="note-popover-arrow"></div>',
@@ -638,7 +700,7 @@ const popover = renderer.create(
   },
 );
 
-const checkbox = renderer.create('<div class="checkbox"></div>', function($node, options) {
+const checkbox = renderer.create<CheckboxOptions>('<div class="checkbox"></div>', function($node, options) {
   $node.html(
     [
       '<label' + (options.id ? ' for="note-' + options.id + '"' : '') + '>',
@@ -651,7 +713,7 @@ const checkbox = renderer.create('<div class="checkbox"></div>', function($node,
   );
 });
 
-const icon = function(iconClassName, tagName) {
+const icon = function(iconClassName: string, tagName?: string): string {
   if (iconClassName.match(/^</)) {
     return iconClassName;
   }
@@ -659,7 +721,7 @@ const icon = function(iconClassName, tagName) {
   return '<' + tagName + ' class="' + iconClassName + '"></' + tagName + '>';
 };
 
-const ui = function(editorOptions) {
+const ui = function(editorOptions: Settings): UI {
   return {
     editor: editor,
     toolbar: toolbar,
@@ -696,14 +758,14 @@ const ui = function(editorOptions) {
 
     toggleBtn: function($btn, isEnable) {
       $btn.toggleClass('disabled', !isEnable);
-      $btn.attr('disabled', !isEnable);
+      $btn.attr('disabled', !isEnable as unknown as string);
     },
 
     toggleBtnActive: function($btn, isActive) {
       $btn.toggleClass('active', isActive);
     },
 
-    check: function($dom, value) {
+    check: function($dom: JQuery, value: string) {
       $dom.find('.checked').removeClass('checked');
       $dom.find('[data-value="' + value + '"]').addClass('checked');
     },
@@ -730,7 +792,7 @@ const ui = function(editorOptions) {
      * @param $popover
      * @returns {*}
      */
-    getPopoverContent: function($popover) {
+    getPopoverContent: function($popover: JQuery) {
       return $popover.find('.note-popover-content');
     },
 
@@ -740,7 +802,7 @@ const ui = function(editorOptions) {
      * @param $dialog
      * @returns {*}
      */
-    getDialogBody: function($dialog) {
+    getDialogBody: function($dialog: JQuery) {
       return $dialog.find('.note-modal-body');
     },
 

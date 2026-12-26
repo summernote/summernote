@@ -1,7 +1,17 @@
 import $ from 'jquery';
+import type { Settings } from '@/js/types';
+
+export interface DropdownUIOptions {
+  container?: Settings['container'];
+  /** The element that the dropdown must fit in, the container by default. */
+  target?: Settings['container'];
+}
 
 class DropdownUI {
-  constructor($node, options) {
+  $button: JQuery;
+  options: DropdownUIOptions;
+
+  constructor($node: JQuery, options: DropdownUIOptions) {
     this.$button = $node;
     this.options = $.extend({}, {
       target: options.container,
@@ -9,28 +19,28 @@ class DropdownUI {
     this.setEvent();
   }
 
-  setEvent() {
+  setEvent(): void {
     this.$button.on('click', (e) => {
       this.toggle();
       e.stopImmediatePropagation();
     });
   }
 
-  clear() {
+  clear(): void {
     var $parent = $('.note-btn-group.open');
     $parent.find('.note-btn.active').removeClass('active');
     $parent.removeClass('open');
   }
 
-  show() {
+  show(): void {
     this.$button.addClass('active');
     this.$button.parent().addClass('open');
 
     var $dropdown = this.$button.next();
-    var offset = $dropdown.offset();
-    var width = $dropdown.outerWidth();
-    var windowWidth = $(window).width();
-    var targetMarginRight = parseFloat($(this.options.target).css('margin-right'));
+    var offset = $dropdown.offset()!;
+    var width = $dropdown.outerWidth()!;
+    var windowWidth = $(window).width()!;
+    var targetMarginRight = parseFloat($(this.options.target as JQuery).css('margin-right'));
 
     if (offset.left + width > windowWidth - targetMarginRight) {
       $dropdown.css('margin-left', windowWidth - targetMarginRight - (offset.left + width));
@@ -39,12 +49,12 @@ class DropdownUI {
     }
   }
 
-  hide() {
+  hide(): void {
     this.$button.removeClass('active');
     this.$button.parent().removeClass('open');
   }
 
-  toggle() {
+  toggle(): void {
     var isOpened = this.$button.parent().hasClass('open');
 
     this.clear();

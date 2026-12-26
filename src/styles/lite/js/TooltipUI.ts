@@ -1,7 +1,22 @@
 import $ from 'jquery';
+import type { Settings } from '@/js/types';
+
+export interface TooltipUIOptions {
+  container: NonNullable<Settings['container']>;
+  title?: string;
+  /** The element that the tooltip is put in, the container by default. */
+  target?: NonNullable<Settings['container']>;
+  /** Any of `hover`, `focus` and `click`, separated by spaces, or `manual`. */
+  trigger?: string;
+  placement?: 'top' | 'bottom' | 'left' | 'right';
+}
 
 class TooltipUI {
-  constructor($node, options) {
+  $node: JQuery;
+  $tooltip: JQuery;
+  options: Required<TooltipUIOptions>;
+
+  constructor($node: JQuery, options: TooltipUIOptions) {
     this.$node = $node;
     this.options = $.extend({}, {
       title: '',
@@ -37,10 +52,10 @@ class TooltipUI {
     }
   }
 
-  show() {
+  show(): void {
     const $node = this.$node;
-    const offset = $node.offset();
-    const targetOffset = $(this.options.target).offset();
+    const offset = $node.offset()!;
+    const targetOffset = $(this.options.target as JQuery).offset()!;
     offset.top -= targetOffset.top;
     offset.left -= targetOffset.left;
 
@@ -52,10 +67,10 @@ class TooltipUI {
     $tooltip.find('.note-tooltip-content').text(title);
     $tooltip.appendTo(this.options.target);
 
-    const nodeWidth = $node.outerWidth();
-    const nodeHeight = $node.outerHeight();
-    const tooltipWidth = $tooltip.outerWidth();
-    const tooltipHeight = $tooltip.outerHeight();
+    const nodeWidth = $node.outerWidth()!;
+    const nodeHeight = $node.outerHeight()!;
+    const tooltipWidth = $tooltip.outerWidth()!;
+    const tooltipHeight = $tooltip.outerHeight()!;
 
     if (placement === 'bottom') {
       $tooltip.css({
@@ -82,14 +97,14 @@ class TooltipUI {
     $tooltip.addClass('in');
   }
 
-  hide() {
+  hide(): void {
     this.$tooltip.removeClass('in');
     setTimeout(() => {
       this.$tooltip.remove();
     }, 200);
   }
 
-  toggle() {
+  toggle(): void {
     if (this.$tooltip.hasClass('in')) {
       this.hide();
     } else {
