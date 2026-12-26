@@ -70,8 +70,9 @@ The HTML structure the editing code assumes is described in
 
 - Unit tests call methods and dispatch synthetic events. They do not prove that
   real typing, paste or shortcuts work; `test/e2e` does.
-- There is no IME handling: nothing listens to composition events. Check Korean
-  or Japanese input by hand when you change key or input handling.
+- There is no IME handling: nothing listens to composition events. `test/e2e`
+  simulates Hangul composition in Chromium only, so also try a real Korean or
+  Japanese IME by hand when you change key or input handling.
 - Undo is our own stack of HTML snapshots, not the browser's. A command that
   changes the document goes through `wrapCommand`, or calls `beforeCommand` and
   `afterCommand`, or it gets no undo step of its own.
