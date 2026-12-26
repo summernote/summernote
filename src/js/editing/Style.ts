@@ -73,7 +73,9 @@ export default class Style {
     const properties = ['font-family', 'font-size', 'text-align', 'list-style-type', 'line-height'];
     const styleInfo = (this.jQueryCSS($node, properties) || {}) as unknown as StyleInfo;
 
-    const fontSize = $node[0].style.fontSize || (styleInfo['font-size'] as unknown as string);
+    // a keyword such as `large` or a calc() has no size and unit to read
+    const inlineSize = $node[0].style.fontSize;
+    const fontSize = /^[\d.]+[a-z%]+$/.test(inlineSize) ? inlineSize : (styleInfo['font-size'] as unknown as string);
 
     styleInfo['font-size'] = parseInt(fontSize, 10);
     styleInfo['font-size-unit'] = fontSize.match(/[a-z%]+$/);
