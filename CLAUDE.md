@@ -10,7 +10,7 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
 | Command | When |
 | --- | --- |
 | `pnpm test test/base/core/dom.spec.js` | while editing: one spec, in headless Chromium |
-| `pnpm verify` | before every push: lint and all unit tests, about 10s |
+| `pnpm verify` | before every push: lint, type check and all unit tests, about 15s |
 | `pnpm verify:full` | after touching typing, paste, shortcuts, toolbar, dialogs, styles, or the build: adds build, package check and e2e |
 | `pnpm dev` | to look at it: open `/examples/summernote-bs5.html` on the printed port |
 
@@ -27,13 +27,17 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
   `context.invoke('module.method', ...)` calls a module; a name without a dot
   means a `Context` method, else an `editor` method. An unknown name returns
   `undefined` silently.
-- `src/js/renderer.js` turns markup into UI components. Each of the four styles
+- `src/js/renderer.ts` turns markup into UI components. Each of the four styles
   (`src/styles/{bs3,bs4,bs5,lite}`) is a build entry that defines its own
   components and sets `$.summernote.ui_template`. A UI change usually has to be
   made in all four.
-- Import order matters: `summernote-en-US.js` creates `$.summernote`,
-  `summernote.js` adds `$.fn.summernote`, then `settings.js` fills in options
+- Import order matters: `summernote-en-US.ts` creates `$.summernote`,
+  `summernote.ts` adds `$.fn.summernote`, then `settings.ts` fills in options
   and modules. A style imports `settings` before it extends `$.summernote`.
+
+- `src` is TypeScript. `src/js/types.ts` holds the public types and is published
+  as `dist/types`, so changing it can break the builds of users. Tests,
+  languages and plugins are JavaScript.
 
 ## Do Not Break
 
