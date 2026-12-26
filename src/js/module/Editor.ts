@@ -458,9 +458,10 @@ export default class Editor {
   }
 
   initialize() {
+    const movesCaret = ({ keyCode }: JQuery.TriggeredEvent) => key.isMove(keyCode) || key.isNavigation(keyCode);
+
     // bind custom events
     this.$editable.on('keydown', (event) => {
-      this.selectFiller();
       if (event.keyCode === key.code.ENTER) {
         this.context.triggerEvent('enter', event);
       }
@@ -475,6 +476,10 @@ export default class Editor {
         } else {
           this.preventDefaultEditableShortCuts(event);
         }
+      }
+      // here, as the key map ends some keys that type with afterCommand()
+      if (!event.isDefaultPrevented() && !movesCaret(event)) {
+        this.selectFiller();
       }
       if (this.isLimited(1, event)) {
         const lastRange = this.getLastRange();
@@ -492,7 +497,9 @@ export default class Editor {
       }
     }).on('keyup', (event) => {
       this.setLastRange();
-      this.collapseFiller();
+      if (!movesCaret(event)) {
+        this.collapseFiller();
+      }
       this.context.triggerEvent('keyup', event);
     }).on('focus', (event) => {
       this.setLastRange();
@@ -836,11 +843,25 @@ export default class Editor {
    */
   getFillerRange(): WrappedRange | null {
     const rng = range.create();
-    // The start can be at the end of the text before it (WebKit after bold).
-    const isInFiller = rng && this.editable.contains(rng.ec) &&
-      dom.isText(rng.ec) && rng.ec.nodeValue === dom.ZERO_WIDTH_NBSP_CHAR &&
-      ['', dom.ZERO_WIDTH_NBSP_CHAR].includes(rng.toString());
-    return isInFiller ? range.createFromNode(rng.ec) : null;
+    if (!rng || !this.editable.contains(rng.ec) || !dom.isText(rng.ec) ||
+        rng.ec.nodeValue !== dom.ZERO_WIDTH_NBSP_CHAR) {
+      return null;
+    }
+    if (rng.sc !== rng.ec) {
+      // WebKit starts it at the end of the text before it after bold.
+      let next: Node | null = rng.sc;
+      while (next && !next.nextSibling && !dom.isPara(next)) {
+        next = next.parentNode;
+      }
+      next = next && !dom.isPara(next) ? next.nextSibling : null;
+      while (next && next.firstChild) {
+        next = next.firstChild;
+      }
+      if (next !== rng.ec || !dom.isText(rng.sc) || rng.so !== dom.nodeLength(rng.sc)) {
+        return null;
+      }
+    }
+    return range.createFromNode(rng.ec);
   }
 
   /**

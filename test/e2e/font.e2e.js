@@ -1,7 +1,10 @@
 import { test, expect } from './support/fixtures.js';
 import { createIme } from './support/ime.js';
 
-const toolbar = [['font', ['bold', 'fontname', 'fontsize']]];
+const options = {
+  toolbar: [['font', ['bold', 'fontname', 'fontsize']]],
+  fontNamesIgnoreCheck: ['Impact'], // not installed everywhere
+};
 const FILLER = '\ufeff';
 
 async function pick(editor, type, value) {
@@ -20,7 +23,7 @@ function hasCaret(editor) {
 
 test.describe('font of the text to come', () => {
   test.beforeEach(async({ editor }) => {
-    await editor.open({ options: { toolbar } });
+    await editor.open({ options });
     await editor.focus();
     await editor.type('ab');
   });
@@ -49,6 +52,41 @@ test.describe('font of the text to come', () => {
       return { fontFamily, fontSize, isBold: fontWeight >= 700 };
     });
     expect(style).toEqual({ fontFamily: 'Impact', fontSize: '24px', isBold: true });
+  });
+
+  test('leaves no filler behind a space', async({ editor, browserName }) => {
+    test.skip(browserName === 'firefox', 'AutoLink reads the replaced text, see #1759');
+    await pick(editor, 'fontname', 'Impact');
+    await editor.press('Space');
+    await editor.type('cd');
+    // the browser may turn the span into a <font>
+    await expect(editor.editable.locator('p > *')).toHaveText(/^\s?cd$/);
+    await expect(editor.editable.locator('p > *')).toHaveCSS('font-family', 'Impact');
+    expect(await editor.html()).not.toContain(FILLER);
+  });
+
+  test('lets the arrow keys leave', async({ editor }) => {
+    await pick(editor, 'fontname', 'Impact');
+    await editor.press('ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+    await editor.type('x');
+    await expect.poll(async() => (await editor.html()).replace(/<[^>]*>|\ufeff/g, '')).toBe('xab');
+  });
+
+  test('deletes an image that is selected together with the filler', async({ editor }) => {
+    await pick(editor, 'fontname', 'Impact');
+    await editor.page.evaluate(() => {
+      const filler = document.querySelector('.note-editable span');
+      const image = document.createElement('img');
+      filler.before(image);
+      const selected = document.createRange();
+      selected.setStart(image.previousSibling, 2);
+      selected.setEnd(filler.firstChild, 1);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(selected);
+    });
+    await editor.press('Delete');
+    await expect(editor.editable.locator('img')).toHaveCount(0);
+    await expect(editor.editable).toHaveText('ab');
   });
 
   test('keeps the caret after keys that type nothing', async({ editor }) => {
@@ -94,7 +132,7 @@ test.describe('font of the text to come', () => {
 });
 
 test('a font and then a size apply to text selected behind other text', async({ editor }) => {
-  await editor.open({ html: '<p>hello world</p>', options: { toolbar } });
+  await editor.open({ html: '<p>hello world</p>', options });
   await editor.focus();
   await editor.press('End');
   await editor.selectLeft(5);
