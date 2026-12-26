@@ -68,4 +68,11 @@ describe('Context', () => {
     context.reset();
     expect(context.isDisabled()).to.be.true;
   });
+
+  it('should return undefined when invoking what is not a method', () => {
+    expect(context.invoke('options')).to.equal(undefined);
+    expect(context.invoke('lastRange')).to.equal(undefined);
+    expect(context.invoke('editor.options')).to.equal(undefined);
+    expect(context.invoke('unknown')).to.equal(undefined);
+  });
 });

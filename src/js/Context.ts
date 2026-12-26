@@ -259,9 +259,9 @@ export default class Context {
     const methodName = (hasSeparator ? lists.last(splits) : lists.head(splits)) as string;
 
     const module = this.modules[moduleName || 'editor'];
-    if (!moduleName && (this as unknown as Methods)[methodName]) {
+    if (!moduleName && typeof (this as unknown as Methods)[methodName] === 'function') {
       return (this as unknown as Methods)[methodName].apply(this, args);
-    } else if (module && module[methodName] && module.shouldInitialize!()) {
+    } else if (module && typeof module[methodName] === 'function' && module.shouldInitialize!()) {
       return module[methodName].apply(module, args);
     }
   }
