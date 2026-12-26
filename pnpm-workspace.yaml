@@ -1,7 +1,3 @@
 # Install scripts run only for the packages allowed here.
 onlyBuiltDependencies:
   - esbuild
-# Drivers for browsers that the tests do not use.
-ignoredBuiltDependencies:
-  - edgedriver
-  - geckodriver

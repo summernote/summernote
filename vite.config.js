@@ -59,14 +59,6 @@ function createBundleConfig(entry, name, { minify = false } = {}) {
       vitePostCSSSourceMap({ banner: minify ? null : banners.default }),
     ],
 
-    css: {
-      preprocessorOptions: {
-        scss: {
-          api: 'modern',
-        },
-      },
-    },
-
     build: {
       sourcemap: true,
       minify: minify ? 'esbuild' : false,

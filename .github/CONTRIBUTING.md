@@ -26,6 +26,9 @@ For building Summernote, you will need to have Node.js and pnpm installed on you
 # Install dependencies
 $ pnpm install
 
+# Install the browsers for the tests (again when Playwright is updated)
+$ npx playwright install
+
 # Use the git hooks of this repository (once per clone)
 $ ./scripts/setup.sh
 
@@ -54,22 +57,13 @@ To run the tests, you can use the following command:
 $ pnpm test
 ```
 
-You can also run the tests in a specific browser. To do this, you can pass the `--browser` argument to the `pnpm test` command.
-
-```bash
-$ pnpm test --browser=chrome
-```
-
-The following browsers are supported: https://vitest.dev/guide/browser.html#browser-option-types
+They run in headless Chromium, and some specs depend on it. [Browser Tests](#browser-tests) cover Firefox and WebKit.
 
 ### Browser Tests
 
 Typing, pasting and shortcuts are tested in real browsers with [Playwright](https://playwright.dev). These tests run against `dist/`, so build first.
 
 ```bash
-# Install the browsers (once)
-$ npx playwright install
-
 $ pnpm build
 $ pnpm test:e2e
 ```

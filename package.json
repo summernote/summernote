@@ -37,7 +37,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@popperjs/core": "^2.9.2",
-    "@vitest/browser": "^1.6.0",
+    "@vitest/browser-playwright": "^4.1.12",
     "autoprefixer": "^10.2.4",
     "bootstrap": "^5.0.1",
     "bootstrap3": "npm:bootstrap@3.4.1",
@@ -46,12 +46,12 @@
     "eslint-plugin-chai-friendly": "^1.0.0",
     "fflate": "^0.8.4",
     "jquery": "3.6.0",
+    "playwright": "1.66.1",
     "postcss": "^8.2.6",
-    "rollup-plugin-external-globals": "^0.11.0",
+    "rollup-plugin-external-globals": "^0.13.0",
     "sass": "^1.26.3",
-    "vite": "^5.4.9",
-    "vitest": "^1.6.0",
-    "webdriverio": "^8.35.1",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
     "webfont": "^11.1.1"
   }
 }

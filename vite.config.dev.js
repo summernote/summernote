@@ -29,14 +29,6 @@ const config = defineConfig({
     }),
     serveFonts,
   ],
-
-  css: {
-    preprocessorOptions: {
-      scss: {
-        api: 'modern',
-      },
-    },
-  },
 });
 
 export default config;
