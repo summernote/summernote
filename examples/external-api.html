@@ -47,7 +47,7 @@
         });
       });
       
-      function command() {
+      function runCommand() {
         $summernote.summernote(arguments[0], arguments[1]);
       }
     </script>
@@ -57,16 +57,16 @@
       <h1>External API Sample</h1>
       <div class="custom-toolbar">
         <div class="btn-group" role="group" aria-label="...">
-          <button type="button" class="btn btn-default" data-container="body" data-trigger="hover" data-placement="left" data-content="Sample Content" title="Sample Button" onclick="command('justifyLeft')">Left </button>
-          <button type="button" class="btn btn-default" onclick="command('justifyCenter')">Middle</button>
-          <button type="button" class="btn btn-default" onclick="command('justifyRight')">Right</button>
+          <button type="button" class="btn btn-default" data-container="body" data-trigger="hover" data-placement="left" data-content="Sample Content" title="Sample Button" onclick="runCommand('justifyLeft')">Left </button>
+          <button type="button" class="btn btn-default" onclick="runCommand('justifyCenter')">Middle</button>
+          <button type="button" class="btn btn-default" onclick="runCommand('justifyRight')">Right</button>
         </div>
 
         <div class="btn-group" role="group" aria-label="...">
-          <button type="button" class="btn btn-default" data-container="body" data-trigger="hover" data-placement="bottom" data-content="Apply bold style to selected text" title="Bold (CTRL+B)" onclick="command('bold')"><i class="fa fa-bold"></i> Bold </button>
-          <button type="button" class="btn btn-default" title="Italic (CTRL+I)" onclick="command('italic')"><i class="fa fa-italic"></i> Italic </button>
-          <button type="button" class="btn btn-default" title="Underline (CTRL+U)" onclick="command('underline')"><i class="fa fa-underline"></i> Underline </button>
-          <button type="button" class="btn btn-default" title="Remove Font Style (CTRL+\)" onclick="command('removeFormat')" style="color:red;"><i class="fa fa-eraser"></i> Remove Format </button>
+          <button type="button" class="btn btn-default" data-container="body" data-trigger="hover" data-placement="bottom" data-content="Apply bold style to selected text" title="Bold (CTRL+B)" onclick="runCommand('bold')"><i class="fa fa-bold"></i> Bold </button>
+          <button type="button" class="btn btn-default" title="Italic (CTRL+I)" onclick="runCommand('italic')"><i class="fa fa-italic"></i> Italic </button>
+          <button type="button" class="btn btn-default" title="Underline (CTRL+U)" onclick="runCommand('underline')"><i class="fa fa-underline"></i> Underline </button>
+          <button type="button" class="btn btn-default" title="Remove Font Style (CTRL+\)" onclick="runCommand('removeFormat')" style="color:red;"><i class="fa fa-eraser"></i> Remove Format </button>
         </div>
       </div>
       <div class="summernote">Hello World</div>
