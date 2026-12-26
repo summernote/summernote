@@ -4,6 +4,7 @@ import lists from '../core/lists';
 import env from '../core/env';
 import type Context from '../Context';
 import type { ButtonOptions, Component, LangInfo, Settings, StyleTag, ToolbarGroup, UI } from '../types';
+import type { StyleInfo } from '../editing/Style';
 
 export default class Buttons {
   ui: UI;
@@ -352,7 +353,7 @@ export default class Buttons {
     });
 
     this.context.memo('button.fontname', () => {
-      const styleInfo = this.context.invoke('editor.currentStyle');
+      const styleInfo: StyleInfo = this.context.invoke('editor.currentStyle');
 
       if (this.options.addDefaultFonts) {
         // Add 'default' fonts into the fontnames array if not exist
@@ -837,7 +838,7 @@ export default class Buttons {
   updateCurrentStyle($container?: JQuery): void {
     const $cont = $container || this.$toolbar;
 
-    const styleInfo = this.context.invoke('editor.currentStyle');
+    const styleInfo: StyleInfo = this.context.invoke('editor.currentStyle');
     this.updateBtnStates($cont, {
       '.note-btn-bold': () => {
         return styleInfo['font-bold'] === 'bold';
@@ -892,7 +893,7 @@ export default class Buttons {
         const isChecked = ($item.data('value') + '') === (fontSizeUnit + '');
         $item.toggleClass('checked', isChecked);
       });
-      $cont.find('.note-current-fontsizeunit').text(fontSizeUnit);
+      $cont.find('.note-current-fontsizeunit').text(fontSizeUnit as unknown as string);
     }
 
     if (styleInfo['line-height']) {

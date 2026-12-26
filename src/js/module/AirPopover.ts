@@ -4,6 +4,7 @@ import func from '../core/func';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';
+import type { StyleInfo } from '../editing/Style';
 
 const AIRMODE_POPOVER_X_OFFSET = -5;
 const AIRMODE_POPOVER_Y_OFFSET = 5;
@@ -92,7 +93,7 @@ export default class AirPopover {
   }
 
   update(forcelyOpen?: boolean): void {
-    const styleInfo = this.context.invoke('editor.currentStyle');
+    const styleInfo: StyleInfo = this.context.invoke('editor.currentStyle');
     if (styleInfo.range && (!styleInfo.range.isCollapsed() || forcelyOpen)) {
       let rect = {
         left: this.pageX!,

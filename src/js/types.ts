@@ -228,7 +228,7 @@ export interface Icons {
 }
 
 /** A group of buttons: its name, then the names of the buttons. */
-export type ToolbarGroup = [name: string, buttons: string | string[]];
+export type ToolbarGroup = [name: string, buttons: string[]];
 
 /** A paragraph style of the style dropdown. */
 export interface StyleTag {
