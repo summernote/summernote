@@ -512,6 +512,21 @@ describe('Editor', () => {
       await expectContentsAwait(context, '<p><a href="http://summernote.org" target="_blank">summernote</a></p>');
     });
 
+    it('should add noopener by the option in the settings', async() => {
+      expect($.summernote.options).toHaveProperty('linkAddNoOpener', false);
+      context.options.linkAddNoOpener = true;
+      range.createFromNode($editable.find('p')[0].childNodes[0]).select();
+
+      editor.createLink({
+        url: 'http://summernote.org',
+        text: 'summernote',
+        range: range.createFromNode($editable.find('p')[0].childNodes[0]),
+        isNewWindow: true,
+      });
+
+      await expectContentsAwait(context, '<p><a href="http://summernote.org" target="_blank" rel="noopener">summernote</a></p>');
+    });
+
     it('should create a relative link without scheme', async() => {
       var text = 'hello';
       var pNode = $editable.find('p')[0];
