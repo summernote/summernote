@@ -458,6 +458,10 @@ export default class Editor {
   }
 
   initialize() {
+    const keepsFiller = ({ keyCode, key: name }: JQuery.TriggeredEvent) => (
+      key.isMove(keyCode) || key.isNavigation(keyCode) || /^(?:Shift|Control|Alt|AltGraph|Meta)$/.test(name!)
+    );
+
     // bind custom events
     this.$editable.on('keydown', (event) => {
       if (event.keyCode === key.code.ENTER) {
@@ -475,6 +479,11 @@ export default class Editor {
           this.preventDefaultEditableShortCuts(event);
         }
       }
+      // here, as the key map ends some keys that type with afterCommand()
+      const isShortCut = event.metaKey || (event.ctrlKey && !event.altKey);
+      if (!event.isDefaultPrevented() && !isShortCut && !keepsFiller(event)) {
+        this.selectFiller();
+      }
       if (this.isLimited(1, event)) {
         const lastRange = this.getLastRange();
         if (lastRange.eo - lastRange.so === 0) {
@@ -491,6 +500,9 @@ export default class Editor {
       }
     }).on('keyup', (event) => {
       this.setLastRange();
+      if (!keepsFiller(event)) {
+        this.collapseFiller();
+      }
       this.context.triggerEvent('keyup', event);
     }).on('focus', (event) => {
       this.setLastRange();
@@ -506,6 +518,7 @@ export default class Editor {
     }).on('scroll', (event) => {
       this.context.triggerEvent('scroll', event);
     }).on('paste', (event) => {
+      this.selectFiller();
       this.setLastRange();
       this.history.recordChanges();
       this.context.triggerEvent('paste', event);
@@ -811,6 +824,7 @@ export default class Editor {
     // record what was typed since the last record, so that undoing the command
     // does not take it back as well
     this.history.recordChanges();
+    this.selectFiller();
   }
 
   /**
@@ -819,9 +833,57 @@ export default class Editor {
    */
   afterCommand(isPreventTrigger?: boolean) {
     this.normalizeContent();
+    this.collapseFiller();
     this.history.recordCommand();
     if (!isPreventTrigger) {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    }
+  }
+
+  /**
+   * The selected part of the filler that holds a new font until text is typed,
+   * see fontStyling().
+   */
+  getFillerRange(): WrappedRange | null {
+    const rng = range.create();
+    if (!rng || !this.editable.contains(rng.ec) || !dom.isText(rng.ec) ||
+        rng.ec.nodeValue !== dom.ZERO_WIDTH_NBSP_CHAR) {
+      return null;
+    }
+    if (rng.sc !== rng.ec) {
+      // WebKit starts it at the end of the text before it after bold.
+      let next: Node | null = rng.sc;
+      while (next && !next.nextSibling && !dom.isPara(next)) {
+        next = next.parentNode;
+      }
+      next = next && !dom.isPara(next) ? next.nextSibling : null;
+      while (next && next.firstChild) {
+        next = next.firstChild;
+      }
+      if (next !== rng.ec || !dom.isText(rng.sc) || rng.so !== dom.nodeLength(rng.sc)) {
+        return null;
+      }
+    }
+    return range.createFromNode(rng.ec);
+  }
+
+  /**
+   * Select the filler, so that what comes next replaces it.
+   */
+  selectFiller() {
+    const rng = this.getFillerRange();
+    if (rng) {
+      this.setLastRange(rng.select());
+    }
+  }
+
+  /**
+   * Put the caret behind the filler, as browsers hide it while text is selected.
+   */
+  collapseFiller() {
+    const rng = this.getFillerRange();
+    if (rng) {
+      this.setLastRange(rng.collapse().select());
     }
   }
 
@@ -839,7 +901,7 @@ export default class Editor {
 
       if (!this.isLimited(this.options.tabSize)) {
         this.beforeCommand();
-        this.typing.insertTab(rng, this.options.tabSize);
+        this.typing.insertTab(this.getLastRange(), this.options.tabSize);
         this.afterCommand();
       }
     }
@@ -995,9 +1057,10 @@ export default class Editor {
   }
 
   fontStyling(target: string, value: string | number) {
-    const rng = this.getLastRange();
+    let rng = this.getLastRange();
 
     if ((rng as unknown) !== '') {
+      rng = rng.splitText(); // here, as the range has to be selected again
       const spans = this.style.styleNodes(rng) as HTMLElement[];
       this.$editor.find('.note-status-output').html('');
       $(spans).css(target, value);
@@ -1013,7 +1076,7 @@ export default class Editor {
           this.$editable.data(KEY_BOGUS, firstSpan);
         }
       } else {
-        rng.select();
+        this.setLastRange(rng.select());
       }
     } else {
       const noteStatusOutput = Date.now();
