@@ -86,6 +86,24 @@ test.describe('paragraphs', () => {
       });
     }
 
+    test('shows the new line in a scaled editor', async({ editor }) => {
+      await open(editor, { height: 150 });
+      await editor.root.evaluate((node) => {
+        node.style.transform = 'scale(.5)';
+      });
+      await editor.editable.evaluate((node) => {
+        window.getSelection().collapse(node.lastChild.firstChild, 7);
+        node.scrollTop = node.scrollHeight;
+      });
+      await editor.press('Enter');
+
+      await expect(editor.editable.locator('p')).toHaveCount(21);
+      const hidden = await editor.editable.evaluate((node) => (
+        node.lastChild.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom
+      ));
+      expect(hidden).toBeLessThanOrEqual(0);
+    });
+
     test('stays where it is when the new line is visible', async({ editor }) => {
       await open(editor, { height: 150 });
       await moveTo(editor, 10, 2, 'middle');

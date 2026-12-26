@@ -250,12 +250,15 @@ class WrappedRange {
    */
   scrollIntoView(container: HTMLElement) {
     container = $(container)[0]; // may be a jQuery object
+    // rectangles are scaled by the transforms around the container, scrollTop is not
+    const box = container.getBoundingClientRect();
+    const scale = box.height / container.offsetHeight || 1;
     const element = (dom.isElement(this.sc) ? this.sc : this.sc.parentNode) as Element;
     // a caret in an empty paragraph has no rectangle of its own
     const rect = this.collapse(true).getClientRects()[0] || element.getBoundingClientRect();
-    const bottom = container.getBoundingClientRect().top + container.clientTop + container.clientHeight;
-    if (rect.bottom > bottom) {
-      container.scrollTop += Math.ceil(rect.bottom - bottom);
+    const below = (rect.bottom - box.top) / scale - container.clientTop - container.clientHeight;
+    if (below > 0) {
+      container.scrollTop += Math.ceil(below);
     }
 
     return this;
