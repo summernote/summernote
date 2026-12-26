@@ -21,9 +21,6 @@ const REMOVED_WITH_CONTENTS = new RegExp(`^(?:${RAW_NAMES}|applet|embed|frame|fr
 const TAG_NAME = /<([a-z][^\t\n\f\r />]*)/gi;
 const ATTRIBUTE = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >"'][^\t\n\f\r >]*)))?/y;
 
-// <noembed> is parsed everywhere like <noscript> is where scripts run.
-const STAND_IN = 'noembed data-note-noscript';
-
 /** Whether to remove an element for another reason, given its start tag */
 type IsForbidden = (name: string, src: string | undefined, tag: string) => boolean;
 
@@ -59,6 +56,9 @@ function isScriptAttribute(tagName: string, name: string, value: string) {
  * attribute, a comment or text. So it does not matter how a parser gets there.
  */
 function isHarmless(markup: string, isForbidden: IsForbidden) {
+  // Tags without an end overlap. Do not read the same characters again and again.
+  let budget = markup.length * 4 + 10000;
+
   for (const match of markup.matchAll(TAG_NAME)) {
     const tagName = match[1].toLowerCase();
     let src: string | undefined;
@@ -67,6 +67,10 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
     ATTRIBUTE.lastIndex = match.index + match[0].length;
     let end = ATTRIBUTE.lastIndex;
     while ((attribute = ATTRIBUTE.exec(markup))) {
+      budget -= attribute[0].length;
+      if (budget < 0) {
+        return false;
+      }
       end = ATTRIBUTE.lastIndex;
       const name = attribute[1].toLowerCase();
       const value = decode(attribute[2] ?? attribute[3] ?? attribute[4] ?? '');
@@ -118,10 +122,24 @@ function parse(markup: string) {
   return contents;
 }
 
-function write(contents: HTMLElement) {
-  return contents.innerHTML
-    .replace(new RegExp(`<${STAND_IN}=""([\\s\\S]*?)</noembed>`, 'g'), '<noscript$1</noscript>')
-    .split(STAND_IN).join('noscript');
+/** An attribute that is not in the markup, so that nothing can pretend to have it */
+function createMarker(markup: string): string {
+  const marker = 'data-note-' + Math.random().toString(36).slice(2);
+  return markup.toLowerCase().includes(marker) ? createMarker(markup) : marker;
+}
+
+/** Turn the stand-ins with the marker back into <noscript>. */
+function write(contents: HTMLElement, marker: string) {
+  const copy = contents.cloneNode(true) as HTMLElement;
+  forEachElement(copy, (node) => {
+    if (node.hasAttribute(marker)) {
+      node.append(marker); // to tell its end tag
+    }
+  });
+  return copy.innerHTML
+    .split(`<noembed ${marker}=""`).join('<noscript')
+    .split(`${marker}</noembed>`).join('</noscript>')
+    .split(`noembed ${marker}`).join('noscript');
 }
 
 function clean(contents: HTMLElement, isForbidden: IsForbidden) {
@@ -197,22 +215,28 @@ export default function disarm(markup: string, isForbidden: IsForbidden): string
     return markup;
   }
 
-  const contents = parse(markup.replace(/<(\/?)noscript(?![^\s/>])/gi, `<$1${STAND_IN}`));
+  // <noembed> is parsed everywhere like <noscript> is where scripts run.
+  const marker = createMarker(markup);
+  const contents = parse(markup.replace(/<(\/?)noscript(?![^\s/>])/gi, `<$1noembed ${marker}`));
   clean(contents, isForbidden);
-  let result = write(contents);
+  let result = write(contents, marker);
 
   if (!isStable(result, isForbidden)) {
     // Without these, every parser finds the same tags.
     removeMarkupInRaw(contents);
-    result = write(contents);
+    result = write(contents, marker);
   }
 
+  // What is left can only be in an attribute, a comment or a text. It could get
+  // out by an element whose contents are text, or by the prefilter.
   const filtered = $.htmlPrefilter(result);
-  if (filtered !== result && !isHarmless(filtered, isForbidden)) {
-    // It takes what looks like a tag in an attribute or a comment for one.
+  if (
+    (RAW_TAG.test(result.replace(EMPTY_FRAME, '')) && !isHarmless(result, isForbidden)) ||
+    (filtered !== result && !isHarmless(filtered, isForbidden))
+  ) {
     removeMarkupInRaw(contents);
     removeMarkupInData(contents);
-    result = write(contents);
+    result = write(contents, marker);
   }
   return result;
 }
