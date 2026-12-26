@@ -31,6 +31,17 @@ describe('TablePopover', () => {
     expect(popover.$popover.css('display')).to.equal('block');
   });
 
+  it.each([
+    ['<p><a href="#">link</a></p>', 'a'],
+    ['<p><a href="#"><b>link</b></a></p>', 'b'],
+    ['<p><img></p>', 'img'],
+  ])('leaves room for the popover of a link or an image: %s', (content, selector) => {
+    $editable.html(`<table><tbody><tr><td>${content}</td></tr></tbody></table>`);
+    $editable.find(selector)[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+    expect(popover.$popover.css('display')).to.equal('none');
+  });
+
   it('hides controls when clicking outside a cell', () => {
     $editable.html('<table><tbody><tr><td>cell</td></tr></tbody></table><p><b>outside</b></p>');
     popover.update($editable.find('td')[0]);
