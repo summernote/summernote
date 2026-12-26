@@ -561,9 +561,9 @@ function nextPoint(point: BoundaryPoint, isSkipInnerOffset?: boolean): BoundaryP
       return null;
     }
 
-    let nextTextNode = getNextTextNode(point.node);
-    if (nextTextNode) {
-      node = nextTextNode;
+    // an element in between has points of its own
+    if (isText(point.node.nextSibling)) {
+      node = point.node.nextSibling;
       offset = 0;
     } else {
       node = point.node.parentNode!;
@@ -618,17 +618,6 @@ function nextPointWithEmptyNode(
     node: node,
     offset: offset,
   } as BoundaryPoint | { node: null; offset: number };
-}
-
-/*
-* returns the next Text node index or 0 if not found.
-*/
-function getNextTextNode(actual: Node & { parent?: unknown }): Text | undefined {
-  if(!actual.nextSibling) return undefined;
-  if(actual.parent !== (actual.nextSibling as Node & { parent?: unknown }).parent) return undefined;
-
-  if(isText(actual.nextSibling) ) return actual.nextSibling;
-  else return getNextTextNode(actual.nextSibling);
 }
 
 /**

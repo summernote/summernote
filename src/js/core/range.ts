@@ -354,7 +354,14 @@ class WrappedRange {
 
     // TODO compare points and sort
     const startPoint = this.getStartPoint();
-    const endPoint = this.getEndPoint();
+    let endPoint = this.getEndPoint();
+
+    // The walk goes from child to child of the editable, so it would miss an end
+    // between two of them and go on to the last one.
+    if (dom.isEditable(endPoint.node) && endPoint.offset > 0) {
+      const lastChild = endPoint.node.childNodes[endPoint.offset - 1];
+      endPoint = { node: lastChild, offset: dom.nodeLength(lastChild) };
+    }
 
     const nodes: Node[] = [];
     const leftEdgeNodes: Node[] = [];
@@ -476,6 +483,11 @@ class WrappedRange {
   deleteContents(): WrappedRange {
     if (this.isCollapsed()) {
       return this;
+    }
+    // Normalizing a range without contents, such as <i>a|</i>|b, can put its
+    // start behind its end. A native range collapses then.
+    if (this.nativeRange().collapsed) {
+      return this.collapse(true);
     }
 
     const rng = this.splitText();
