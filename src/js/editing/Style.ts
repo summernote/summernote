@@ -137,7 +137,7 @@ export default class Style {
         const head = lists.head(siblings);
         const tails = lists.tail(siblings);
         $.each(tails, (idx, elem) => {
-          dom.appendChildNodes(head, elem.childNodes);
+          dom.appendChildNodes(head, lists.from(elem.childNodes));
           dom.remove(elem);
         });
         return lists.head(siblings);

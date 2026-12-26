@@ -78,6 +78,14 @@ describe('base:editing.Style', () => {
       expect($cont.html()).to.deep.equal('<p><b>textbold</b></p>');
     });
 
+    it('should move every child of the sibling when providing the expandClosestSibling option', () => {
+      var $cont = $('<div class="note-editable"><p>text<b>bold <i>italic</i> end</b></p></div>');
+      var text = $cont.find('p')[0].firstChild;
+      style.styleNodes(range.create(text, 0, text, 4), { nodeName: 'B', expandClosestSibling: true });
+
+      expect($cont.html()).to.deep.equal('<p><b>textbold <i>italic</i> end</b></p>');
+    });
+
     it('should not expand b tag when providing the onlyPartialContains option', () => {
       var $cont = $('<div class="note-editable"><p>text<b>bold</b></p></div>');
       var $p = $cont.find('p');
