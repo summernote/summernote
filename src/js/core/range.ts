@@ -3,9 +3,7 @@ import env from './env';
 import func from './func';
 import lists from './lists';
 import dom from './dom';
-
-/** A point of the DOM tree. */
-type BoundaryPoint = { node: Node; offset: number };
+import type { BoundaryPoint, NodePredicate } from './dom';
 
 /** The start and the end of a range. */
 export interface BoundaryPoints {
@@ -20,8 +18,6 @@ export interface Bookmark {
   s: { path: number[]; offset: number };
   e: { path: number[]; offset: number };
 }
-
-type NodePredicate = (node: Node) => boolean;
 
 /** The range of old IE, which the types of the DOM no longer have. */
 interface TextRange {
@@ -296,14 +292,14 @@ class WrappedRange {
 
       // point on block's edge
       const block = dom.ancestor(point.node, dom.isBlock) as Node;
-      let hasRightNode = false;
+      let hasRightNode: boolean | null | undefined = false;
 
       if (!hasRightNode) {
         const prevPoint: { node: Node | null } = dom.prevPoint(point) || { node: null };
         hasRightNode = (dom.isLeftEdgePointOf(point, block) || dom.isVoid(prevPoint.node)) && !isLeftToRight;
       }
 
-      let hasLeftNode = false;
+      let hasLeftNode: boolean | null | undefined = false;
       if (!hasLeftNode) {
         const nextPoint: { node: Node | null } = dom.nextPoint(point) || { node: null };
         hasLeftNode = (dom.isRightEdgePointOf(point, block) || dom.isVoid(nextPoint.node)) && isLeftToRight;
