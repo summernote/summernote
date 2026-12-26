@@ -47,12 +47,10 @@ export default class AutoReplace {
     }
     this.lastWord = null;
 
-    // The answer may come later. The native range follows what is typed until
-    // then, and a word that was edited is left alone.
+    // The answer may come later. A word that was edited until then is left alone.
     const keyword = word.toString();
-    const current = word.nativeRange();
     this.options.match(keyword, (match) => {
-      if (match && this.isActive && current.toString() === keyword) {
+      if (match && this.isActive && word.toString() === keyword) {
         let node = '';
 
         if (typeof match === 'string') {
@@ -65,7 +63,7 @@ export default class AutoReplace {
 
         if (!node) return;
         range.create(
-          current.startContainer, current.startOffset, current.endContainer, current.endOffset
+          word.startContainer, word.startOffset, word.endContainer, word.endOffset
         ).replaceWithNode(node);
         this.context.invoke('editor.focus');
       }
@@ -82,7 +80,8 @@ export default class AutoReplace {
     // this forces it to remember the last whole word, even if multiple termination keys are pressed
     // before the previous key is let go.
     if (isTerminator && !this.terminatorCode) {
-      this.lastWord = this.context.invoke('editor.createRange').getWordRange();
+      // A native range follows what is typed or replaced from now on.
+      this.lastWord = this.context.invoke('editor.createRange').getWordRange().nativeRange();
     }
     this.terminatorCode = isTerminator ? event.keyCode : null;
   }
