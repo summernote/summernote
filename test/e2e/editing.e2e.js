@@ -11,6 +11,20 @@ test.describe('paragraphs', () => {
     await editor.expectHtml('<p>one</p><p>two</p>');
   });
 
+  test('Enter keeps the font that was chosen in an empty editor', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.page.evaluate(() => window.$('#summernote').summernote('fontName', 'Impact'));
+    await editor.type('one');
+    await editor.press('Enter');
+    await editor.type('two');
+
+    const lines = editor.editable.locator('p');
+    await expect(lines).toHaveCount(2);
+    await expect(lines.nth(1)).toContainText('two');
+    await expect(lines.nth(1).locator('span')).toHaveCSS('font-family', 'Impact');
+  });
+
   test('Enter splits the paragraph at the caret', async({ editor }) => {
     await editor.open();
     await editor.focus();

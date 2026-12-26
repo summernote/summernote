@@ -23,7 +23,7 @@ describe('base:editing.Style', () => {
         const text = $editable.find('span')[0].firstChild;
 
         expect(() => typing(0).insertParagraph($editable, range.create(text, 7))).not.toThrow();
-        expect($editable.html()).to.equalsIgnoreCase('<p><span style="font-family: Arial;">test123</span></p><p><br></p>');
+        expect($editable.html()).to.equalsIgnoreCase('<p><span style="font-family: Arial;">test123</span></p><p><span style="font-family: Arial;"><br></span></p>');
       });
 
       describe('blockquote breaking support', () => {
