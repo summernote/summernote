@@ -63,6 +63,14 @@ export default class Typing {
         this.bullet.toggleList(splitRoot.parentNode.nodeName);
         return;
       } else {
+        // Browsers keep a <br> after inline elements to hold an empty line open. It
+        // shows nothing once there is text, but would become a line of its own.
+        const last = splitRoot.lastChild;
+        if (dom.isBR(last) && last.previousSibling && last.previousSibling.contains(rng.sc) &&
+          !dom.isEmpty(splitRoot) && dom.isRightEdgePointOf(rng.getStartPoint(), last.previousSibling)) {
+          dom.remove(last);
+        }
+
         let blockquote = null;
         if (this.options.blockquoteBreakingLevel === 1) {
           blockquote = dom.ancestor(splitRoot, dom.isBlockquote);
