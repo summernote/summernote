@@ -566,6 +566,32 @@ class WrappedRange {
   }
 
   /**
+   * Replace the contents of this range with the node. A caret behind the range
+   * in the same text keeps its place: not every browser moves it along when the
+   * text is split.
+   *
+   * @param {Node} node
+   * @return {Node}
+   */
+  replaceWithNode(node) {
+    const selection = document.getSelection();
+    const isCaretBehind = selection.isCollapsed &&
+      selection.anchorNode === this.ec && selection.anchorOffset >= this.eo;
+    const distance = selection.anchorOffset - this.eo;
+
+    this.insertNode(node);
+
+    if (isCaretBehind) {
+      const rest = node.nextSibling;
+      const [container, offset] = distance > 0 && dom.isText(rest)
+        ? [rest, Math.min(distance, dom.nodeLength(rest))]
+        : [node.parentNode, dom.position(node) + 1];
+      new WrappedRange(container, offset, container, offset).select();
+    }
+    return node;
+  }
+
+  /**
    * insert html at current cursor
    */
   pasteHTML(markup) {

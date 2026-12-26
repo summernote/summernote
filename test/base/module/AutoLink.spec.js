@@ -69,8 +69,7 @@ describe('AutoLink', () => {
     expect($editable.html()).toBe('<p><a href="https://www.summernote.org/deep/dive">summernote.org</a></p>');
   });
 
-  // FIXME: AutoLink puts the typed text by `.html()`, so that it is parsed as markup: &copy= becomes ©=
-  it.fails('should keep the typed text as it is', () => {
+  it('should keep the typed text as it is', () => {
     typeAfter('www.summernote.org/?a=1&copy=2', 'SPACE');
     expect($editable.find('a')).toHaveLength(1);
     expect($editable.find('a').text()).toBe('www.summernote.org/?a=1&copy=2');

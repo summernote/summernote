@@ -141,17 +141,39 @@ test.describe('AutoLink', () => {
     );
   });
 
-  test('keeps the caret behind the link', async({ editor, browserName }) => {
+  test('keeps the caret behind the link', async({ editor }) => {
     await editor.open();
     await editor.focus();
     await editor.type('www.example.com next');
 
-    // Bug: AutoLink.replace() swaps the text the caret is in and does not put
-    // the caret back. Chromium and Firefox keep it in place, WebKit moves it to
-    // the start of the paragraph and typing goes on in front of the link.
-    test.fail(browserName === 'webkit');
-    await expect(editor.editable).toHaveText('www.example.com next', { timeout: 1000 });
+    await expect(editor.editable).toHaveText('www.example.com next');
   });
+
+  test('keeps the caret in the middle of a paragraph', async({ editor }) => {
+    await editor.open({ html: '<p>before after</p>' });
+    await editor.focus();
+    await editor.press(...Array('after'.length).fill('ArrowLeft'));
+    await editor.type('www.example.com next ');
+
+    await expect(editor.editable).toHaveText('before www.example.com next after');
+  });
+});
+
+test('AutoReplace works on punctuation and keeps the caret behind it', async({ editor }) => {
+  await editor.open();
+  await editor.page.evaluate(() => {
+    const $note = window.$('#summernote');
+    $note.summernote('destroy');
+    $note.html('').summernote({
+      replace: { match: (word, done) => done(word === 'omw' ? 'on my way' : '') },
+    });
+  });
+  await editor.focus();
+
+  for (const mark of ['.', ',', ';']) {
+    await editor.type(`omw${mark} `);
+  }
+  await expect(editor.editable).toHaveText('on my way. on my way, on my way;');
 });
 
 test.describe('maxTextLength', () => {

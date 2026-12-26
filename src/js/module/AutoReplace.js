@@ -1,3 +1,4 @@
+import $ from 'jquery';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import key from '../core/key';
@@ -7,7 +8,10 @@ export default class AutoReplace {
     this.context = context;
     this.options = context.options.replace || {};
 
-    this.keys = [key.code.ENTER, key.code.SPACE, key.code.PERIOD, key.code.COMMA, key.code.SEMICOLON, key.code.SLASH];
+    this.keys = [
+      key.code.ENTER, key.code.SPACE, key.code.PERIOD, key.code.COMMA, key.code.SEMICOLON, key.code.SLASH,
+      59, // semicolon in Firefox
+    ];
     this.previousKeydownCode = null;
 
     this.events = {
@@ -47,14 +51,14 @@ export default class AutoReplace {
 
         if (typeof match === 'string') {
           node = dom.createText(match);
-        } else if (match instanceof jQuery) {
+        } else if (match instanceof $) {
           node = match[0];
         } else if (match instanceof Node) {
           node = match;
         }
 
         if (!node) return;
-        self.lastWord.insertNode(node);
+        self.lastWord.replaceWithNode(node);
         self.lastWord = null;
         self.context.invoke('editor.focus');
       }

@@ -45,9 +45,10 @@ describe('AutoReplace', () => {
     expect(match).not.toHaveBeenCalled();
   });
 
-  // FIXME: AutoReplace uses PERIOD, COMMA and SEMICOLON, but core/key does not have their codes.
-  it.fails('should replace by punctuation marks', () => {
-    typeAfter('omw', 190); // period
-    expect($editable.text()).toBe('on my way');
+  it('should replace by punctuation marks', () => {
+    ['PERIOD', 'COMMA', 'SEMICOLON', 'SLASH'].forEach((name) => {
+      typeAfter('omw', key.code[name]);
+      expect($editable.text(), name).toBe('on my way');
+    });
   });
 });
