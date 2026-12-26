@@ -83,7 +83,7 @@ export default class Toolbar {
     // check if the web app is currently using another static bar
     let otherBarHeight = 0;
     if (this.options.otherStaticBar) {
-      otherBarHeight = $(this.options.otherStaticBar as JQuery).outerHeight()!;
+      otherBarHeight = $(this.options.otherStaticBar as JQuery).outerHeight() || 0;
     }
 
     const currentOffset = this.$document.scrollTop()!;
