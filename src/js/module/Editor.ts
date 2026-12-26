@@ -420,8 +420,8 @@ export default class Editor {
       } else {
         $target = $(this.restoreTarget()!).detach();
       }
-      
-      this.setLastRange((range.createFromSelection as (ignored: JQuery) => WrappedRange | null)($target)!.select());
+
+      this.setLastRange();
       this.context.triggerEvent('media.delete', $target, this.$editable);
     });
 
@@ -869,8 +869,8 @@ export default class Editor {
    * removed (function added by 1der1)
   */
   removed(rng?: WrappedRange, node?: HTMLElement, tagName?: string) { // LB
-    rng = range.create()!;
-    if (rng.isCollapsed() && rng.isOnCell()) {
+    rng = range.create() || undefined;
+    if (rng && rng.isCollapsed() && rng.isOnCell()) {
       node = rng.ec as HTMLElement;
       if( (tagName = node.tagName) &&
 				(node.childElementCount === 1) &&

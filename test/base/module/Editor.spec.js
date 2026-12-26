@@ -714,4 +714,27 @@ describe('Editor', () => {
       expect(onImageUploadError).toHaveBeenCalledOnce();
     });
   });
+
+  describe('without a selection', () => {
+    beforeEach(() => {
+      window.getSelection().removeAllRanges();
+    });
+
+    it('should ignore removed', () => {
+      expect(() => editor.removed()).not.toThrow();
+    });
+
+    it('should remove media and report it', () => {
+      const onMediaDelete = vi.fn();
+      context.options.callbacks = { onMediaDelete };
+      context.invoke('code', '<p>hello<img></p>');
+      editor.saveTarget($editable.find('img')[0]);
+
+      editor.removeMedia();
+
+      expectContents(context, '<p>hello</p>');
+      expect(onMediaDelete).toHaveBeenCalledOnce();
+      expect($editable[0].contains(editor.getLastRange().sc)).toBe(true);
+    });
+  });
 });
