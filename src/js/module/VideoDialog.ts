@@ -81,7 +81,7 @@ export default class VideoDialog {
     const youkuRegExp = /\/\/v\.youku\.com\/v_show\/id_(\w+)=*\.html/;
     const youkuMatch = url.match(youkuRegExp);
 
-    const peerTubeRegExp =/\/\/(.*)\/videos\/watch\/([^?]*)(?:\?(?:start=(\w*))?(?:&stop=(\w*))?(?:&loop=([10]))?(?:&autoplay=([10]))?(?:&muted=([10]))?)?/;
+    const peerTubeRegExp = /\/\/(.*)\/videos\/watch\/([^?]*)(.*)/;
     const peerTubeMatch = url.match(peerTubeRegExp);
 
     const qqRegExp = /\/\/v\.qq\.com.*?vid=(.+)/;
@@ -155,20 +155,13 @@ export default class VideoDialog {
         .attr('width', '510')
         .attr('src', '//player.youku.com/embed/' + youkuMatch[1]);
     } else if (peerTubeMatch && peerTubeMatch[0].length){
-      var begin: string | number = 0;
-      if (peerTubeMatch[2] !== 'undefined') begin = peerTubeMatch[2];
-      var end: string | number =0;
-      if (peerTubeMatch[3] !== 'undefined') end = peerTubeMatch[3];
-      var loop: string | number = 0;
-      if (peerTubeMatch[4] !== 'undefined') loop = peerTubeMatch[4];
-      var autoplay: string | number = 0;
-      if (peerTubeMatch[5] !== 'undefined') autoplay = peerTubeMatch[5];
-      var muted: string | number = 0;
-      if (peerTubeMatch[6] !== 'undefined') muted = peerTubeMatch[6];
+      const params = ['start', 'stop', 'loop', 'autoplay', 'muted'].map((name) => {
+        const param = peerTubeMatch[3].match(new RegExp('[?&](' + name + '=\\w+)'));
+        return param && param[1];
+      }).filter(Boolean);
       $video = $('<iframe allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups">')
         .attr('frameborder', 0)
-        .attr('src', '//'+ peerTubeMatch[1] +'/videos/embed/' + peerTubeMatch[2]+"?loop="+loop
-      +"&autoplay="+autoplay+"&muted="+muted +(begin as number > 0 ? '&start=' + begin : '')+(end as number > 0 ? '&end=' + start! : ''))
+        .attr('src', '//' + peerTubeMatch[1] + '/videos/embed/' + peerTubeMatch[2] + (params.length ? '?' + params.join('&') : ''))
         .attr('width', '560')
         .attr('height', '315');
     }else if ((qqMatch && qqMatch[1].length) || (qqMatch2 && qqMatch2[2].length)) {
