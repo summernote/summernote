@@ -25,6 +25,29 @@ describe('base:editing.Table', () => {
       expect('').to.deep.equal($cont.html());
     });
 
+    it('should copy attributes as they are, not as markup', () => {
+      const attributes = {
+        style: 'font-family: "Times New Roman";',
+        title: `'><img src="data:image/png," onerror="alert(1)"> &amp; "`,
+      };
+      const add = {
+        row: (rng) => table.addRow(rng, 'bottom'),
+        column: (rng) => table.addCol(rng, 'right'),
+      };
+
+      Object.keys(add).forEach((name) => {
+        const $cont = $('<div class="note-editable"><table><tr><td>content</td></tr></table></div>');
+        const $cell = $cont.find('td').attr(attributes);
+        add[name](range.create($cell[0].firstChild, 1));
+
+        const $added = $cont.find('td').last();
+        expect($cont.find('td'), name).toHaveLength(2);
+        expect($added.attr('title'), name).toBe(attributes.title);
+        expect($added.attr('style'), name).toBe(attributes.style);
+        expect($cont.find('img'), name).toHaveLength(0);
+      });
+    });
+
     it('should add simple row to table on top', () => {
       var $cont = $('<div class="note-editable"><table><tr><td>content</td></tr></table></div>');
       var $cell = $cont.find('td');

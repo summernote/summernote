@@ -59,3 +59,28 @@ test('drops plain text as text, line by line', async({ editor, page }) => {
   await editor.undo();
   await editor.expectHtml('<p>text</p>');
 });
+
+// The browser keeps the title of a pasted cell: it is harmless until the
+// editor copies it to a new cell.
+test('adds a row to a pasted table without running its attributes', async({ editor, page }) => {
+  await open(editor);
+  await page.evaluate((title) => {
+    window.$('<textarea id="source">copy me</textarea>').appendTo('body').on('copy', (event) => {
+      const $table = window.$('<table><tr><td>cell</td></tr></table>');
+      $table.find('td').attr('title', title);
+      event.originalEvent.clipboardData.setData('text/html', $table[0].outerHTML);
+      event.preventDefault();
+    });
+  }, `'>${image('"')}`);
+  await page.locator('#source').click();
+  await editor.press('ControlOrMeta+A', 'ControlOrMeta+C');
+
+  await editor.focus();
+  await editor.paste();
+  await editor.editable.locator('td').click();
+  await page.locator('.note-table-popover button:has(.note-icon-row-below)').click();
+
+  await expect(editor.editable.locator('td')).toHaveCount(2);
+  expect(await isExecuted(page)).toBe(false);
+  await expect(editor.editable.locator('img')).toHaveCount(0);
+});
