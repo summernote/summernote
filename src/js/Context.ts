@@ -256,7 +256,7 @@ export default class Context {
     const splits = namespace.split('.');
     const hasSeparator = splits.length > 1;
     const moduleName = hasSeparator && lists.head(splits);
-    const methodName = hasSeparator ? lists.last(splits) : lists.head(splits);
+    const methodName = (hasSeparator ? lists.last(splits) : lists.head(splits)) as string;
 
     const module = this.modules[moduleName || 'editor'];
     if (!moduleName && (this as unknown as Methods)[methodName]) {
