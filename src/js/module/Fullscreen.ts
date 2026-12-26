@@ -1,7 +1,18 @@
 import $ from 'jquery';
+import type Context from '../Context';
 
 export default class Fullscreen {
-  constructor(context) {
+  context: Context;
+  $editor: JQuery;
+  $toolbar: JQuery;
+  $editable: JQuery;
+  $codable: JQuery;
+  $window: JQuery<Window>;
+  $scrollbar: JQuery;
+  scrollbarClassName: string;
+  onResize: () => void;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.$editor = context.layoutInfo.editor;
@@ -15,12 +26,12 @@ export default class Fullscreen {
 
     this.onResize = () => {
       this.resizeTo({
-        h: this.$window.height() - this.$toolbar.outerHeight(),
+        h: this.$window.height()! - this.$toolbar.outerHeight()!,
       });
     };
   }
 
-  resizeTo(size) {
+  resizeTo(size: { h: number | string }) {
     this.$editable.css('height', size.h);
     this.$codable.css('height', size.h);
     if (this.$codable.data('cmeditor')) {
@@ -49,7 +60,7 @@ export default class Fullscreen {
     this.context.invoke('toolbar.updateFullscreen', isFullscreen);
   }
 
-  isFullscreen() {
+  isFullscreen(): boolean {
     return this.$editor.hasClass('fullscreen');
   }
 

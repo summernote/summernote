@@ -6,6 +6,7 @@ import type Context from './Context';
 import type dom from './core/dom';
 import type lists from './core/lists';
 import type range from './core/range';
+import type { CodeMirrorEditor } from './module/Codeview';
 
 export type { Context };
 export type { WrappedRange } from './core/range';
@@ -287,11 +288,17 @@ export type Memo = any;
 type Callback<Args extends unknown[] = []> = ((this: HTMLElement, ...args: Args) => unknown) | null;
 
 export interface Callbacks {
+  /** Replaces `formatBlock`. Called with the editor module as `this`. */
+  onApplyCustomStyle: ((
+    $target: JQuery | undefined,
+    context: Context,
+    onFormatBlock: (tagName: string, $target?: JQuery) => void
+  ) => unknown) | null;
   onBeforeCommand: Callback<[contents: string]>;
   onBlur: Callback<[event: JQuery.TriggeredEvent]>;
-  onBlurCodeview: Callback<[contents: string, event: JQuery.TriggeredEvent]>;
+  onBlurCodeview: Callback<[contents: string, event: JQuery.TriggeredEvent | CodeMirrorEditor]>;
   onChange: Callback<[contents: string, $editable: JQuery]>;
-  onChangeCodeview: Callback<[contents: string, $editable: JQuery]>;
+  onChangeCodeview: Callback<[contents: string, codable: JQuery | CodeMirrorEditor]>;
   onDestroy: Callback<[context: Context]>;
   onDialogShown: Callback;
   onDisable: Callback<[disabled: boolean]>;
@@ -299,7 +306,7 @@ export interface Callbacks {
   onFocus: Callback<[event: JQuery.TriggeredEvent]>;
   onImageLinkInsert: Callback<[url: string]>;
   onImageUpload: Callback<[files: FileList | File[]]>;
-  onImageUploadError: Callback<[message?: string]>;
+  onImageUploadError: Callback<[error?: string | JQuery]>;
   onInit: Callback<[layoutInfo: LayoutInfo]>;
   onKeydown: Callback<[event: JQuery.TriggeredEvent]>;
   onKeyup: Callback<[event: JQuery.TriggeredEvent]>;

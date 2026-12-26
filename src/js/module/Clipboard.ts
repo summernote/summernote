@@ -1,5 +1,15 @@
+import type Context from '../Context';
+import type { Settings } from '../types';
+
+/** Internet Explorer has the clipboard here. */
+type IEWindow = Window & { clipboardData?: DataTransfer };
+
 export default class Clipboard {
-  constructor(context) {
+  context: Context;
+  options: Settings;
+  $editable: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
     this.options = context.options;
     this.$editable = context.layoutInfo.editable;
@@ -14,12 +24,12 @@ export default class Clipboard {
    *
    * @param {Event} event
    */
-  pasteByEvent(event) {
+  pasteByEvent(event: JQuery.TriggeredEvent) {
 
     if (this.context.isDisabled()) {
       return;
     }
-    const clipboardData = event.originalEvent.clipboardData;
+    const clipboardData = (event.originalEvent as ClipboardEvent).clipboardData;
 
     if (clipboardData && clipboardData.items && clipboardData.items.length) {
       const clipboardFiles = clipboardData.files;
@@ -35,9 +45,9 @@ export default class Clipboard {
       if (clipboardText.length > 0 && this.context.invoke('editor.isLimited', clipboardText.length)) {
         event.preventDefault();
       }
-    } else if (window.clipboardData) {
+    } else if ((window as IEWindow).clipboardData) {
       // for IE
-      let text = window.clipboardData.getData('text');
+      let text = (window as IEWindow).clipboardData!.getData('text');
       if (this.context.invoke('editor.isLimited', text.length)) {
         event.preventDefault();
       }

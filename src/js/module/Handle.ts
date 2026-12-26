@@ -1,8 +1,18 @@
 import $ from 'jquery';
 import dom from '../core/dom';
+import type Context from '../Context';
+import type { EventHandler, LangInfo, Settings } from '../types';
 
 export default class Handle {
-  constructor(context) {
+  context: Context;
+  $document: JQuery<Document>;
+  $editingArea: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  events: Record<string, EventHandler>;
+  $handle!: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
     this.$document = $(document);
     this.$editingArea = context.layoutInfo.editingArea;
@@ -10,7 +20,7 @@ export default class Handle {
     this.lang = this.options.langInfo;
 
     this.events = {
-      'summernote.mousedown': (we, e) => {
+      'summernote.mousedown': (we: JQuery.TriggeredEvent, e: JQuery.TriggeredEvent) => {
         if (this.update(e.target, e)) {
           e.preventDefault();
         }
@@ -48,11 +58,11 @@ export default class Handle {
         event.preventDefault();
         event.stopPropagation();
 
-        const $target = this.$handle.find('.note-control-selection').data('target');
-        const posStart = $target.offset();
-        const scrollTop = this.$document.scrollTop();
+        const $target: JQuery = this.$handle.find('.note-control-selection').data('target');
+        const posStart = $target.offset()!;
+        const scrollTop = this.$document.scrollTop()!;
 
-        const onMouseMove = (event) => {
+        const onMouseMove = (event: JQuery.MouseMoveEvent) => {
           this.context.invoke('editor.resizeTo', {
             x: event.clientX - posStart.left,
             y: event.clientY - (posStart.top - scrollTop),
@@ -70,7 +80,7 @@ export default class Handle {
           });
 
         if (!$target.data('ratio')) { // original ratio.
-          $target.data('ratio', $target.height() / $target.width());
+          $target.data('ratio', $target.height()! / $target.width()!);
         }
       }
     });
@@ -86,7 +96,7 @@ export default class Handle {
     this.$handle.remove();
   }
 
-  update(target, event) {
+  update(target?: Node | null, event?: JQuery.TriggeredEvent): boolean {
     if (this.context.isDisabled()) {
       return false;
     }
@@ -111,7 +121,7 @@ export default class Handle {
       }).data('target', $image); // save current image element.
 
       const origImageObj = new Image();
-      origImageObj.src = $image.attr('src');
+      origImageObj.src = $image.attr('src')!;
 
       const sizingText = imageRect.width + 'x' + imageRect.height + ' (' + this.lang.image.original + ': ' + origImageObj.width + 'x' + origImageObj.height + ')';
       $selection.find('.note-control-selection-info').text(sizingText);

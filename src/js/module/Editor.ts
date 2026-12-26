@@ -11,6 +11,32 @@ import Style from '../editing/Style';
 import Typing from '../editing/Typing';
 import Table from '../editing/Table';
 import Bullet from '../editing/Bullet';
+import type Context from '../Context';
+import type { WrappedRange } from '../core/range';
+import type { LangInfo, Settings } from '../types';
+
+/** A command that runs between `beforeCommand` and `afterCommand`. */
+type Command<Args extends unknown[] = []> = (this: Editor, ...args: Args) => void;
+
+/** What `createLink` takes. */
+export interface LinkOptions {
+  url: string;
+  text: string;
+  isNewWindow?: boolean;
+  /** What to replace with the link, by default the last range. */
+  range?: WrappedRange | null;
+}
+
+/** What `getLinkInfo` returns. */
+export interface LinkInfo {
+  range: WrappedRange;
+  text: string;
+  url: string | undefined;
+  /** Missing if there is no link yet. */
+  isNewWindow?: boolean;
+}
+
+type HeadingCommand = `formatH${1 | 2 | 3 | 4 | 5 | 6}`;
 
 const KEY_BOGUS = 'bogus';
 const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -21,7 +47,69 @@ const URL_SCHEME_PATTERN = /^([A-Za-z][A-Za-z0-9+-.]*\:|#|\/)/;
  * @class Editor
  */
 export default class Editor {
-  constructor(context) {
+  context: Context;
+  $note: JQuery;
+  $editor: JQuery;
+  $editable: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  editable: HTMLElement;
+  lastRange: WrappedRange | null;
+  snapshot: ReturnType<History['makeSnapshot']> | null;
+  hasKeyShortCut?: boolean;
+
+  style: Style;
+  table: Table;
+  typing: Typing;
+  bullet: Bullet;
+  history: History;
+
+  // native commands
+  bold!: Command<[value?: string]>;
+  italic!: Command<[value?: string]>;
+  underline!: Command<[value?: string]>;
+  strikethrough!: Command<[value?: string]>;
+  superscript!: Command<[value?: string]>;
+  subscript!: Command<[value?: string]>;
+  justifyLeft!: Command<[value?: string]>;
+  justifyCenter!: Command<[value?: string]>;
+  justifyRight!: Command<[value?: string]>;
+  justifyFull!: Command<[value?: string]>;
+  removeFormat!: Command<[value?: string]>;
+  backColor!: Command<[value?: string]>;
+
+  formatH1!: Command;
+  formatH2!: Command;
+  formatH3!: Command;
+  formatH4!: Command;
+  formatH5!: Command;
+  formatH6!: Command;
+
+  fontName: Command<[value: string]>;
+  fontSize: Command<[value: string | number]>;
+  fontSizeUnit: Command<[value: string]>;
+  insertParagraph: Command;
+  insertOrderedList: Command;
+  insertUnorderedList: Command;
+  indent: Command;
+  outdent: Command;
+  insertNode: Command<[node: Node]>;
+  insertText: Command<[text: string]>;
+  pasteText: (text: string) => void;
+  pasteHTML: Command<[markup: string]>;
+  insertContents: Command<[container: Node]>;
+  formatBlock: Command<[tagName: string, $target?: JQuery]>;
+  insertHorizontalRule: Command;
+  lineHeight: Command<[value: string | number]>;
+  createLink: Command<[linkInfo: LinkOptions]>;
+  color: Command<[colorInfo: { foreColor?: string; backColor?: string }]>;
+  foreColor: Command<[colorCode: string]>;
+  insertTable: Command<[dimension: string]>;
+  removeMedia: Command;
+  floatMe: Command<[value: string]>;
+  resize: Command<[value: string | number]>;
+
+  constructor(context: Context) {
     this.context = context;
 
     this.$note = context.layoutInfo.note;
@@ -52,24 +140,24 @@ export default class Editor {
     this.context.memo('help.outdent', this.lang.help.outdent);
     this.context.memo('help.formatPara', this.lang.help.formatPara);
     this.context.memo('help.insertHorizontalRule', this.lang.help.insertHorizontalRule);
-    this.context.memo('help.fontName', this.lang.help.fontName);
+    this.context.memo('help.fontName', (this.lang.help as { fontName?: string }).fontName);
 
     // native commands(with execCommand), generate function for execCommand
     const commands = [
       'bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript',
       'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull',
       'formatBlock', 'removeFormat', 'backColor',
-    ];
+    ] as const;
 
     for (let idx = 0, len = commands.length; idx < len; idx++) {
-      this[commands[idx]] = ((sCmd) => {
-        return (value) => {
+      (this as Editor)[commands[idx]] = ((sCmd) => {
+        return (value?: string) => {
           this.beforeCommand();
           document.execCommand(sCmd, false, value);
           this.afterCommand(true);
         };
       })(commands[idx]);
-      this.context.memo('help.' + commands[idx], this.lang.help[commands[idx]]);
+      this.context.memo('help.' + commands[idx], (this.lang.help as Partial<Record<string, string>>)[commands[idx]]);
     }
 
     this.fontName = this.wrapCommand((value) => {
@@ -78,7 +166,7 @@ export default class Editor {
 
     this.fontSize = this.wrapCommand((value) => {
       const unit = this.currentStyle()['font-size-unit'];
-      return this.fontStyling('font-size', value + unit);
+      return this.fontStyling('font-size', (value as string) + unit);
     });
 
     this.fontSizeUnit = this.wrapCommand((value) => {
@@ -87,12 +175,12 @@ export default class Editor {
     });
 
     for (let idx = 1; idx <= 6; idx++) {
-      this['formatH' + idx] = ((idx) => {
+      (this as Editor)[('formatH' + idx) as HeadingCommand] = ((idx) => {
         return () => {
           this.formatBlock('H' + idx);
         };
       })(idx);
-      this.context.memo('help.formatH' + idx, this.lang.help['formatH' + idx]);
+      this.context.memo('help.formatH' + idx, this.lang.help[('formatH' + idx) as HeadingCommand]);
     }
 
     this.insertParagraph = this.wrapCommand(() => {
@@ -121,7 +209,7 @@ export default class Editor {
      * @param {Node} node
      */
     this.insertNode = this.wrapCommand((node) => {
-      if (this.isLimited($(node).text().length)) {
+      if (this.isLimited($(node as HTMLElement).text().length)) {
         return;
       }
       const rng = this.getLastRange();
@@ -153,7 +241,7 @@ export default class Editor {
       this.beforeCommand();
       this.getLastRange().select();
       // The input event would trigger change once more, and only later.
-      const stop = (event) => event.stopImmediatePropagation();
+      const stop = (event: Event) => event.stopImmediatePropagation();
       document.addEventListener('input', stop, true);
       document.execCommand('insertText', false, text);
       document.removeEventListener('input', stop, true);
@@ -171,7 +259,7 @@ export default class Editor {
       }
       markup = this.context.invoke('codeview.purify', markup);
       const contents = this.getLastRange().pasteHTML(markup);
-      this.setLastRange(range.createFromNodeAfter(lists.last(contents)).select());
+      this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
     });
 
     /**
@@ -179,11 +267,11 @@ export default class Editor {
      * @param {Node} container
      */
     this.insertContents = this.wrapCommand((container) => {
-      if (!container.hasChildNodes() || this.isLimited(container.textContent.length)) {
+      if (!container.hasChildNodes() || this.isLimited(container.textContent!.length)) {
         return;
       }
       const contents = this.getLastRange().insertContents(container);
-      this.setLastRange(range.createFromNodeAfter(lists.last(contents)).select());
+      this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
     });
 
     /**
@@ -226,7 +314,7 @@ export default class Editor {
      * @param {Object} linkInfo
      */
     this.createLink = this.wrapCommand((linkInfo) => {
-      let rel = [];
+      let rel: string[] = [];
       let linkUrl = linkInfo.url;
       const linkText = linkInfo.text;
       const isNewWindow = linkInfo.isNewWindow;
@@ -250,7 +338,7 @@ export default class Editor {
         linkUrl = this.checkLinkUrl(linkUrl);
       }
 
-      let anchors = [];
+      let anchors: Node[] = [];
       if (isTextChanged) {
         rng = rng.deleteContents();
         const anchor = rng.insertNode($('<A></A>').text(linkText)[0]);
@@ -263,7 +351,7 @@ export default class Editor {
         });
       }
 
-      $.each(anchors, (idx, anchor) => {
+      $.each(anchors as HTMLElement[], (idx, anchor) => {
         $(anchor).attr('href', linkUrl);
         if (isNewWindow) {
           $(anchor).attr('target', '_blank');
@@ -319,21 +407,21 @@ export default class Editor {
       const dimension = dim.split('x');
 
       const rng = this.getLastRange().deleteContents();
-      rng.insertNode(this.table.createTable(dimension[0], dimension[1], this.options));
+      rng.insertNode(this.table.createTable(dimension[0] as unknown as number, dimension[1] as unknown as number, this.options));
     });
 
     /**
      * remove media object and Figure Elements if media object is img with Figure.
      */
     this.removeMedia = this.wrapCommand(() => {
-      let $target = $(this.restoreTarget()).parent();
+      let $target = $(this.restoreTarget()!).parent();
       if ($target.closest('figure').length) {
         $target.closest('figure').remove();
       } else {
-        $target = $(this.restoreTarget()).detach();
+        $target = $(this.restoreTarget()!).detach();
       }
       
-      this.setLastRange(range.createFromSelection($target).select());
+      this.setLastRange((range.createFromSelection as (ignored: JQuery) => WrappedRange | null)($target)!.select());
       this.context.triggerEvent('media.delete', $target, this.$editable);
     });
 
@@ -343,7 +431,7 @@ export default class Editor {
      * @param {String} value
      */
     this.floatMe = this.wrapCommand((value) => {
-      const $target = $(this.restoreTarget());
+      const $target = $(this.restoreTarget()!);
       $target.toggleClass('note-float-left', value === 'left');
       $target.toggleClass('note-float-right', value === 'right');
       $target.css('float', (value === 'none' ? '' : value));
@@ -354,8 +442,8 @@ export default class Editor {
      * @param {String} value
      */
     this.resize = this.wrapCommand((value) => {
-      const $target = $(this.restoreTarget());
-      value = parseFloat(value);
+      const $target = $(this.restoreTarget()!);
+      value = parseFloat(value as string);
       if (value === 0) {
         $target.css('width', '');
       } else {
@@ -480,15 +568,15 @@ export default class Editor {
     this.$editable.off();
   }
 
-  handleKeyMap(event) {
+  handleKeyMap(event: JQuery.TriggeredEvent): boolean {
     const keyMap = this.options.keyMap[env.isMac ? 'mac' : 'pc'];
-    const keys = [];
+    const keys: string[] = [];
 
     if (event.metaKey) { keys.push('CMD'); }
     if (event.ctrlKey && !event.altKey) { keys.push('CTRL'); }
     if (event.shiftKey) { keys.push('SHIFT'); }
 
-    const keyName = key.nameFromCode[event.keyCode];
+    const keyName = key.nameFromCode[event.keyCode!];
     if (keyName) {
       keys.push(keyName);
     }
@@ -511,7 +599,7 @@ export default class Editor {
     return false;
   }
 
-  preventDefaultEditableShortCuts(event) {
+  preventDefaultEditableShortCuts(event: JQuery.TriggeredEvent) {
     // B(Bold, 66) / I(Italic, 73) / U(Underline, 85)
     if ((event.ctrlKey || event.metaKey) &&
       lists.contains([66, 73, 85], event.keyCode)) {
@@ -519,7 +607,7 @@ export default class Editor {
     }
   }
 
-  isLimited(pad, event) {
+  isLimited(pad?: number, event?: JQuery.TriggeredEvent): boolean {
     pad = pad || 0;
 
     if (typeof event !== 'undefined') {
@@ -539,7 +627,7 @@ export default class Editor {
     return false;
   }
 
-  checkLinkUrl(linkUrl) {
+  checkLinkUrl(linkUrl: string): string {
     if (MAILTO_PATTERN.test(linkUrl)) {
       return 'mailto:' + linkUrl;
     } else if (TEL_PATTERN.test(linkUrl)) {
@@ -554,7 +642,7 @@ export default class Editor {
    * create range
    * @return {WrappedRange}
    */
-  createRange() {
+  createRange(): WrappedRange {
     this.focus();
     this.setLastRange();
     return this.getLastRange();
@@ -566,10 +654,10 @@ export default class Editor {
    * @param {list} dom element list
    * @return {WrappedRange}
    */
-  createRangeFromList(lst) {
-    const startRange = range.createFromNodeBefore(lists.head(lst));
+  createRangeFromList(lst: Node[]): WrappedRange {
+    const startRange = range.createFromNodeBefore(lists.head(lst)!);
     const startPoint = startRange.getStartPoint();
-    const endRange = range.createFromNodeAfter(lists.last(lst));
+    const endRange = range.createFromNodeAfter(lists.last(lst)!);
     const endPoint = endRange.getEndPoint();
 
     return range.create(
@@ -588,18 +676,19 @@ export default class Editor {
    *
    * @param {WrappedRange} rng
    */
-  setLastRange(rng) {
+  setLastRange(rng?: WrappedRange | null) {
     if (rng) {
       this.lastRange = rng;
     } else {
       this.lastRange = range.create(this.editable);
 
-      if ($(this.lastRange.sc).closest('.note-editable').length === 0) {
+      if ($(this.lastRange.sc as HTMLElement).closest('.note-editable').length === 0) {
         this.lastRange = range.createFromBodyElement(this.editable);
       }
     }
   }
 
+  getLastRange(ignored?: JQuery): WrappedRange;
   /**
    * get the last range
    *
@@ -612,7 +701,7 @@ export default class Editor {
     if (!this.lastRange) {
       this.setLastRange();
     }
-    return this.lastRange;
+    return this.lastRange!;
   }
 
   /**
@@ -622,7 +711,7 @@ export default class Editor {
    *
    * @param {Boolean} [thenCollapse=false]
    */
-  saveRange(thenCollapse) {
+  saveRange(thenCollapse?: boolean) {
     if (thenCollapse) {
       this.getLastRange().collapse().select();
     }
@@ -640,7 +729,7 @@ export default class Editor {
     }
   }
 
-  saveTarget(node) {
+  saveTarget(node: HTMLElement) {
     this.$editable.data('target', node);
   }
 
@@ -648,7 +737,7 @@ export default class Editor {
     this.$editable.removeData('target');
   }
 
-  restoreTarget() {
+  restoreTarget(): HTMLElement | undefined {
     return this.$editable.data('target');
   }
 
@@ -672,7 +761,7 @@ export default class Editor {
    * @param {jQuery} $node
    * @return {Object}
    */
-  styleFromNode($node) {
+  styleFromNode($node: JQuery) {
     return this.style.fromNode($node);
   }
 
@@ -710,7 +799,7 @@ export default class Editor {
     this.context.triggerEvent('before.command', this.$editable.html());
 
     // Set styleWithCSS before run a command
-    document.execCommand('styleWithCSS', false, this.options.styleWithCSS);
+    document.execCommand('styleWithCSS', false, this.options.styleWithCSS as unknown as string);
 
     // keep focus on editable before command execution
     this.focus();
@@ -724,7 +813,7 @@ export default class Editor {
    * after command
    * @param {Boolean} isPreventTrigger
    */
-  afterCommand(isPreventTrigger) {
+  afterCommand(isPreventTrigger?: boolean) {
     this.normalizeContent();
     this.history.recordCommand();
     if (!isPreventTrigger) {
@@ -735,7 +824,7 @@ export default class Editor {
   /**
    * handle tab key
    */
-  tab() {
+  tab(): false | void {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng);
@@ -755,7 +844,7 @@ export default class Editor {
   /**
    * handle shift+tab key
    */
-  untab() {
+  untab(): false | void {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng, true);
@@ -769,28 +858,28 @@ export default class Editor {
   /**
    * run given function between beforeCommand and afterCommand
    */
-  wrapCommand(fn) {
-    return function() {
+  wrapCommand<Args extends unknown[]>(fn: (this: Editor, ...args: Args) => unknown): Command<Args> {
+    return function(this: Editor) {
       this.beforeCommand();
-      fn.apply(this, arguments);
+      fn.apply(this, arguments as unknown as Args);
       this.afterCommand();
     };
   }
   /**
    * removed (function added by 1der1)
   */
-  removed(rng, node, tagName) { // LB
-    rng = range.create();
+  removed(rng?: WrappedRange, node?: HTMLElement, tagName?: string) { // LB
+    rng = range.create()!;
     if (rng.isCollapsed() && rng.isOnCell()) {
-      node = rng.ec;
+      node = rng.ec as HTMLElement;
       if( (tagName = node.tagName) &&
 				(node.childElementCount === 1) &&
-				(node.childNodes[0].tagName === "BR") ){
+				((node.childNodes[0] as Element).tagName === "BR") ){
 
         if(tagName === "P") {
           node.remove();
         } else if(['TH', 'TD'].indexOf(tagName) >=0) {
-          node.firstChild.remove();
+          node.firstChild!.remove();
         }
       }
     }
@@ -802,7 +891,7 @@ export default class Editor {
    * @param {String|Function} param
    * @return {Promise}
    */
-  insertImage(src, param) {
+  insertImage(src: string, param?: string | (($image: JQuery) => void)) {
     return createImage(src, param).then(($image) => {
       this.beforeCommand();
 
@@ -812,7 +901,7 @@ export default class Editor {
         if (typeof param === 'string') {
           $image.attr('data-filename', param);
         }
-        $image.css('width', Math.min(this.$editable.width(), $image.width()));
+        $image.css('width', Math.min(this.$editable.width()!, $image.width()!));
       }
 
       $image.show();
@@ -828,7 +917,7 @@ export default class Editor {
    * insertImages
    * @param {File[]} files
    */
-  insertImagesAsDataURL(files) {
+  insertImagesAsDataURL(files: FileList | File[]) {
     $.each(files, (idx, file) => {
       const filename = file.name;
       if (this.options.maximumImageFileSize && this.options.maximumImageFileSize < file.size) {
@@ -847,7 +936,7 @@ export default class Editor {
    * insertImagesOrCallback
    * @param {File[]} files
    */
-  insertImagesOrCallback(files) {
+  insertImagesOrCallback(files: FileList | File[]) {
     const callbacks = this.options.callbacks;
     // If onImageUpload set,
     if (callbacks.onImageUpload) {
@@ -862,18 +951,18 @@ export default class Editor {
    * return selected plain text
    * @return {String} text
    */
-  getSelectedText() {
+  getSelectedText(): string {
     let rng = this.getLastRange();
 
     // if range on anchor, expand range with anchor
     if (rng.isOnAnchor()) {
-      rng = range.createFromNode(dom.ancestor(rng.sc, dom.isAnchor));
+      rng = range.createFromNode(dom.ancestor(rng.sc, dom.isAnchor)!);
     }
 
     return rng.toString();
   }
 
-  onFormatBlock(tagName, $target) {
+  onFormatBlock(tagName: string, $target?: JQuery) {
     // [workaround] for MSIE, IE need `<`
     document.execCommand('FormatBlock', false, env.isMSIE ? '<' + tagName + '>' : tagName);
 
@@ -886,7 +975,7 @@ export default class Editor {
 
       if ($target && $target.length) {
         const currentRange = this.createRange();
-        const $parent = $([currentRange.sc, currentRange.ec]).closest(tagName);
+        const $parent = $([currentRange.sc, currentRange.ec] as HTMLElement[]).closest(tagName);
         // remove class added for current block
         $parent.removeClass();
         const className = $target[0].className || '';
@@ -901,11 +990,11 @@ export default class Editor {
     this.formatBlock('P');
   }
 
-  fontStyling(target, value) {
+  fontStyling(target: string, value: string | number) {
     const rng = this.getLastRange();
 
-    if (rng !== '') {
-      const spans = this.style.styleNodes(rng);
+    if ((rng as unknown) !== '') {
+      const spans = this.style.styleNodes(rng) as HTMLElement[];
       this.$editor.find('.note-status-output').html('');
       $(spans).css(target, value);
 
@@ -915,7 +1004,7 @@ export default class Editor {
         const firstSpan = lists.head(spans);
         if (firstSpan && !dom.nodeLength(firstSpan)) {
           firstSpan.innerHTML = dom.ZERO_WIDTH_NBSP_CHAR;
-          range.createFromNode(firstSpan.firstChild).select();
+          range.createFromNode(firstSpan.firstChild!).select();
           this.setLastRange();
           this.$editable.data(KEY_BOGUS, firstSpan);
         }
@@ -937,7 +1026,7 @@ export default class Editor {
   unlink() {
     let rng = this.getLastRange();
     if (rng.isOnAnchor()) {
-      const anchor = dom.ancestor(rng.sc, dom.isAnchor);
+      const anchor = dom.ancestor(rng.sc, dom.isAnchor)!;
       rng = range.createFromNode(anchor);
       rng.select();
       this.setLastRange();
@@ -957,15 +1046,15 @@ export default class Editor {
    * @return {Boolean} [return.isNewWindow=true]
    * @return {String} [return.url=""]
    */
-  getLinkInfo() {
+  getLinkInfo(): LinkInfo {
     if (!this.hasFocus()) {
       this.focus();
     }
 
     const rng = this.getLastRange().expand(dom.isAnchor);
     // Get the first anchor on range(for edit).
-    const $anchor = $(lists.head(rng.nodes(dom.isAnchor)));
-    const linkInfo = {
+    const $anchor = $(lists.head(rng.nodes(dom.isAnchor)) as HTMLElement);
+    const linkInfo: LinkInfo = {
       range: rng,
       text: rng.toString(),
       url: $anchor.length ? $anchor.attr('href') : '',
@@ -980,7 +1069,7 @@ export default class Editor {
     return linkInfo;
   }
 
-  addRow(position) {
+  addRow(position: 'top' | 'bottom') {
     const rng = this.getLastRange(this.$editable);
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.beforeCommand();
@@ -989,7 +1078,7 @@ export default class Editor {
     }
   }
 
-  addCol(position) {
+  addCol(position: 'left' | 'right') {
     const rng = this.getLastRange(this.$editable);
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.beforeCommand();
@@ -1030,7 +1119,7 @@ export default class Editor {
    * @param {jQuery} $target - target element
    * @param {Boolean} [bKeepRatio] - keep ratio
    */
-  resizeTo(pos, $target, bKeepRatio) {
+  resizeTo(pos: { x: number; y: number }, $target: JQuery, bKeepRatio?: boolean) {
     let imageSize;
     if (bKeepRatio) {
       const newRatio = pos.y / pos.x;
@@ -1052,7 +1141,7 @@ export default class Editor {
   /**
    * returns whether editable area has focus or not.
    */
-  hasFocus() {
+  hasFocus(): boolean {
     return this.$editable.is(':focus');
   }
 
@@ -1071,7 +1160,7 @@ export default class Editor {
    * returns whether contents is empty or not.
    * @return {Boolean}
    */
-  isEmpty() {
+  isEmpty(): boolean {
     return dom.isEmpty(this.$editable[0]) || dom.emptyPara === this.$editable.html();
   }
 

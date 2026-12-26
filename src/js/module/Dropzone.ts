@@ -1,8 +1,19 @@
 import $ from 'jquery';
 import sanitize from '../core/sanitize';
+import type Context from '../Context';
+import type { LangInfo, Settings } from '../types';
 
 export default class Dropzone {
-  constructor(context) {
+  context: Context;
+  $eventListener: JQuery<Document | HTMLElement>;
+  $editor: JQuery;
+  $editable: JQuery;
+  options: Settings;
+  lang: LangInfo;
+  documentEventHandlers: Record<string, (event: JQuery.TriggeredEvent) => void>;
+  $dropzone: JQuery;
+
+  constructor(context: Context) {
     this.context = context;
     this.$eventListener = $(document);
     this.$editor = context.layoutInfo.editor;
@@ -39,16 +50,16 @@ export default class Dropzone {
    * attach Drag and Drop Events
    */
   attachDragAndDropEvent() {
-    let collection = $();
+    let collection: JQuery = $();
     const $dropzoneMessage = this.$dropzone.find('.note-dropzone-message');
 
     this.documentEventHandlers.onDragenter = (e) => {
       const isCodeview = this.context.invoke('codeview.isActivated');
-      const hasEditorSize = this.$editor.width() > 0 && this.$editor.height() > 0;
+      const hasEditorSize = this.$editor.width()! > 0 && this.$editor.height()! > 0;
       if (!isCodeview && !collection.length && hasEditorSize) {
         this.$editor.addClass('dragover');
-        this.$dropzone.width(this.$editor.width());
-        this.$dropzone.height(this.$editor.height());
+        this.$dropzone.width(this.$editor.width()!);
+        this.$dropzone.height(this.$editor.height()!);
         $dropzoneMessage.text(this.lang.image.dragImageHere);
       }
       collection = collection.add(e.target);
@@ -86,7 +97,7 @@ export default class Dropzone {
 
     // attach dropImage
     this.$dropzone.on('drop', (event) => {
-      const dataTransfer = event.originalEvent.dataTransfer;
+      const dataTransfer = (event.originalEvent as DragEvent).dataTransfer;
 
       // stop the browser from opening the dropped content
       event.preventDefault();
@@ -99,7 +110,7 @@ export default class Dropzone {
         this.$editable.trigger('focus');
         this.context.invoke('editor.insertImagesOrCallback', dataTransfer.files);
       } else {
-        this.insertContents(dataTransfer);
+        this.insertContents(dataTransfer!);
       }
     }).on('dragover', false); // prevent default dragover event
   }
@@ -110,8 +121,8 @@ export default class Dropzone {
    *
    * @param {DataTransfer} dataTransfer
    */
-  insertContents(dataTransfer) {
-    const fits = (data) => data && !this.context.invoke('editor.isLimited', data.length);
+  insertContents(dataTransfer: DataTransfer) {
+    const fits = (data: string) => data && !this.context.invoke('editor.isLimited', data.length);
 
     const markup = dataTransfer.getData('text/html');
     if (fits(markup)) {
@@ -135,7 +146,7 @@ export default class Dropzone {
    * @param {String} markup
    * @return {HTMLElement}
    */
-  sanitize(markup) {
+  sanitize(markup: string): HTMLElement {
     // The filter of the code view may be customized, so it applies here as well.
     // It edits a string, which can turn an attribute into markup: sanitize last.
     return sanitize(this.context.invoke('codeview.purify', sanitize(markup).innerHTML));

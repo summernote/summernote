@@ -1,24 +1,54 @@
 import dom from '../core/dom';
 import key from '../core/key';
+import type Context from '../Context';
+import type { Settings } from '../types';
+
+/** What is used of an editor of CodeMirror 5. */
+export interface CodeMirrorEditor {
+  getDoc(): { setValue(content: string): void };
+  getValue(): string;
+  save(): void;
+  setSize(width: number | string | null, height: number | string | null | undefined): void;
+  toTextArea(): void;
+  on(type: string, handler: (editor: CodeMirrorEditor, ...args: unknown[]) => void): void;
+  ternServer?: TernServer;
+}
+
+interface TernServer {
+  updateArgHints(editor: CodeMirrorEditor): void;
+}
+
+/** What is used of `CodeMirror` itself. The TernServer is one of its addons. */
+interface CodeMirrorStatic {
+  fromTextArea(textarea: HTMLTextAreaElement, options?: Record<string, unknown>): CodeMirrorEditor;
+  TernServer: new (options: unknown) => TernServer;
+}
 
 /**
  * @class Codeview
  */
 export default class CodeView {
-  constructor(context) {
+  context: Context;
+  $editor: JQuery;
+  $editable: JQuery;
+  $codable: JQuery;
+  options: Settings;
+  CodeMirrorConstructor: CodeMirrorStatic | undefined;
+
+  constructor(context: Context) {
     this.context = context;
     this.$editor = context.layoutInfo.editor;
     this.$editable = context.layoutInfo.editable;
     this.$codable = context.layoutInfo.codable;
     this.options = context.options;
-    this.CodeMirrorConstructor = window.CodeMirror;
+    this.CodeMirrorConstructor = (window as Window & { CodeMirror?: CodeMirrorStatic }).CodeMirror;
 
     if (this.options.codemirror.CodeMirrorConstructor) {
-      this.CodeMirrorConstructor = this.options.codemirror.CodeMirrorConstructor;
+      this.CodeMirrorConstructor = this.options.codemirror.CodeMirrorConstructor as CodeMirrorStatic;
     }
   }
 
-  sync(html) {
+  sync(html?: string) {
     const isCodeview = this.isActivated();
     const CodeMirror = this.CodeMirrorConstructor;
 
@@ -48,7 +78,7 @@ export default class CodeView {
   /**
    * @return {Boolean}
    */
-  isActivated() {
+  isActivated(): boolean {
     return this.$editor.hasClass('codeview');
   }
 
@@ -69,7 +99,7 @@ export default class CodeView {
    * @param value
    * @returns {*}
    */
-  purify(value) {
+  purify(value: string): string {
     if (this.options.codeviewFilter) {
       // filter code view regex
       value = value.replace(this.options.codeviewFilterRegex, '');
@@ -100,7 +130,7 @@ export default class CodeView {
   activate() {
     const CodeMirror = this.CodeMirrorConstructor;
     this.$codable.val(dom.html(this.$editable, this.options.prettifyHtml));
-    this.$codable.height(this.$editable.height());
+    this.$codable.height(this.$editable.height()!);
 
     this.context.invoke('toolbar.updateCodeview', true);
     this.context.invoke('airPopover.updateCodeview', true);
@@ -110,7 +140,7 @@ export default class CodeView {
 
     // activate CodeMirror as codable
     if (CodeMirror) {
-      const cmEditor = CodeMirror.fromTextArea(this.$codable[0], this.options.codemirror);
+      const cmEditor = CodeMirror.fromTextArea(this.$codable[0] as HTMLTextAreaElement, this.options.codemirror);
 
       // CodeMirror TernServer
       if (this.options.codemirror.tern) {
@@ -148,7 +178,7 @@ export default class CodeView {
     const CodeMirror = this.CodeMirrorConstructor;
     // deactivate CodeMirror as codable
     if (CodeMirror) {
-      const cmEditor = this.$codable.data('cmEditor');
+      const cmEditor: CodeMirrorEditor = this.$codable.data('cmEditor');
       this.$codable.val(cmEditor.getValue());
       cmEditor.toTextArea();
     }
@@ -157,7 +187,7 @@ export default class CodeView {
     const isChange = this.$editable.html() !== value;
 
     this.$editable.html(value);
-    this.$editable.height(this.options.height ? this.$codable.height() : 'auto');
+    this.$editable.height(this.options.height ? this.$codable.height()! : 'auto');
     this.$editor.removeClass('codeview');
 
     if (isChange) {
