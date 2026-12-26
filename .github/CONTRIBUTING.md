@@ -19,7 +19,7 @@ This is a rough outline of what a contributor's workflow looks like:
 
 For building Summernote, you will need to have Node.js and pnpm installed on your machine.
 
-- Node.js: https://nodejs.org/
+- Node.js: https://nodejs.org/ (20.19 or later in the 20.x line, or 22.12 or later)
 - pnpm: https://pnpm.io/ (`corepack enable` installs the version this repository uses)
 
 ```bash

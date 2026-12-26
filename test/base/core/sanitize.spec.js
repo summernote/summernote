@@ -71,10 +71,14 @@ const harmless = {
   'language': '<p dir="rtl" lang="ar">a</p>',
   'table': '<table border="1" class="table"><caption>a</caption><colgroup><col width="10"></colgroup><thead><tr>' +
     '<th scope="col">b</th></tr></thead><tbody><tr><td colspan="2" rowspan="1" valign="top">c</td></tr></tbody></table>',
-  'link': '<a href="https://example.com/?a=1&amp;b=2#c" target="_blank" title="d">a</a>',
+  'link': '<a href="https://example.com/?a=1&amp;b=2#c" target="_blank" title="d" rel="noopener">a</a>',
   'link without access to the opener': [
     '<a href="https://example.com/" target="_blank" rel="opener">a</a>',
-    '<a href="https://example.com/" target="_blank">a</a>',
+    '<a href="https://example.com/" target="_blank" rel="noopener">a</a>',
+  ],
+  'link to a named window': [
+    '<a href="https://example.com/" target="popup" rel="opener">a</a>',
+    '<a href="https://example.com/" target="popup" rel="noopener">a</a>',
   ],
   'other links': '<a href="mailto:a@example.com">a</a><a href="tel:+123">b</a><a href="/c">c</a><a href="#d">d</a>',
   'image': '<img src="https://example.com/a.png" alt="a" width="1" height="2" style="float: left;">',

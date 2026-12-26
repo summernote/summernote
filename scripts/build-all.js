@@ -65,12 +65,14 @@ for (const name of fs.readdirSync(distDir, { recursive: true }).sort()) {
   const file = path.join(distDir, name);
   const stat = fs.statSync(file);
   const isDirectory = stat.isDirectory();
+  // not the mode of the file: Windows has none that other systems could use
+  const mode = isDirectory ? 0o40755 : 0o100644;
 
   // zip paths use slashes on every platform, and a trailing one for directories
   entries[name.split(path.sep).join('/') + (isDirectory ? '/' : '')] = [
     isDirectory ? new Uint8Array() : fs.readFileSync(file),
-    // store the Unix file mode, or some tools extract unreadable files
-    { mtime: stat.mtime, os: 3, attrs: (stat.mode << 16) >>> 0, level: isDirectory ? 0 : 6 },
+    // Unix file modes, or some tools extract unreadable files
+    { mtime: stat.mtime, os: 3, attrs: (mode << 16) >>> 0, level: isDirectory ? 0 : 6 },
   ];
 }
 fs.writeFileSync(path.join(distDir, zipFilename), zipSync(entries));

@@ -77,6 +77,9 @@ export default function sanitize(markup) {
     Array.from(node.attributes)
       .filter((attribute) => !isAllowedAttribute(node.localName, attribute))
       .forEach((attribute) => node.removeAttributeNode(attribute));
+    if (node.hasAttribute('target')) {
+      node.setAttribute('rel', 'noopener'); // implied for _blank only
+    }
   });
 
   // e.g. the <!--StartFragment--> of a dragged selection

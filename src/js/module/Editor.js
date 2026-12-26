@@ -152,9 +152,13 @@ export default class Editor {
       }
       this.beforeCommand();
       this.getLastRange().select();
+      // The input event would trigger change once more, and only later.
+      const stop = (event) => event.stopImmediatePropagation();
+      document.addEventListener('input', stop, true);
       document.execCommand('insertText', false, text);
+      document.removeEventListener('input', stop, true);
       this.setLastRange();
-      this.afterCommand(true); // the input event triggers change
+      this.afterCommand();
     };
 
     /**

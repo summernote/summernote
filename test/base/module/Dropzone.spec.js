@@ -204,6 +204,19 @@ describe('Dropzone', () => {
     expect($editable.text().match(/dropped/g)).toHaveLength(1);
   });
 
+  ['text/html', 'text/plain'].forEach((type) => {
+    it(`should notify the change by ${type} before the drop is over`, () => {
+      const onChange = vi.fn();
+      createEditor({ callbacks: { onChange } });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData(type, 'dropped');
+
+      drag('drop', $dropzone[0], dataTransfer);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0][0]).toContain('dropped');
+    });
+  });
+
   it('should not notify a change if there is nothing to insert', () => {
     const onChange = vi.fn();
     createEditor({ callbacks: { onChange } });
