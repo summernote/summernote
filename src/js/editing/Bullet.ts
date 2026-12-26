@@ -31,12 +31,12 @@ export default class Bullet {
     $.each(clustereds, (idx, paras) => {
       const head = lists.head(paras);
       if (dom.isLi(head)) {
-        const previousList = this.findList(head.previousSibling);
+        const previousList = this.findList(head.previousElementSibling);
         if (previousList) {
           paras.map((para) => previousList.appendChild(para));
         } else {
           this.wrapList(paras, head.parentNode!.nodeName);
-          paras.map((para) => para.parentNode).map((para) => this.appendToPrevious(para!));
+          this.appendToPrevious(head.parentNode as HTMLElement);
         }
       } else {
         $.each(paras, (idx, para) => {
@@ -255,8 +255,8 @@ export default class Bullet {
    * @param {HTMLNode} ListItem
    * @return {HTMLNode}
    */
-  appendToPrevious(node: Node): Node | Node[] {
-    return node.previousSibling ? dom.appendChildNodes(node.previousSibling, [node]) : this.wrapList([node], 'LI');
+  appendToPrevious(node: Element): Node | Node[] {
+    return node.previousElementSibling ? dom.appendChildNodes(node.previousElementSibling, [node]) : this.wrapList([node], 'LI');
   }
 
   /**
@@ -267,8 +267,8 @@ export default class Bullet {
    * @param {HTMLNode} ListItem
    * @return {Array[]}
    */
-  findList(node: Node | null): Element | null | undefined {
-    return node ? lists.find((node as Element).children, (child) => ['OL', 'UL'].indexOf(child.nodeName) > -1) : null;
+  findList(node: Element | null): Element | null | undefined {
+    return node ? lists.find(node.children, (child) => ['OL', 'UL'].indexOf(child.nodeName) > -1) : null;
   }
 
   /**
