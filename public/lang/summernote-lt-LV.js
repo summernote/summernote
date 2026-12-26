@@ -1,3 +1,4 @@
+// Former name of summernote-lv-LV.js, for the pages that load it. Use that one.
 (function($) {
   $.extend(true, $.summernote.lang, {
     'lv-LV': {
