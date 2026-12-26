@@ -1,38 +1,64 @@
-import { build } from 'vite';
-import { configs, version } from '../vite.config.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { build, transformWithEsbuild } from 'vite';
 import AdmZip from 'adm-zip';
+import { banners, createConfig, targets, version } from '../vite.config.js';
 
-// build every files by iterating all styles
-await Promise.all(Object.entries(configs).map(async([style, config], index) => {
-  // clean dist directory only on first
-  if (index > 0) {
-    config.build.emptyOutDir = false;
-  }
+const root = fileURLToPath(new URL('..', import.meta.url));
+const distDir = path.join(root, 'dist');
+const publicDir = path.join(root, 'public');
+const langDir = path.join(publicDir, 'lang');
 
-  // minified build
-  config.build.lib.fileName = (format, entryName) => { return `${entryName}.min.js`; };
-  config.build.rollupOptions.output.assetFileNames = `summernote-${style}.min.[ext]`;
-  config.build.rollupOptions.output.entryFileNames = `summernote-${style}.min.js`;
-  await build(config);
+// Vite resolves its root and the entries from the working directory
+process.chdir(root);
 
-  // non-minified build
-  config.build.emptyOutDir = false;
-  config.build.minify = false;
-  config.build.terserOptions = { compress: false, mangle: false };
-  config.build.lib.fileName = (format, entryName) => { return `${entryName}.js`; };
-  config.build.rollupOptions.output.assetFileNames = `summernote-${style}.[ext]`;
-  config.build.rollupOptions.output.entryFileNames = `summernote-${style}.js`;
-  await build(config);
-}));
+// Clean once, before anything is written. Every step below runs in sequence, so
+// that no build can remove or overwrite the output of another one.
+fs.rmSync(distDir, { recursive: true, force: true });
+fs.mkdirSync(distDir);
 
-// compress them all into a zip file for releasing
-try {
-  const zip = new AdmZip();
-  const zipFilename = `summernote-${version}-dist.zip`;
-  console.log(`Compressing dist files into ${zipFilename} ...`);
-  zip.addLocalFolder('./dist');
-  zip.writeZip(`dist/${zipFilename}`);
-} catch (error) {
-  console.error(`Failed to create zip file: ${error.message}`);
-  process.exit(1);
+// fonts and plugins are published as they are
+for (const dir of ['font', 'plugin']) {
+  fs.cpSync(path.join(publicDir, dir), path.join(distDir, dir), { recursive: true });
 }
+
+// languages are published both readable and minified
+fs.mkdirSync(path.join(distDir, 'lang'));
+for (const file of fs.readdirSync(langDir).filter(name => name.endsWith('.js'))) {
+  const source = fs.readFileSync(path.join(langDir, file), 'utf-8');
+
+  for (const minify of [false, true]) {
+    const outFile = path.join(distDir, 'lang', minify ? file.replace(/\.js$/, '.min.js') : file);
+    const { code, map } = await transformWithEsbuild(source, path.join(langDir, file), {
+      banner: minify ? banners.minimal : banners.default,
+      charset: 'utf8',
+      minify,
+      sourcemap: true,
+      target: 'es2015',
+    });
+
+    // point to the source from the place where the map is published
+    map.sources = [`../../public/lang/${file}`];
+    fs.writeFileSync(outFile, `${code.trimEnd()}\n//# sourceMappingURL=${path.basename(outFile)}.map\n`);
+    fs.writeFileSync(`${outFile}.map`, JSON.stringify(map));
+  }
+}
+
+for (const style of Object.keys(targets)) {
+  await build(createConfig(style, { minify: true }));
+  await build(createConfig(style, { minify: false }));
+}
+
+// Compress them all into a zip file for releasing. The archive is written after
+// it is filled, so it does not contain itself.
+const zip = new AdmZip();
+const zipFilename = `summernote-${version}-dist.zip`;
+console.log(`Compressing dist files into ${zipFilename} ...`);
+zip.addLocalFolder(distDir);
+zip.writeZip(path.join(distDir, zipFilename));
+
+// The package is `"type": "module"` for the sake of its own scripts, but the
+// published files are UMD. Without this, Node.js and bundlers parse them as ES
+// modules, where `module` and `exports` do not exist.
+fs.writeFileSync(path.join(distDir, 'package.json'), `${JSON.stringify({ type: 'commonjs' }, null, 2)}\n`);
