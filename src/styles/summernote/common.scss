@@ -447,6 +447,9 @@ $img-margin-right: 10px;
         margin: 0;
         border: 0;
         border-radius: 0;
+        // Keep the swatch colours in high contrast (forced colors) modes,
+        // which would otherwise paint every swatch with the button colour.
+        forced-color-adjust: none;
       }
       .note-color-btn:hover {
         transform: scale(1.2);
