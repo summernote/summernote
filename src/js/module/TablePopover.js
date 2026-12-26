@@ -60,7 +60,11 @@ export default class TablePopover {
       return false;
     }
 
-    const isCell = dom.isCell(target) || dom.isCell(target?.parentElement);
+    // A link or an image deeper in the cell has its own popover, which this one
+    // would cover.
+    const hasOwnPopover = dom.isImg(target) || dom.ancestor(target, dom.isAnchor);
+    const isCell = dom.isCell(target) || dom.isCell(target?.parentElement) ||
+      (!hasOwnPopover && !!dom.ancestor(target, dom.isCell));
 
     if (isCell) {
       const pos = dom.posFromPlaceholder(target);
