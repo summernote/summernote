@@ -1,5 +1,6 @@
 import dom from '../core/dom';
 import key from '../core/key';
+import disarm from '../core/disarm';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -22,6 +23,12 @@ interface TernServer {
 interface CodeMirrorStatic {
   fromTextArea(textarea: HTMLTextAreaElement, options?: Record<string, unknown>): CodeMirrorEditor;
   TernServer: new (options: unknown) => TernServer;
+}
+
+function isTrustedIframe(tag: string, whitelist: string[]) {
+  return whitelist.some((src) => (
+    (new RegExp('src="(https?:)?\/\/' + src.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\/(.+)"')).test(tag)
+  ));
 }
 
 /**
@@ -100,28 +107,40 @@ export default class CodeView {
    * @returns {*}
    */
   purify(value: string): string {
-    if (this.options.codeviewFilter) {
-      // filter code view regex
-      value = value.replace(this.options.codeviewFilterRegex, '');
-      // allow specific iframe tag
-      if (this.options.codeviewIframeFilter) {
-        const whitelist = this.options.codeviewIframeWhitelistSrc.concat(this.options.codeviewIframeWhitelistSrcBase);
-        value = value.replace(/(<iframe.*?>.*?(?:<\/iframe>)?)/gi, function(tag) {
-          // remove if src attribute is duplicated
-          if (/<.+src(?==?('|"|\s)?)[\s\S]+src(?=('|"|\s)?)[^>]*?>/i.test(tag)) {
-            return '';
-          }
-          for (const src of whitelist) {
-            // pass if src is trusted
-            if ((new RegExp('src="(https?:)?\/\/' + src.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\/(.+)"')).test(tag)) {
-              return tag;
-            }
-          }
-          return '';
-        });
-      }
+    const { codeviewFilter, codeviewFilterRegex, codeviewIframeFilter } = this.options;
+    if (!codeviewFilter) {
+      return value;
     }
-    return value;
+
+    const whitelist = this.options.codeviewIframeWhitelistSrc.concat(this.options.codeviewIframeWhitelistSrcBase);
+    const filter = (markup: string) => markup.replace(codeviewFilterRegex, '');
+
+    // filter code view regex
+    value = filter(value);
+    // allow specific iframe tag
+    if (codeviewIframeFilter) {
+      value = value.replace(/(<iframe.*?>.*?(?:<\/iframe>)?)/gi, function(tag) {
+        // remove if src attribute is duplicated
+        if (/<.+src(?==?('|"|\s)?)[\s\S]+src(?=('|"|\s)?)[^>]*?>/i.test(tag)) {
+          return '';
+        }
+        // pass if src is trusted
+        return isTrustedIframe(tag, whitelist) ? tag : '';
+      });
+    }
+
+    // A site can allow scripts with its own regex.
+    if (/<script/i.test(filter('<script src="a.js">a()</script>'))) {
+      return value;
+    }
+    return disarm(value, (node, localName) => {
+      if (localName === 'iframe' && codeviewIframeFilter) {
+        const src = node.getAttribute('src');
+        return !!src && !isTrustedIframe(`src="${src.replace(/"/g, '%22')}"`, whitelist);
+      }
+      // The regex may have joined the parts of a tag that it removes.
+      return !filter(`<${localName}>`);
+    });
   }
 
   /**
