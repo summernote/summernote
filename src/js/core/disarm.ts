@@ -62,7 +62,10 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
   // Tags without an end overlap. Do not read the same characters again and again.
   let budget = markup.length * 4 + 10000;
 
-  for (const match of markup.matchAll(TAG_NAME)) {
+  // a copy, as a RegExp keeps its position; matchAll() is missing in Safari 12
+  const tagNames = new RegExp(TAG_NAME.source, TAG_NAME.flags);
+  let match: RegExpExecArray | null;
+  while ((match = tagNames.exec(markup))) {
     const tagName = match[1].toLowerCase();
     let src: string | undefined;
     let attribute: RegExpExecArray | null;

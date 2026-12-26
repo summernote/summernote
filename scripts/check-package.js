@@ -293,6 +293,13 @@ function checkContents(files, read, version) {
     }
   }
 
+  // Pages in other encodings than UTF-8 load these files as well. The languages
+  // have always been UTF-8.
+  for (const file of files.filter(name => /^dist\/[^/]+\.(js|css)$/.test(name))) {
+    const character = /[^\0-\x7f]/.exec(read(file)); // eslint-disable-line no-control-regex
+    if (character) report(`${file}: contains the raw character ${JSON.stringify(character[0])}, which needs UTF-8`);
+  }
+
   for (const file of files.filter(name => /^dist\/[^/]+\.css$/.test(name))) {
     const urls = [...read(file).matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)]
       .map(match => match[1])

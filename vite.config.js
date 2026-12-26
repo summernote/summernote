@@ -59,6 +59,10 @@ function createBundleConfig(entry, name, { minify = false } = {}) {
       vitePostCSSSourceMap({ banner: minify ? null : banners.default }),
     ],
 
+    // The page may not be UTF-8, and then neither are the scripts and styles that
+    // it loads. Without this, esbuild writes the icons as raw characters.
+    esbuild: { charset: 'ascii' },
+
     build: {
       sourcemap: true,
       minify: minify ? 'esbuild' : false,
