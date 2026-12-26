@@ -583,6 +583,10 @@ describe('base:editing.Table', () => {
 
   describe('merged cells', () => {
     const operations = {
+      'addRow top': (rng) => table.addRow(rng, 'top'),
+      'addRow bottom': (rng) => table.addRow(rng, 'bottom'),
+      'addCol left': (rng) => table.addCol(rng, 'left'),
+      'addCol right': (rng) => table.addCol(rng, 'right'),
       'deleteRow': (rng) => table.deleteRow(rng),
       'deleteCol': (rng) => table.deleteCol(rng),
     };
@@ -609,6 +613,23 @@ describe('base:editing.Table', () => {
         .toBe('<tr><td>a</td></tr><tr><td>c</td></tr>');
     });
 
+    it('should extend a merged cell when a row or column is added inside of it', () => {
+      expect(run('<tr><td rowspan="2">a</td><td>b</td></tr><tr><td>c</td></tr>', 'addRow top', 'c'))
+        .toBe('<tr><td rowspan="3">a</td><td>b</td></tr><tr><td><br></td></tr><tr><td>c</td></tr>');
+      expect(run('<tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr>', 'addCol left', 'c'))
+        .toBe('<tr><td colspan="3">a</td></tr><tr><td>b</td><td><br></td><td>c</td></tr>');
+    });
+
+    it('should add a row below a merged cell like its last row', () => {
+      expect(run('<tr><td rowspan="2">a</td><td>b</td></tr><tr><td rowspan="2">c</td></tr><tr><td>d</td></tr>', 'addRow bottom', 'a'))
+        .toBe('<tr><td rowspan="3">a</td><td>b</td></tr><tr><td rowspan="3">c</td></tr><tr></tr><tr><td>d</td></tr>');
+    });
+
+    it('should not merge a column added to the left of a merged cell', () => {
+      expect(run('<tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr>', 'addCol left', 'a'))
+        .toBe('<tr><td><br></td><td colspan="2">a</td></tr><tr><td><br></td><td>b</td><td>c</td></tr>');
+    });
+
     it('should not let a merged cell reach into the next part of the table', () => {
       const $cont = $('<div class="note-editable"><table>' +
         '<thead><tr><th rowspan="2">a</th><th>b</th></tr></thead>' +
@@ -617,6 +638,13 @@ describe('base:editing.Table', () => {
       expect($cont.find('tbody').html()).toBe('<tr><td>c</td><td><br></td><td>d</td></tr>');
       expect($cont.find('thead th, thead td')).toHaveLength(3);
       expect($cont.find('thead td').next().text()).toBe('b');
+    });
+
+    it('should keep a rowspan of 0, which reaches to the last row', () => {
+      const html = '<tr><td rowspan="0">a</td><td>b</td></tr><tr><td>c</td></tr>';
+      expect(run(html, 'addRow bottom', 'c'))
+        .toBe('<tr><td rowspan="0">a</td><td>b</td></tr><tr><td>c</td></tr><tr><td><br></td></tr>');
+      expect(run(html, 'deleteRow', 'b')).toBe('<tr><td rowspan="0">a</td><td>c</td></tr>');
     });
 
     // Every way to divide a table of this size into merged cells, as lists of

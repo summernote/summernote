@@ -27,8 +27,9 @@ interface TableResultActionConstructor {
     startPoint: HTMLTableCellElement | null,
     where: Where,
     action: RequestAction,
-    domTable: HTMLTableElement
-  ): { getActionList(): ActionCell[] };
+    domTable: HTMLTableElement,
+    isBefore?: boolean
+  ): { getActionList(): ActionCell[]; getBaseRow(): HTMLTableRowElement };
   where: { Row: 0; Column: 1 };
   requestAction: { Add: 0; Delete: 1 };
   resultAction: { Ignore: 0; SubtractSpanCount: 1; RemoveCell: 2; AddCell: 3; SumSpanCount: 4 };
@@ -53,13 +54,15 @@ function setSpan(cell: HTMLTableCellElement, name: 'rowSpan' | 'colSpan', count:
  * @param {enum} where  Where change will be applied Row or Col. Use enum: TableResultAction.where
  * @param {enum} action Action to be applied. Use enum: TableResultAction.requestAction
  * @param {object} domTable Dom element of table to make changes.
+ * @param {bool} isBefore Whether a row or column is added before the selected cell, not after it.
  */
 const TableResultAction = function(
   this: InstanceType<TableResultActionConstructor>,
   startPoint: HTMLTableCellElement | null,
   where: Where,
   action: RequestAction,
-  domTable: HTMLTableElement
+  domTable: HTMLTableElement,
+  isBefore?: boolean
 ) {
   const _startPoint = { 'colPos': 0, 'rowPos': 0 };
   const _virtualTable: VirtualCell[][] = [];
@@ -141,12 +144,12 @@ const TableResultAction = function(
   function getAddResultActionToCell(cell: VirtualCell): ResultAction {
     switch (where) {
       case TableResultAction.where.Column:
-        if (cell.isColSpan) {
+        if (cell.isColSpan && !(isBefore && cell.isFirstCol)) {
           return TableResultAction.resultAction.SumSpanCount;
         }
         break;
       case TableResultAction.where.Row:
-        if (cell.isRowSpan) {
+        if (cell.isRowSpan && !(isBefore && cell.isFirstRow)) {
           return TableResultAction.resultAction.SumSpanCount;
         }
         break;
@@ -163,17 +166,35 @@ const TableResultAction = function(
     return nextRow.find((position, index) => position?.isFirstRow && index > colIndex)?.baseCell;
   }
 
+  /**
+   * Get the index of the row to change: the row of the selected cell, or its
+   * last row when a row is added after it.
+   */
+  function getBaseRowIndex(): number {
+    let rowIndex = _startPoint.rowPos;
+    if (action === TableResultAction.requestAction.Add && !isBefore) {
+      while (_virtualTable[rowIndex + 1]?.[_startPoint.colPos]?.baseCell === startPoint) {
+        rowIndex++;
+      }
+    }
+    return rowIndex;
+  }
+
   /// ///////////////////////////////////////////
   // Public functions
   /// ///////////////////////////////////////////
+
+  /**
+   * Get the row next to which a row is added.
+   */
+  this.getBaseRow = () => domTable.rows[getBaseRowIndex()];
 
   /**
    * Recover array os what to do in table.
    */
   this.getActionList = function() {
     const isRow = where === TableResultAction.where.Row;
-    const { rowPos, colPos } = _startPoint;
-    const cells = isRow ? _virtualTable[rowPos] : _virtualTable.map((row) => row[colPos]);
+    const cells = isRow ? _virtualTable[getBaseRowIndex()] : _virtualTable.map((row) => row[_startPoint.colPos]);
 
     cells.forEach((cell) => {
       // a merged cell covers several positions, but changes once
@@ -187,7 +208,7 @@ const TableResultAction = function(
       _actionCellList.push({
         baseCell: cell.baseCell,
         action: resultAction,
-        nextRowCell: isRow ? findNextRowCell(cell.baseCell) : undefined,
+        nextRowCell: isRow && action === TableResultAction.requestAction.Delete ? findNextRowCell(cell.baseCell) : undefined,
       });
     });
 
@@ -248,49 +269,30 @@ export default class Table {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
 
     const currentTr = $(cell).closest('tr');
-    const trAttributes = this.recoverAttributes(currentTr);
-    const html = $('<tr' + trAttributes + '></tr>');
-
     const vTable = new TableResultAction(cell, TableResultAction.where.Row,
-      TableResultAction.requestAction.Add, $(currentTr).closest('table')[0]);
+      TableResultAction.requestAction.Add, $(currentTr).closest('table')[0], position === 'top');
     const actions = vTable.getActionList();
+    const baseRow = vTable.getBaseRow();
+    const trAttributes = this.recoverAttributes($(baseRow));
+    const html = $('<tr' + trAttributes + '></tr>');
 
     for (let idCell = 0; idCell < actions.length; idCell++) {
       const currentCell = actions[idCell];
       const tdAttributes = this.recoverAttributes(currentCell.baseCell);
       switch (currentCell.action) {
         case TableResultAction.resultAction.AddCell:
-          html.append('<td' + tdAttributes + '>' + dom.blank + '</td>');
+          html.append($('<td' + tdAttributes + '>' + dom.blank + '</td>').removeAttr('rowspan'));
           break;
         case TableResultAction.resultAction.SumSpanCount:
-          {
-            if (position === 'top') {
-              const baseCellTr = (currentCell.baseCell as HTMLTableCellElement & { parent?: unknown }).parent;
-              const isTopFromRowSpan = (!baseCellTr ? 0 : currentCell.baseCell.closest('tr')!.rowIndex) <= currentTr[0].rowIndex;
-              if (isTopFromRowSpan) {
-                const newTd = $('<div></div>').append($('<td' + tdAttributes + '>' + dom.blank + '</td>').removeAttr('rowspan')).html();
-                html.append(newTd);
-                break;
-              }
-            }
-            let rowspanNumber = parseInt(currentCell.baseCell.rowSpan as unknown as string, 10);
-            rowspanNumber++;
-            currentCell.baseCell.setAttribute('rowSpan', rowspanNumber as unknown as string);
-          }
+          if (currentCell.baseCell.rowSpan) { setSpan(currentCell.baseCell, 'rowSpan', currentCell.baseCell.rowSpan + 1); }
           break;
       }
     }
 
     if (position === 'top') {
-      currentTr.before(html);
+      $(baseRow).before(html);
     } else {
-      const cellHasRowspan = (cell.rowSpan > 1);
-      if (cellHasRowspan) {
-        const lastTrIndex = currentTr[0].rowIndex + (cell.rowSpan - 2);
-        $($(currentTr).parent().find('tr')[lastTrIndex]).after($(html));
-        return;
-      }
-      currentTr.after(html);
+      $(baseRow).after(html);
     }
   }
 
@@ -306,7 +308,7 @@ export default class Table {
     const row = $(cell).closest('tr');
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Column,
-      TableResultAction.requestAction.Add, $(row).closest('table')[0]);
+      TableResultAction.requestAction.Add, $(row).closest('table')[0], position !== 'right');
     const actions = vTable.getActionList();
 
     for (let actionIndex = 0; actionIndex < actions.length; actionIndex++) {
@@ -314,20 +316,17 @@ export default class Table {
       const tdAttributes = this.recoverAttributes(currentCell.baseCell);
       switch (currentCell.action) {
         case TableResultAction.resultAction.AddCell:
-          if (position === 'right') {
-            $(currentCell.baseCell).after('<td' + tdAttributes + '>' + dom.blank + '</td>');
-          } else {
-            $(currentCell.baseCell).before('<td' + tdAttributes + '>' + dom.blank + '</td>');
+          {
+            const newTd = $('<td' + tdAttributes + '>' + dom.blank + '</td>').removeAttr('colspan');
+            if (position === 'right') {
+              $(currentCell.baseCell).after(newTd);
+            } else {
+              $(currentCell.baseCell).before(newTd);
+            }
           }
           break;
         case TableResultAction.resultAction.SumSpanCount:
-          if (position === 'right') {
-            let colspanNumber = parseInt(currentCell.baseCell.colSpan as unknown as string, 10);
-            colspanNumber++;
-            currentCell.baseCell.setAttribute('colSpan', colspanNumber as unknown as string);
-          } else {
-            $(currentCell.baseCell).before('<td' + tdAttributes + '>' + dom.blank + '</td>');
-          }
+          setSpan(currentCell.baseCell, 'colSpan', currentCell.baseCell.colSpan + 1);
           break;
       }
     }
