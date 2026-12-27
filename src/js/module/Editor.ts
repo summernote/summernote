@@ -1174,27 +1174,39 @@ export default class Editor {
     this.isChangeTriggered = false;
   }
 
+  /**
+   * Insert the filler at the caret, in the format of the text to come
+   */
+  insertFiller(rng: WrappedRange): WrappedRange {
+    const pending = format.getPending(rng);
+    const filler = dom.createText(dom.ZERO_WIDTH_NBSP_CHAR);
+    rng = rng.wrapBodyInlineWithPara();
+    const anchor = dom.ancestor(rng.sc, dom.isAnchor);
+    if (anchor && dom.isRightEdgePointOf(rng.getStartPoint(), anchor)) {
+      dom.insertAfter(filler, anchor); // what is typed behind a link is not part of it
+    } else {
+      rng.nativeRange().insertNode(filler);
+    }
+
+    return pending.reduce((result, [command, value]) => (
+      (command === 'foreColor' || command === 'backColor'
+        ? format.setColor(result, command, value!, this.options.styleWithCSS)
+        : format.toggle(result, command, this.options.styleWithCSS)) || result
+    ), range.createFromNode(filler));
+  }
+
   fontStyling(target: string, value: string | number) {
     let rng = this.getLastRange();
 
     if ((rng as unknown) !== '') {
-      rng = rng.splitText(); // here, as the range has to be selected again
-      const spans = this.style.styleNodes(rng) as HTMLElement[];
       this.$editor.find('.note-status-output').html('');
-      $(spans).css(target, value);
-
-      // [workaround] added styled bogus span for style
-      //  - also bogus character needed for cursor position
-      if (rng.isCollapsed()) {
-        const firstSpan = lists.head(spans);
-        if (firstSpan && !dom.nodeLength(firstSpan)) {
-          firstSpan.innerHTML = dom.ZERO_WIDTH_NBSP_CHAR;
-          range.createFromNode(firstSpan.firstChild!).select();
-          this.setLastRange();
-          this.$editable.data(KEY_BOGUS, firstSpan);
-        }
-      } else {
-        this.setLastRange(rng.select());
+      const isCollapsed = rng.isCollapsed();
+      // [workaround] a bogus character holds the font until text is typed
+      rng = isCollapsed ? this.insertFiller(rng) : rng;
+      rng = format.mergeTexts(format.setStyle(rng, target, String(value)) || rng, this.editable).select();
+      this.setLastRange(rng);
+      if (isCollapsed) {
+        this.$editable.data(KEY_BOGUS, rng.sc.parentNode);
       }
     } else {
       const noteStatusOutput = Date.now();

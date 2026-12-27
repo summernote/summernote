@@ -3,6 +3,7 @@ import { createIme } from './support/ime.js';
 import { formatCases, formatWithCSSCases, runFormatCase, textOfFormatCase } from '../support/format-cases.js';
 
 const toolbar = [['font', ['bold', 'italic', 'underline', 'strikethrough', 'fontname', 'fontsize', 'color']], ['insert', ['link']]];
+const FILLER = '\ufeff';
 
 /** Select from a character of the text to another one, whatever the elements. */
 function select(editor, start, end) {
@@ -20,6 +21,11 @@ function select(editor, start, end) {
     root.focus();
     window.getSelection().setBaseAndExtent(...find(start), ...find(end, end > start));
   }, [start, end]);
+}
+
+async function pick(editor, type, value) {
+  await editor.toolbar.locator(`button:has(.note-current-${type})`).click();
+  await editor.toolbar.locator(`.dropdown-${type} [data-value="${value}"]`).click();
 }
 
 for (const [name, styleWithCSS, cases] of [
@@ -110,4 +116,22 @@ test('the menu of the browser still formats', async({ editor }) => {
   await editor.page.evaluate(() => document.execCommand('bold'));
   await expect(editor.editable.locator('b, span')).toHaveText('ab');
   await expect.poll(async() => (await editor.calls('onChange')).length).toBe(1);
+});
+
+test('a font keeps the formats that wait for the next text', async({ editor, browserName }) => {
+  await editor.open({ options: { toolbar } });
+  await editor.focus();
+  await editor.type('ab');
+  await editor.shortcut('B');
+  await editor.page.evaluate(() => window.$('#summernote').summernote('foreColor', '#ff0000'));
+  await pick(editor, 'fontsize', '24');
+  await editor.type('cd');
+
+  expect(await editor.html()).not.toContain(FILLER);
+  expect(await editor.html()).toMatch(/^<p>ab</);
+  const style = await editor.page.evaluate(() => {
+    const { color, fontSize, fontWeight } = getComputedStyle(window.getSelection().anchorNode.parentNode);
+    return { color, fontSize, isBold: fontWeight >= 700 };
+  });
+  expect(style, browserName).toEqual({ color: 'rgb(255, 0, 0)', fontSize: '24px', isBold: true });
 });

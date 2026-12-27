@@ -120,6 +120,47 @@ describe('Format', () => {
     });
   });
 
+  describe('fontStyling', () => {
+    it('should leave one span when a size is set on a part and then on all', () => {
+      run('fontSize', 24, '<p>a[b]c</p>');
+      range.createFromNode(editable.querySelector('p')).select();
+      editor.setLastRange();
+      editor.fontSize(30);
+      expect(editable.innerHTML).toBe('<p><span style="font-size: 30px;">abc</span></p>');
+    });
+
+    it('should put the size around a line, so that the line fits the text (#4790)', () => {
+      expect(run('fontSize', 24, '<p><strike>[ab]</strike></p>'))
+        .toBe('<p><span style="font-size: 24px;"><strike>ab</strike></span></p>');
+    });
+
+    it.each([
+      ['bold', '<b><span style="font-family: Impact;">\ufeff</span></b>'],
+      ['italic', '<i><span style="font-family: Impact;">\ufeff</span></i>'],
+      ['underline', '<u><span style="font-family: Impact;">\ufeff</span></u>'],
+    ])('should keep %s that waits for the next text (#4713)', (command, markup) => {
+      run(command, null, '<p>ab|</p>');
+      editor.fontName('Impact');
+      expect(editable.innerHTML.replace(/["']Impact["']|&quot;/g, 'Impact')).toBe(`<p>ab${markup}</p>`);
+    });
+
+    it('should keep the format around the caret, or the end of it', () => {
+      expect(run('fontSize', 24, '<p><b>a|b</b></p>'))
+        .toBe('<p><b>a<span style="font-size: 24px;">\ufeff</span>b</b></p>');
+
+      run('bold', null, '<p><b>ab|</b></p>');
+      editor.fontSize(24);
+      expect(editable.innerHTML).toBe('<p><b>ab</b><span style="font-size: 24px;">\ufeff</span></p>');
+    });
+
+    it('should leave a link only at its end', () => {
+      expect(run('fontSize', 24, '<p><a href="#">ab|</a></p>'))
+        .toBe('<p><a href="#">ab</a><span style="font-size: 24px;">\ufeff</span></p>');
+      expect(run('fontSize', 24, '<p><a href="#">a|b</a></p>'))
+        .toBe('<p><a href="#">a<span style="font-size: 24px;">\ufeff</span>b</a></p>');
+    });
+  });
+
   describe('isOn', () => {
     it('should not change the contents', () => {
       run('underline', null, '<p>[abc]</p>');

@@ -576,6 +576,34 @@ export function setColor(rng: WrappedRange, name: 'foreColor' | 'backColor', col
   return selected.toRange();
 }
 
+/**
+ * What the browser holds for the text typed next at the caret, for example
+ * after ctrl+B, as commands with their values.
+ */
+export function getPending(rng: WrappedRange): [command: ToggleName | 'foreColor' | 'backColor', value?: string][] {
+  const parent = (dom.isElement(rng.sc) ? rng.sc : rng.sc.parentNode) as Element;
+  const isElementColor = (name: 'color' | 'backgroundColor', value: string) => {
+    const el = name === 'color' ? parent : dom.ancestor(parent, (node) => (
+      dom.isElement(node) && !isTransparent(getComputedStyle(node).backgroundColor)
+    ));
+    return isTransparent(value) || (!!el && getComputedStyle(el as Element)[name] === value);
+  };
+  const foreColor = document.queryCommandValue('foreColor');
+  const backColor = document.queryCommandValue('backColor');
+
+  return [
+    ...(Object.keys(TOGGLES) as ToggleName[])
+      .filter((name) => document.queryCommandState(name) !== isOn(rng, name))
+      .map((name): [ToggleName] => [name]),
+    ...(isElementColor('color', foreColor) ? [] : [['foreColor', foreColor] as ['foreColor', string]]),
+    ...(isElementColor('backgroundColor', backColor) ? [] : [['backColor', backColor] as ['backColor', string]]),
+  ];
+}
+
+function isTransparent(color: string): boolean {
+  return !color || color === 'transparent' || /^rgba.*, 0\)$/.test(color);
+}
+
 /** Remove the formatting tags and the styles of the text, also of the blocks that are in the range as a whole. */
 export function removeFormat(rng: WrappedRange): WrappedRange | null {
   const selected = select(rng.splitText());
