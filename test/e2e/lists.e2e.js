@@ -136,3 +136,27 @@ test.describe('toolbar', () => {
     await editor.expectHtml('<ul><li>one</li></ul><p>two</p>');
   });
 });
+
+test.describe('Tab without tabDisable', () => {
+  test('nests an item at its start and moves it back', async({ editor }) => {
+    await editor.open({ html: '<ul><li>one</li><li>two</li></ul>', options: { tabDisable: false } });
+    await caretAt(editor, 'two');
+    await editor.press('Tab');
+    await editor.expectHtml('<ul><li>one<ul><li>two</li></ul></li></ul>');
+    await editor.press('Shift+Tab');
+    await editor.expectHtml('<ul><li>one</li><li>two</li></ul>');
+  });
+
+  test('inserts spaces elsewhere, also at the start of a styled line', async({ editor }) => {
+    await editor.open({
+      html: '<ul><li>one</li></ul><p>two<br><span style="color: red;">three</span></p>',
+      options: { tabDisable: false },
+    });
+    await caretAt(editor, 'one', 3);
+    await editor.press('Tab');
+    await caretAt(editor, 'three');
+    await editor.press('Tab');
+    const tab = '&nbsp;'.repeat(4);
+    await editor.expectHtml(`<ul><li>one${tab}</li></ul><p>two<br>${tab}<span style="color: red;">three</span></p>`);
+  });
+});

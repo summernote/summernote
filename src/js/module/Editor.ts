@@ -944,6 +944,8 @@ export default class Editor {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng);
+    } else if (this.bullet.isAtItemStart(rng)) {
+      this.indent();
     } else {
       if (this.options.tabSize === 0) {
         return false;
@@ -964,6 +966,8 @@ export default class Editor {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng, true);
+    } else if (this.bullet.isAtItemStart(rng)) {
+      this.outdent();
     } else {
       if (this.options.tabSize === 0) {
         return false;
