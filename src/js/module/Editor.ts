@@ -536,6 +536,7 @@ export default class Editor {
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
     }).on('beforeinput', () => {
+      this.history.openStep();
       this.filler = this.getFillerRange()?.sc ?? null;
     }).on('input', (event) => {
       if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
@@ -734,7 +735,8 @@ export default class Editor {
    * @return {WrappedRange}
    */
   getLastRange() {
-    if (!this.lastRange) {
+    // its nodes are gone once a site has set the contents
+    if (!this.lastRange || !this.editable.contains(this.lastRange.sc) || !this.editable.contains(this.lastRange.ec)) {
       this.setLastRange();
     }
     return this.lastRange!;
@@ -831,6 +833,14 @@ export default class Editor {
   }
 
   /**
+   * Give what changed since the last record an undo step of its own, before and
+   * after the contents are set without a command.
+   */
+  recordChanges() {
+    this.history.recordChanges();
+  }
+
+  /**
    * before command
    */
   beforeCommand() {
@@ -845,6 +855,7 @@ export default class Editor {
     // record what was typed since the last record, so that undoing the command
     // does not take it back as well
     this.history.recordChanges();
+    this.history.openStep();
     this.selectFiller();
   }
 

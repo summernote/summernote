@@ -88,3 +88,19 @@ test('maxTextLength holds for composed text', async({ editor, page, context }) =
   await ime.commit('글');
   await editor.expectHtml('<p>ab한</p>');
 });
+
+test('undo takes back a composed word but not what the site wrote before it', async({ editor, page, context }) => {
+  await editor.open({ html: '<p>a</p>' });
+  const ime = await createIme(context, page);
+  await editor.focus();
+  await editor.press('Enter');
+  await editor.editable.evaluate((node) => node.insertAdjacentHTML('beforeend', '<p>site</p>'));
+  await ime.compose('ㅎ', '하', '한');
+  await ime.commit('한');
+  await editor.expectHtml('<p>a</p><p>한</p><p>site</p>');
+
+  await editor.undo();
+  await editor.expectHtml('<p>a</p><p><br></p><p>site</p>');
+  await editor.redo();
+  await editor.expectHtml('<p>a</p><p>한</p><p>site</p>');
+});

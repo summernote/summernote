@@ -153,6 +153,7 @@ export default class CodeView {
    */
   activate() {
     const CodeMirror = this.CodeMirrorConstructor;
+    this.context.invoke('editor.recordChanges');
     this.$codable.val(dom.html(this.$editable, this.options.prettifyHtml));
     this.$codable.height(this.$editable.height()!);
 
@@ -227,6 +228,7 @@ export default class CodeView {
     }
 
     this.$editable.trigger('focus');
+    this.context.invoke('editor.recordChanges');
 
     this.context.invoke('toolbar.updateCodeview', false);
     this.context.invoke('airPopover.updateCodeview', false);

@@ -163,6 +163,26 @@ describe('History', () => {
     expect(JSON.stringify(context.modules.editor.history.stack).length).toBeLessThan(2000);
   });
 
+  it('should undo past contents that the browser changes when it parses them', () => {
+    context.invoke('editor.insertText', 'one ');
+    const before = $editable.html();
+    // a paragraph cannot hold another block in markup
+    $editable.find('p')[1].appendChild(document.createElement('div')).textContent = 'block';
+    context.invoke('editor.recordChanges');
+    context.invoke('editor.insertText', 'two ');
+    $editable.append('<p>end</p>');
+    context.invoke('editor.recordChanges');
+    $editable.html('');
+    context.invoke('editor.recordChanges');
+
+    for (let i = 0; i < 4; i++) {
+      context.invoke('editor.undo');
+    }
+    expect($editable.html()).toBe(before);
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello</p><p>world</p>');
+  });
+
   it('should not serialize the contents for a key that is only typed', () => {
     const { get } = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
     const spy = vi.fn(get);
@@ -189,5 +209,69 @@ describe('History', () => {
     mouseup();
     context.invoke('editor.redo');
     expect($editable.html()).toBe(contents);
+  });
+
+  it('should keep the text typed before and after the site set the contents', () => {
+    select(textNodeOf(0), 5);
+    type(textNodeOf(0), ' typed');
+    context.code('<p>set</p>');
+    type(textNodeOf(0), ' more');
+
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>set</p>');
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello typed</p><p>world</p>');
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello</p><p>world</p>');
+  });
+
+  it('should not split the typed text if the site sets the same contents', () => {
+    ['a', 'b', 'c'].forEach((text) => {
+      type(textNodeOf(0), text);
+      context.code(context.code());
+    });
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello</p><p>world</p>');
+  });
+
+  it('should keep what the site wrote to the editable when typing is undone', () => {
+    context.invoke('editor.insertText', 'new ');
+    $editable.append('<p>site</p>');
+    const contents = $editable.html();
+    type(textNodeOf(1), 'a');
+    type(textNodeOf(1), 'b');
+
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe(contents);
+  });
+
+  it('should insert into the contents that the site set', () => {
+    context.code('<p>set</p>');
+    context.invoke('editor.insertText', 'new');
+    expect($editable.text()).toContain('new');
+  });
+
+  it('should not take the selection of another editor', () => {
+    const other = new Context($('<div><p>one</p><p>other</p></div>').appendTo('body'), $.summernote.options);
+    const text = other.layoutInfo.editable.find('p')[1].firstChild;
+    select(text, 2);
+    context.code('<p>set</p>');
+    expect(context.modules.editor.history.stack.at(-1).bookmark).toEqual({ s: { path: [], offset: 0 }, e: { path: [], offset: 0 } });
+    expect(window.getSelection().anchorNode).toBe(text);
+    other.destroy();
+  });
+
+  it('should undo the change of the code view and what was typed before it one by one', () => {
+    select(textNodeOf(0), 5);
+    type(textNodeOf(0), ' typed');
+    context.invoke('codeview.activate');
+    context.layoutInfo.codable.val('<p>source</p>');
+    context.invoke('codeview.deactivate');
+    expect($editable.html()).toBe('<p>source</p>');
+
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello typed</p><p>world</p>');
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello</p><p>world</p>');
   });
 });

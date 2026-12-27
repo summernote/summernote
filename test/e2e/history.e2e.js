@@ -159,6 +159,37 @@ test('spaces around bold text keep the link module from failing', async({ editor
   await editor.expectHtml('<p><br></p>');
 });
 
+test('undo takes back typing, then what the site did, then typing', async({ editor, page }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('one');
+  await page.evaluate(() => window.$('#summernote').summernote('code', '<p>set</p>'));
+  await editor.focus();
+  await editor.type(' two');
+  await editor.expectHtml('<p>set two</p>');
+
+  await editor.undo();
+  await editor.expectHtml('<p>set</p>');
+  await editor.undo();
+  await editor.expectHtml('<p>one</p>');
+  await editor.undo();
+  await editor.expectHtml('<p><br></p>');
+});
+
+test('undo keeps what the site wrote to the page before the typing', async({ editor }) => {
+  await editor.open({ html: '<p>one</p>' });
+  await editor.focus();
+  await editor.press('Enter');
+  await editor.editable.evaluate((node) => node.insertAdjacentHTML('beforeend', '<p>site</p>'));
+  await editor.type('two');
+  await editor.expectHtml('<p>one</p><p>two</p><p>site</p>');
+
+  await editor.undo();
+  await editor.expectHtml('<p>one</p><p><br></p><p>site</p>');
+  await editor.undo();
+  await editor.expectHtml('<p>one</p><p><br></p>');
+});
+
 test('undo keeps the nodes that did not change', async({ editor, page }) => {
   await editor.open({ html: '<p>one</p><p><img alt="i"></p>' });
   await page.evaluate(() => { window.image = document.querySelector('.note-editable img'); });
@@ -170,4 +201,62 @@ test('undo keeps the nodes that did not change', async({ editor, page }) => {
   expect(await page.evaluate(() => window.image.isConnected)).toBe(true);
   await editor.type('!');
   await editor.expectHtml('<p>one!</p><p><img alt="i"></p>');
+});
+
+test('undo stays in its editor', async({ editor, page }) => {
+  await editor.open({ html: '<p>one</p>' });
+  await page.evaluate(() => window.$('<div id="other"><p>other</p></div>').appendTo('body').summernote());
+  const [first, second] = [editor.editable.nth(0), editor.editable.nth(1)];
+  await first.click();
+  await editor.type(' a');
+  await second.click();
+  await editor.type(' b');
+  await page.evaluate(() => window.$('#summernote').summernote('code', '<p>set</p>'));
+  await editor.type('c');
+
+  await editor.undo();
+  await expect(first).toHaveText('set');
+  await expect(second).toHaveText('other');
+  await editor.type('d');
+  await expect(second).toHaveText('otherd');
+  await first.click();
+  await editor.undo();
+  await expect(first).toHaveText('one a');
+});
+
+test('undo works after the editor was disabled, and starts again after reset', async({ editor, page }) => {
+  const call = (...args) => page.evaluate((args) => window.$('#summernote').summernote(...args), args);
+  await editor.open({ html: '<p>one</p>' });
+  await editor.focus();
+  await editor.type(' two');
+  await call('disable');
+  await call('enable');
+  await editor.focus();
+  await editor.undo();
+  await editor.expectHtml('<p>one</p>');
+
+  await call('reset');
+  await editor.focus();
+  await editor.type('three');
+  await editor.undo();
+  await editor.undo();
+  await editor.expectHtml('<p><br></p>');
+});
+
+test('undo after the code view takes back its change only', async({ editor }) => {
+  await editor.open({ html: '<p>one</p>', options: { height: 200 } });
+  await editor.focus();
+  await editor.type(' two');
+  await editor.button('code').click();
+  await editor.codable.fill('<p>source</p>');
+  await editor.button('code').click();
+  await editor.focus();
+  await editor.type('!');
+
+  await editor.undo();
+  await editor.expectHtml('<p>source</p>');
+  await editor.undo();
+  await editor.expectHtml('<p>one two</p>');
+  await editor.undo();
+  await editor.expectHtml('<p>one</p>');
 });

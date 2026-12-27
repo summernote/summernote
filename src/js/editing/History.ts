@@ -122,6 +122,8 @@ export default class History {
   contents: string;
   /** What the browser made of them, which differs if it normalizes them. */
   recorded: string;
+  /** Whether the next record is under way: a command runs or text was typed. */
+  isStepOpen: boolean;
   /** Tells whether `current` is still right. Gone once the editor is destroyed. */
   observer: MutationObserver | null;
   /** The current contents, or null after a change. */
@@ -135,6 +137,7 @@ export default class History {
     this.editable = this.$editable[0];
     this.contents = '';
     this.recorded = '';
+    this.isStepOpen = false;
     this.current = null;
     this.observer = new MutationObserver(() => { this.current = null; });
     this.observer.observe(this.editable, { attributes: true, characterData: true, childList: true, subtree: true });
@@ -201,6 +204,7 @@ export default class History {
   private apply() {
     this.applySnapshot({ contents: this.contents, bookmark: this.stack[this.stackOffset].bookmark });
     this.recorded = this.html();
+    this.isStepOpen = false;
   }
 
   /**
@@ -286,12 +290,25 @@ export default class History {
   }
 
   /**
+   * Start a step, unless one is under way. What changed since the last record
+   * was not done by the user, so it gets a record of its own. What changes by
+   * other hands during the step cannot be told apart and belongs to it.
+   */
+  openStep() {
+    if (!this.isStepOpen) {
+      this.recordChanges();
+      this.isStepOpen = true;
+    }
+  }
+
+  /**
    * Record the result of a command. If it changed nothing, update the last
    * record instead of adding a step that undoes nothing.
    */
   recordCommand() {
     if (this.stack.length && this.isRecorded()) {
       this.stack[this.stackOffset].bookmark = this.makeBookmark();
+      this.isStepOpen = false;
     } else {
       this.recordUndo();
     }
@@ -315,6 +332,7 @@ export default class History {
     }
     this.contents = html;
     this.recorded = html;
+    this.isStepOpen = false;
 
     this.stackOffset++;
 
