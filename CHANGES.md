@@ -6,8 +6,8 @@
 Editors clean up after themselves, the toolbar works with the keyboard, and Bootstrap 5 and Lite have a dark mode. `disableDragAndDrop` now does what it says. Some behavior changes: please read the notes before you update.
 
 ## Please note
-- `preventDefault()` in `onPaste` also stops an image file, and `onImageUpload` is not called. If you call it for every paste, for example to paste plain text, images can no longer be pasted. To keep them, call it only if there is text: `if (e.originalEvent.clipboardData.getData('Text')) e.preventDefault();`.
-- `disableDragAndDrop: true` refuses files, text and HTML from outside of the editor. It used to turn off only the drop area, and the browser inserted what was dropped without the filter for dropped HTML. A selection can still be moved inside of the editor.
+- `preventDefault()` in `onPaste` also stops an image file, and `onImageUpload` is not called. If you call it for every paste, for example to paste plain text, images can no longer be pasted. To keep images that are copied on their own, call it only if there is text: `if (e.originalEvent.clipboardData.getData('Text')) e.preventDefault();`. Cells of Excel come with text and a picture, and give the text.
+- `disableDragAndDrop: true` refuses files, text and HTML from outside of the editor. It used to turn off only the drop area, and the browser inserted what was dropped without the filter for dropped HTML. A selection can still be moved inside of the editor, and the open code view still accepts drops.
 - `onCodeviewToggled` is also called when Esc closes the code view.
 - With `prettifyHtml`, leaving the code view removes only the line breaks around blocks. Those in a `<pre>`, in comments and attributes, and between words stay.
 - Links made by AutoLink follow `linkAddNoReferrer` and `linkAddNoOpener`.
