@@ -276,8 +276,8 @@ $img-margin-right: 10px;
   display: none;
   max-width: none;
 
-  .popover-content {
-    a {
+  .note-children-container {
+    a:not(.dropdown-item) {
       display: inline-block;
       max-width: 200px;
       overflow: hidden;
@@ -297,7 +297,9 @@ $img-margin-right: 10px;
   position: relative;
 }
 
-.note-popover .popover-content, .note-editor .note-toolbar {
+// The toolbar may be outside of the editor (toolbarContainer). Its class is
+// doubled to win over the styles of Bootstrap, as `.note-editor` once did.
+.note-popover .note-children-container, .note-toolbar.note-toolbar {
   margin: 0;
   padding: 0 0 5px 5px;
 
@@ -605,7 +607,7 @@ $img-margin-right: 10px;
   min-width: 100px;
   padding: 2px;
 
-  .popover-content {
+  .note-children-container {
     padding: 3px;
     max-height: 150px;
     overflow: auto;
