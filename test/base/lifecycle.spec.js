@@ -250,3 +250,17 @@ describe('Editor in air mode', () => {
     context.destroy();
   });
 });
+
+describe('Handle', () => {
+  it('should end a drag when the editor is destroyed', () => {
+    const count = () => ['mousemove', 'mouseup'].map((type) => countHandlers(document, type));
+    const context = create({}, '<div><p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="50" height="50"></p></div>');
+    const before = count();
+    context.invoke('handle.update', context.layoutInfo.editable.find('img')[0]);
+    mouse('mousedown', context.layoutInfo.editor.find('.note-control-sizing')[0]);
+    expect(count()).not.toEqual(before);
+    context.destroy();
+    expect(count()).toEqual(before);
+    mouse('mouseup', document.body);
+  });
+});
