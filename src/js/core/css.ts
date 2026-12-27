@@ -10,7 +10,7 @@ const UNITLESS = new RegExp('^(?:line-?height|font-?weight|opacity|orphans|widow
 
 /**
  * Set a property, or remove it with ''. A number is in pixels if the property has
- * units. '+=5' and '-=5' change the computed value, in the unit that it has.
+ * units. '+=5' and '-=5' change the computed value, in its unit or the given one.
  */
 export function setStyle(element: HTMLElement, name: string, value: string | number): void {
   if (name.startsWith('--')) {
@@ -19,9 +19,22 @@ export function setStyle(element: HTMLElement, name: string, value: string | num
   }
   const change = /^([+-])=([\d.]+)([a-z%]*)$/i.exec(String(value));
   if (change) {
-    const [, number = '0', unit = ''] = /^(-?[\d.]+)(.*)$/.exec(getStyle(element, name.replace(/[A-Z]/g, '-$&').toLowerCase())) || [];
-    const sum = Number(number) + Number(change[1] + change[2]);
-    value = change[3] || unit ? sum + (change[3] || unit) : sum;
+    const cssName = name.replace(/[A-Z]/g, '-$&').toLowerCase();
+    const read = () => /^(-?[\d.]+)(.*)$/.exec(getStyle(element, cssName)) || ['', '0', ''];
+    const [, number, unit] = read();
+    const newUnit = change[3] || unit;
+    let current = Number(number);
+    if (current && newUnit !== unit) {
+      // how much the unit is in the one that the browser computes
+      const before = element.style.getPropertyValue(cssName);
+      element.style.setProperty(cssName, `100${newUnit}`);
+      const size = Number(read()[1]) / 100;
+      current = size ? current / size : 0;
+      element.style.setProperty(cssName, before);
+    }
+    // browsers round what they compute
+    const sum = Math.round((current + Number(change[1] + change[2])) * 1000) / 1000;
+    value = newUnit ? sum + newUnit : sum;
   }
   const text = typeof value === 'number' && !UNITLESS.test(name) ? `${value}px` : String(value);
   (element.style as unknown as Record<string, string>)[name] = text;
