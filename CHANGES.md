@@ -6,7 +6,7 @@
 Fixes several ways in which dropped, pasted or code view content could run scripts in the editor. Please update, and keep sanitizing on the server.
 
 ## Please note
-- Leaving the code view and `pasteHTML()` remove event handlers, `javascript:` URLs, `srcdoc` and iframes that are not in the whitelist. `codeviewFilter: false` turns this off.
+- Leaving the code view and `pasteHTML()` remove event handlers, `javascript:` URLs, `srcdoc` and iframes that are not in the whitelist. `codeviewFilter: false` turns this off. So does a `codeviewFilterRegex` of your own that lets `<script>` through, except for the iframes. `codeviewIframeFilter: false` allows all iframes, but not their scripts.
 - Dropped HTML is reduced to an allowlist: no iframes, audio, video, SVG, form controls, `id` or `data-*`. A disabled editor no longer accepts drops.
 - Undo has a separate step for the text typed before a command, Enter or a paste.
 - In Bootstrap 5, popovers float over the content instead of adding height below the editor.
