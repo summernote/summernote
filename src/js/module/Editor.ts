@@ -664,7 +664,7 @@ export default class Editor {
 
     if (this.options.airMode) {
       if (this.options.overrideContextMenu) {
-        this.$editor.on('contextmenu', (event) => {
+        this.$editor.on('contextmenu.editor', (event) => {
           this.context.triggerEvent('contextmenu', event);
           return false;
         });
@@ -690,6 +690,7 @@ export default class Editor {
 
   destroy() {
     this.$editable.off();
+    this.$editor.off('.editor');
     this.history.destroy();
   }
 

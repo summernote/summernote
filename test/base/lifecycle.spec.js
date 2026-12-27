@@ -239,3 +239,14 @@ describe('Dropzone', () => {
     });
   });
 });
+
+describe('Editor in air mode', () => {
+  it('should tell about a context menu once after a reset', () => {
+    const onContextmenu = vi.fn();
+    const context = create({ airMode: true, overrideContextMenu: true, callbacks: { onContextmenu } });
+    context.reset();
+    mouse('contextmenu', context.layoutInfo.editable[0]);
+    expect(onContextmenu).toHaveBeenCalledTimes(1);
+    context.destroy();
+  });
+});
