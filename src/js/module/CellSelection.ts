@@ -1,6 +1,6 @@
-import $ from 'jquery';
 import dom from '../core/dom';
 import key from '../core/key';
+import { createElementFrom } from '../core/markup';
 import range from '../core/range';
 import type Context from '../Context';
 import type { EventHandler } from '../types';
@@ -48,7 +48,7 @@ export default class CellSelection {
   events: Record<string, EventHandler>;
   /** The selected cells in reading order, else none. */
   cells: HTMLTableCellElement[];
-  $box: JQuery;
+  box: HTMLElement;
   /** Where the selection starts: what was clicked, or where the caret was. */
   from: Node | null;
   /** The cell that the mouse was last over while its button is held down. */
@@ -64,7 +64,7 @@ export default class CellSelection {
     this.$editable = context.layoutInfo.editable;
     this.editable = this.$editable[0];
     this.cells = [];
-    this.$box = $('<div class="note-cell-selection"></div>');
+    this.box = createElementFrom('<div class="note-cell-selection"></div>');
     this.from = null;
     this.to = null;
     this.anchor = null;
@@ -168,8 +168,8 @@ export default class CellSelection {
   clear() {
     this.stop();
     this.cells = [];
-    this.$box.detach();
-    this.$editable.removeClass('note-selecting-cells');
+    this.box.remove();
+    this.editable.classList.remove('note-selecting-cells');
   }
 
   private stop() {
@@ -185,8 +185,8 @@ export default class CellSelection {
       return false;
     }
     if (!this.cells.length) {
-      this.$editable.addClass('note-selecting-cells');
-      this.$box.appendTo(this.context.layoutInfo.editingArea);
+      this.editable.classList.add('note-selecting-cells');
+      this.context.layoutInfo.editingArea[0].appendChild(this.box);
       requestAnimationFrame(() => this.follow());
     }
     this.cells = cells;
@@ -239,8 +239,8 @@ export default class CellSelection {
     } else if (this.cells.length) {
       // back to the text that the browser has selected all along
       this.cells = [];
-      this.$box.detach();
-      this.$editable.removeClass('note-selecting-cells');
+      this.box.remove();
+      this.editable.classList.remove('note-selecting-cells');
     }
   }
 
@@ -307,11 +307,11 @@ export default class CellSelection {
       }
     }
     const area = this.context.layoutInfo.editingArea[0].getBoundingClientRect();
-    this.$box.css({
-      top: box.top - area.top,
-      left: box.left - area.left,
-      width: Math.max(box.right - box.left, 0),
-      height: Math.max(box.bottom - box.top, 0),
+    Object.assign(this.box.style, {
+      top: `${box.top - area.top}px`,
+      left: `${box.left - area.left}px`,
+      width: `${Math.max(box.right - box.left, 0)}px`,
+      height: `${Math.max(box.bottom - box.top, 0)}px`,
       display: box.right > box.left && box.bottom > box.top ? 'block' : 'none',
     });
   }

@@ -3,7 +3,7 @@
  * `$.summernote` and `$(...).summernote()` to the types of jQuery.
  */
 import type Context from './Context';
-import type dom from './core/dom';
+import type dom from './jquery/dom';
 import type lists from './core/lists';
 import type range from './core/range';
 import type { CodeMirrorEditor } from './module/Codeview';
@@ -562,6 +562,8 @@ export interface UI {
   /** Enables the buttons if `isEnable` is truthy, such as the text of an input. */
   toggleBtn($btn: JQuery, isEnable: unknown): void;
   toggleBtnActive($btn: JQuery, isActive: boolean): void;
+  /** Lets Tab reach one button of the toolbar. Called when its buttons change. */
+  updateTabStop?($toolbar: JQuery): void;
   onDialogShown($dialog: JQuery, handler: EventHandler): void;
   onDialogHidden($dialog: JQuery, handler: EventHandler): void;
   showDialog($dialog: JQuery): void;

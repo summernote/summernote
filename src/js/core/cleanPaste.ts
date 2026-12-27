@@ -1,4 +1,5 @@
 import sanitize from './sanitize';
+import { isBlockElement } from './blocks';
 
 // How to tell the HTML of an application from that of a web page, by what only
 // the application writes. Pages may have classes such as "MsoNormal" as well,
@@ -14,9 +15,6 @@ const TAGS: Record<string, string> = {
   b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u', ins: 'u', s: 's', strike: 's', del: 's', sub: 'sub', sup: 'sup', code: 'code',
 };
 const TAG_ORDER = ['b', 'i', 'u', 's', 'sub', 'sup', 'code'];
-
-// Other elements that are not known here are inline ones.
-const TRANSPARENT_BLOCK = /^(?:address|article|aside|center|dd|div|dl|dt|figcaption|figure|footer|header|main|nav|section)$/;
 
 const DEFAULT_COLOR = /^(?:black|windowtext|initial|rgb\(0, 0, 0\))$/;
 const DEFAULT_LINK_COLOR = /^(?:blue|rgb\((?:0, 0, 255|5, 99, 193|17, 85, 204|70, 120, 134)\))$/;
@@ -534,7 +532,7 @@ export default function cleanOffice(markup: string): HTMLElement | null {
       } else {
         appendList(node, flow.box, format);
       }
-    } else if (TRANSPARENT_BLOCK.test(localName)) {
+    } else if (isBlockElement(node)) {
       closePara(flow);
       walk(node, flow, next);
       closePara(flow);

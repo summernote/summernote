@@ -1,0 +1,753 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Markup of bs3 > should have the same components 1`] = `
+[
+  "airEditable",
+  "airEditor",
+  "button",
+  "buttonGroup",
+  "checkbox",
+  "codable",
+  "createLayout",
+  "dialog",
+  "dropdown",
+  "dropdownButtonContents",
+  "dropdownCheck",
+  "editable",
+  "editingArea",
+  "editor",
+  "hideDialog",
+  "icon",
+  "onDialogHidden",
+  "onDialogShown",
+  "options",
+  "palette",
+  "popover",
+  "removeLayout",
+  "showDialog",
+  "statusbar",
+  "toggleBtn",
+  "toggleBtnActive",
+  "toolbar",
+  "updateTabStop",
+]
+`;
+
+exports[`Markup of bs3 > should render an editor with { airMode: false } 1`] = `
+"
+<div class="note-editor note-frame panel panel-default">
+  <div class="note-dropzone">
+    <div class="note-dropzone-message">
+  <div class="panel-heading note-toolbar" role="toolbar">
+    <div class="note-btn-group btn-group note-style">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Style" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Style" data-toggle="dropdown" tabindex="0" title="" type="button">
+          <i class="note-icon-magic">
+          <span class="note-icon-caret">
+        <ul aria-label="Style" class="note-dropdown-menu dropdown-menu dropdown-style" role="menu">
+          <li role="none">
+            <a aria-label="p" data-value="p" href="#" role="menuitem">
+              <p>
+                Normal
+          <li role="none">
+            <a aria-label="h1" data-value="h1" href="#" role="menuitem">
+              <h1 class="title">
+                Title
+      <button aria-label="Title" class="note-btn btn btn-default btn-sm note-btn-style-h1" data-original-title="Title" tabindex="-1" title="" type="button">
+        <div data-value="h1">
+          H1
+    <div class="note-btn-group btn-group note-font">
+      <button aria-label="Bold" aria-pressed="false" class="note-btn btn btn-default btn-sm note-btn-bold" data-original-title="Bold" tabindex="-1" title="" type="button">
+        <i class="note-icon-bold">
+      <button aria-label="Remove Font Style" class="note-btn btn btn-default btn-sm" data-original-title="Remove Font Style" tabindex="-1" title="" type="button">
+        <i class="note-icon-eraser">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Font Family" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Family" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-current-fontname" style="">
+            CURRENT
+          <span class="note-icon-caret">
+        <ul aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="Font" data-value="Font" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              <span style="font-family: 'Font'">
+                Font
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Font Size" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Size" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-current-fontsize">
+            CURRENT
+          <span class="note-icon-caret">
+        <ul aria-label="Font Size" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsize" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="8" data-value="8" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              8
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Font Size Unit" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Size Unit" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-current-fontsizeunit">
+            CURRENT
+          <span class="note-icon-caret">
+        <ul aria-label="Font Size Unit" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsizeunit" role="menu">
+          <li role="none">
+            <a aria-checked="true" aria-label="px" class="checked" data-value="px" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              px
+          <li role="none">
+            <a aria-checked="false" aria-label="pt" data-value="pt" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              pt
+    <div class="note-btn-group btn-group note-color">
+      <div class="note-btn-group btn-group note-color note-color-all">
+        <button aria-label="Recent Color" class="note-btn btn btn-default btn-sm note-current-color-button" data-backcolor="#FFFF00" data-forecolor="#000000" data-original-title="Recent Color" tabindex="-1" title="" type="button">
+          <i class="note-icon-font note-recent-color" style="background-color: rgb(255, 255, 0); color: rgb(0, 0, 0);">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="More Color" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-icon-caret">
+        <ul class="note-dropdown-menu dropdown-menu" role="group">
+          <div class="note-palette">
+            <div class="note-palette-title">
+              Background Color
+            <div>
+              <button class="note-color-reset btn btn-light btn-default" data-event="backColor" data-value="transparent" type="button">
+                Transparent
+            <div class="note-holder" data-event="backColor">
+              <!-- back colors -->
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="Black" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+            <div>
+              <button class="note-color-select btn btn-light btn-default" data-event="openPalette" data-value="backColorPicker-ID" type="button">
+                Select
+              <input aria-label="Background Color" class="note-btn note-color-select-btn" data-event="backColorPalette-ID" id="backColorPicker-ID" type="color" value="#FFFF00">
+            <div class="note-holder-custom" data-event="backColor" id="backColorPalette-ID">
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+          <div class="note-palette">
+            <div class="note-palette-title">
+              Text Color
+            <div>
+              <button class="note-color-reset btn btn-light btn-default" data-event="removeFormat" data-value="foreColor" type="button">
+                Reset to default
+            <div class="note-holder" data-event="foreColor">
+              <!-- fore colors -->
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="Black" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+            <div>
+              <button class="note-color-select btn btn-light btn-default" data-event="openPalette" data-value="foreColorPicker-ID" type="button">
+                Select
+              <input aria-label="Text Color" class="note-btn note-color-select-btn" data-event="foreColorPalette-ID" id="foreColorPicker-ID" type="color" value="#000000">
+            <div class="note-holder-custom" data-event="foreColor" id="foreColorPalette-ID">
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+      <div class="note-btn-group btn-group note-color note-color-fore">
+        <button aria-label="Text Color" class="note-btn btn btn-default btn-sm note-current-color-button" data-forecolor="#000000" data-original-title="Text Color" tabindex="-1" title="" type="button">
+          <i class="note-icon-font note-recent-color" style="color: rgb(0, 0, 0);">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="More Color" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-icon-caret">
+        <ul class="note-dropdown-menu dropdown-menu" role="group">
+          <div class="note-palette">
+            <div class="note-palette-title">
+              Text Color
+            <div>
+              <button class="note-color-reset btn btn-light btn-default" data-event="removeFormat" data-value="foreColor" type="button">
+                Reset to default
+            <div class="note-holder" data-event="foreColor">
+              <!-- fore colors -->
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="Black" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+            <div>
+              <button class="note-color-select btn btn-light btn-default" data-event="openPalette" data-value="foreColorPicker-ID" type="button">
+                Select
+              <input aria-label="Text Color" class="note-btn note-color-select-btn" data-event="foreColorPalette-ID" id="foreColorPicker-ID" type="color" value="#000000">
+            <div class="note-holder-custom" data-event="foreColor" id="foreColorPalette-ID">
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+    <div class="note-btn-group btn-group note-para">
+      <button aria-label="Unordered list" class="note-btn btn btn-default btn-sm" data-original-title="Unordered list" tabindex="-1" title="" type="button">
+        <i class="note-icon-unorderedlist">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Paragraph" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Paragraph" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-align-left">
+          <span class="note-icon-caret">
+        <ul class="note-dropdown-menu dropdown-menu" role="group">
+          <div class="note-btn-group btn-group note-align">
+            <button aria-label="Align left" class="note-btn btn btn-default btn-sm" data-original-title="Align left" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-left">
+            <button aria-label="Align center" class="note-btn btn btn-default btn-sm" data-original-title="Align center" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-center">
+            <button aria-label="Align right" class="note-btn btn btn-default btn-sm" data-original-title="Align right" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-right">
+            <button aria-label="Justify full" class="note-btn btn btn-default btn-sm" data-original-title="Justify full" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-justify">
+          <div class="note-btn-group btn-group note-list">
+            <button aria-label="Outdent" class="note-btn btn btn-default btn-sm" data-original-title="Outdent" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-outdent">
+            <button aria-label="Indent" class="note-btn btn btn-default btn-sm" data-original-title="Indent" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-indent">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Line Height" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Line Height" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-text-height">
+          <span class="note-icon-caret">
+        <ul aria-label="Line Height" class="note-dropdown-menu dropdown-menu note-check dropdown-line-height" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="1.0" data-value="1.0" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              1.0
+    <div class="note-btn-group btn-group note-insert">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Table" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Table" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-table">
+          <span class="note-icon-caret">
+        <ul aria-label="Table" class="note-dropdown-menu dropdown-menu note-table" role="group">
+          <div class="note-dimension-picker">
+            <div class="note-dimension-picker-mousecatcher" data-event="insertTable" data-value="1x1" style="width: 10em; height: 10em;">
+            <div class="note-dimension-picker-highlighted">
+            <div class="note-dimension-picker-unhighlighted">
+          <div class="note-dimension-display">
+            1 x 1
+      <button aria-label="Link" class="note-btn btn btn-default btn-sm" data-original-title="Link" tabindex="-1" title="" type="button">
+        <i class="note-icon-link">
+      <button aria-label="Full Screen" aria-pressed="false" class="note-btn btn btn-default btn-sm btn-fullscreen note-codeview-keep" data-original-title="Full Screen" tabindex="-1" title="" type="button">
+        <i class="note-icon-arrows-alt">
+      <button aria-label="Code View" aria-pressed="false" class="note-btn btn btn-default btn-sm btn-codeview note-codeview-keep" data-original-title="Code View" tabindex="-1" title="" type="button">
+        <i class="note-icon-code">
+  <div class="note-editing-area">
+    <div class="note-handle">
+      <div class="note-control-selection">
+        <div class="note-control-selection-bg">
+        <div class="note-control-holder note-control-nw">
+        <div class="note-control-holder note-control-ne">
+        <div class="note-control-holder note-control-sw">
+        <div class="note-control-sizing note-control-se">
+        <div class="note-control-selection-info">
+    <textarea aria-label="Code View" aria-multiline="true" class="note-codable">
+    <div aria-label="Rich Text Editor" aria-multiline="true" autocorrect="true" class="note-editable" contenteditable="true" role="textbox" spellcheck="true">
+      <p>
+        <br>
+  <output aria-live="polite" class="note-status-output" role="status">
+  <div class="note-statusbar" role="status">
+    <div aria-label="Resize" class="note-resizebar">
+      <div class="note-icon-bar">
+      <div class="note-icon-bar">
+      <div class="note-icon-bar">
+"
+`;
+
+exports[`Markup of bs3 > should render an editor with { airMode: true } 1`] = `
+"
+<div class="note-editor note-airframe">
+  <div class="note-dropzone">
+    <div class="note-dropzone-message">
+  <div class="note-editing-area">
+    <div class="note-handle">
+      <div class="note-control-selection">
+        <div class="note-control-selection-bg">
+        <div class="note-control-holder note-control-nw">
+        <div class="note-control-holder note-control-ne">
+        <div class="note-control-holder note-control-sw">
+        <div class="note-control-sizing note-control-se">
+        <div class="note-control-selection-info">
+    <textarea aria-label="Code View" aria-multiline="true" class="note-codable">
+    <div aria-label="Rich Text Editor" aria-multiline="true" autocorrect="true" class="note-editable" contenteditable="true" role="textbox" spellcheck="true">
+      <p>
+        <br>
+    <output aria-live="polite" class="note-status-output" role="status">
+<div class="note-popover popover in note-air-popover bottom">
+  <div class="arrow">
+  <div class="popover-content note-children-container">
+    <div class="note-btn-group btn-group note-style">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Style" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Style" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-magic">
+          <span class="note-icon-caret">
+        <ul aria-label="Style" class="note-dropdown-menu dropdown-menu dropdown-style" role="menu">
+          <li role="none">
+            <a aria-label="p" data-value="p" href="#" role="menuitem">
+              <p>
+                Normal
+          <li role="none">
+            <a aria-label="h1" data-value="h1" href="#" role="menuitem">
+              <h1 class="title">
+                Title
+      <button aria-label="Title" class="note-btn btn btn-default btn-sm note-btn-style-h1" data-original-title="Title" tabindex="-1" title="" type="button">
+        <div data-value="h1">
+          H1
+    <div class="note-btn-group btn-group note-font">
+      <button aria-label="Bold" class="note-btn btn btn-default btn-sm note-btn-bold" data-original-title="Bold" tabindex="-1" title="" type="button">
+        <i class="note-icon-bold">
+      <button aria-label="Remove Font Style" class="note-btn btn btn-default btn-sm" data-original-title="Remove Font Style" tabindex="-1" title="" type="button">
+        <i class="note-icon-eraser">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Font Family" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Family" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-current-fontname">
+            CURRENT
+          <span class="note-icon-caret">
+        <ul aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="Font" data-value="Font" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              <span style="font-family: 'Font'">
+                Font
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Font Size" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Size" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-current-fontsize">
+            CURRENT
+          <span class="note-icon-caret">
+        <ul aria-label="Font Size" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsize" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="8" data-value="8" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              8
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Font Size Unit" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Size Unit" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-current-fontsizeunit">
+            CURRENT
+          <span class="note-icon-caret">
+        <ul aria-label="Font Size Unit" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsizeunit" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="px" data-value="px" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              px
+          <li role="none">
+            <a aria-checked="false" aria-label="pt" data-value="pt" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              pt
+    <div class="note-btn-group btn-group note-color">
+      <div class="note-btn-group btn-group note-color note-color-all">
+        <button aria-label="Recent Color" class="note-btn btn btn-default btn-sm note-current-color-button" data-backcolor="#FFFF00" data-forecolor="#000000" data-original-title="Recent Color" tabindex="-1" title="" type="button">
+          <i class="note-icon-font note-recent-color" style="background-color: rgb(255, 255, 0); color: rgb(0, 0, 0);">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="More Color" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-icon-caret">
+        <ul class="note-dropdown-menu dropdown-menu" role="group">
+          <div class="note-palette">
+            <div class="note-palette-title">
+              Background Color
+            <div>
+              <button class="note-color-reset btn btn-light btn-default" data-event="backColor" data-value="transparent" type="button">
+                Transparent
+            <div class="note-holder" data-event="backColor">
+              <!-- back colors -->
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="Black" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+            <div>
+              <button class="note-color-select btn btn-light btn-default" data-event="openPalette" data-value="backColorPicker-ID" type="button">
+                Select
+              <input aria-label="Background Color" class="note-btn note-color-select-btn" data-event="backColorPalette-ID" id="backColorPicker-ID" type="color" value="#FFFF00">
+            <div class="note-holder-custom" data-event="backColor" id="backColorPalette-ID">
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="backColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+          <div class="note-palette">
+            <div class="note-palette-title">
+              Text Color
+            <div>
+              <button class="note-color-reset btn btn-light btn-default" data-event="removeFormat" data-value="foreColor" type="button">
+                Reset to default
+            <div class="note-holder" data-event="foreColor">
+              <!-- fore colors -->
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="Black" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+            <div>
+              <button class="note-color-select btn btn-light btn-default" data-event="openPalette" data-value="foreColorPicker-ID" type="button">
+                Select
+              <input aria-label="Text Color" class="note-btn note-color-select-btn" data-event="foreColorPalette-ID" id="foreColorPicker-ID" type="color" value="#000000">
+            <div class="note-holder-custom" data-event="foreColor" id="foreColorPalette-ID">
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+      <div class="note-btn-group btn-group note-color note-color-fore">
+        <button aria-label="Text Color" class="note-btn btn btn-default btn-sm note-current-color-button" data-forecolor="#000000" data-original-title="Text Color" tabindex="-1" title="" type="button">
+          <i class="note-icon-font note-recent-color" style="color: rgb(0, 0, 0);">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="More Color" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <span class="note-icon-caret">
+        <ul class="note-dropdown-menu dropdown-menu" role="group">
+          <div class="note-palette">
+            <div class="note-palette-title">
+              Text Color
+            <div>
+              <button class="note-color-reset btn btn-light btn-default" data-event="removeFormat" data-value="foreColor" type="button">
+                Reset to default
+            <div class="note-holder" data-event="foreColor">
+              <!-- fore colors -->
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="Black" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+            <div>
+              <button class="note-color-select btn btn-light btn-default" data-event="openPalette" data-value="foreColorPicker-ID" type="button">
+                Select
+              <input aria-label="Text Color" class="note-btn note-color-select-btn" data-event="foreColorPalette-ID" id="foreColorPicker-ID" type="color" value="#000000">
+            <div class="note-holder-custom" data-event="foreColor" id="foreColorPalette-ID">
+              <div class="note-color-palette">
+                <div class="note-color-row">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+                  <button aria-label="#FFFFFF" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="#FFFFFF" type="button">
+    <div class="note-btn-group btn-group note-para">
+      <button aria-label="Unordered list" class="note-btn btn btn-default btn-sm" data-original-title="Unordered list" tabindex="-1" title="" type="button">
+        <i class="note-icon-unorderedlist">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Paragraph" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Paragraph" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-align-left">
+          <span class="note-icon-caret">
+        <ul class="note-dropdown-menu dropdown-menu" role="group">
+          <div class="note-btn-group btn-group note-align">
+            <button aria-label="Align left" class="note-btn btn btn-default btn-sm" data-original-title="Align left" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-left">
+            <button aria-label="Align center" class="note-btn btn btn-default btn-sm" data-original-title="Align center" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-center">
+            <button aria-label="Align right" class="note-btn btn btn-default btn-sm" data-original-title="Align right" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-right">
+            <button aria-label="Justify full" class="note-btn btn btn-default btn-sm" data-original-title="Justify full" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-justify">
+          <div class="note-btn-group btn-group note-list">
+            <button aria-label="Outdent" class="note-btn btn btn-default btn-sm" data-original-title="Outdent" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-outdent">
+            <button aria-label="Indent" class="note-btn btn btn-default btn-sm" data-original-title="Indent" tabindex="-1" title="" type="button">
+              <i class="note-icon-align-indent">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Line Height" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Line Height" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-text-height">
+          <span class="note-icon-caret">
+        <ul aria-label="Line Height" class="note-dropdown-menu dropdown-menu note-check dropdown-line-height" role="menu">
+          <li role="none">
+            <a aria-checked="false" aria-label="1.0" data-value="1.0" href="#" role="menuitemradio">
+              <i class="note-icon-menu-check">
+              1.0
+    <div class="note-btn-group btn-group note-insert">
+      <div class="note-btn-group btn-group">
+        <button aria-expanded="false" aria-label="Table" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Table" data-toggle="dropdown" tabindex="-1" title="" type="button">
+          <i class="note-icon-table">
+          <span class="note-icon-caret">
+        <ul aria-label="Table" class="note-dropdown-menu dropdown-menu note-table" role="group">
+          <div class="note-dimension-picker">
+            <div class="note-dimension-picker-mousecatcher" data-event="insertTable" data-value="1x1" style="width: 10em; height: 10em;">
+            <div class="note-dimension-picker-highlighted">
+            <div class="note-dimension-picker-unhighlighted">
+          <div class="note-dimension-display">
+            1 x 1
+      <button aria-label="Link" class="note-btn btn btn-default btn-sm" data-original-title="Link" tabindex="-1" title="" type="button">
+        <i class="note-icon-link">
+      <button aria-label="Full Screen" class="note-btn btn btn-default btn-sm btn-fullscreen note-codeview-keep" data-original-title="Full Screen" tabindex="-1" title="" type="button">
+        <i class="note-icon-arrows-alt">
+      <button aria-label="Code View" class="note-btn btn btn-default btn-sm btn-codeview note-codeview-keep" data-original-title="Code View" tabindex="-1" title="" type="button">
+        <i class="note-icon-code">
+"
+`;
+
+exports[`Markup of bs3 > should render buttons 1`] = `
+"
+# plain
+<button class="note-btn btn btn-default btn-sm" tabindex="-1" type="button">
+  <i class="note-icon-bold">
+
+# tooltip
+<button aria-label="Bold" class="note-btn btn btn-default btn-sm custom" data-original-title="Bold" tabindex="-1" title="" type="button">
+  <i class="note-icon-bold">
+
+# toggle
+<button aria-expanded="false" class="note-btn btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" tabindex="-1" type="button">
+  <i class="note-icon-bold">
+
+# toggle with tooltip
+<button aria-expanded="false" aria-label="Bold" class="note-btn btn btn-default btn-sm" data-original-title="Bold" data-toggle="dropdown" tabindex="-1" title="" type="button">
+  <i class="note-icon-bold">
+
+# codeviewButton
+<button class="note-btn btn btn-default btn-sm note-codeview-keep" tabindex="-1" type="button">
+  <i class="note-icon-bold">
+
+# codeviewKeepButton
+<button class="note-btn btn btn-default btn-sm note-codeview-keep" data-event="bold" tabindex="-1" type="button">
+  <i class="note-icon-bold">
+
+# children
+<button class="note-btn btn btn-default btn-sm" tabindex="-1" type="button">
+  <i class="note-icon-bold">
+  <div class="note-btn-group btn-group">
+"
+`;
+
+exports[`Markup of bs3 > should render checkboxes 1`] = `
+"
+# plain
+<div class="checkbox">
+  <label>
+    <input aria-checked="false" type="checkbox">
+
+# checked
+<div class="checkbox custom">
+  <label for="note-id">
+    <input aria-checked="true" checked="" id="note-id" type="checkbox">
+    Text
+"
+`;
+
+exports[`Markup of bs3 > should render dialogs 1`] = `
+"
+# full
+<div aria-hidden="false" aria-label="Title" class="modal note-modal custom" role="dialog" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button aria-label="Fermer" class="close" data-dismiss="modal" type="button">
+          <span aria-hidden="true">
+            ×
+        <h4 class="modal-title">
+          Title
+      <div class="modal-body">
+        <p>
+          body
+      <div class="modal-footer">
+        <button>
+          OK
+
+# fade
+<div aria-hidden="false" class="modal note-modal fade" role="dialog" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-body">
+        body
+"
+`;
+
+exports[`Markup of bs3 > should render dropdown 1`] = `
+"
+# texts
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu custom" role="menu">
+  <li role="none">
+    <a aria-label="a" data-value="a" href="#" role="menuitem">
+      a
+  <li role="none">
+    <a aria-label="b" data-value="b" href="#" role="menuitem">
+      b
+
+# objects
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu" role="menu">
+  <li role="none">
+    <a aria-label="a" data-value="a" href="#" role="menuitem">
+      <b>
+        a
+  <li role="none">
+    <a aria-label="b" data-option="o" data-value="b" href="#" role="menuitem">
+      <b>
+        B
+  <li role="none">
+    <a aria-label="" data-value="" href="#" role="menuitem">
+      <b>
+        none
+
+# markup
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu" role="group">
+  <div>
+    items
+
+# codeviewKeepButton
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu note-codeview-keep" role="menu">
+
+# children
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu" role="group">
+  <div class="note-btn-group btn-group">
+"
+`;
+
+exports[`Markup of bs3 > should render dropdownCheck 1`] = `
+"
+# texts
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu note-check custom" role="menu">
+  <li role="none">
+    <a aria-checked="false" aria-label="a" data-value="a" href="#" role="menuitemradio">
+      <i class="note-icon-menu-check">
+      a
+  <li role="none">
+    <a aria-checked="false" aria-label="b" data-value="b" href="#" role="menuitemradio">
+      <i class="note-icon-menu-check">
+      b
+
+# objects
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="menu">
+  <li role="none">
+    <a aria-checked="false" aria-label="a" data-value="a" href="#" role="menuitemradio">
+      <i class="note-icon-menu-check">
+      <b>
+        a
+  <li role="none">
+    <a aria-checked="false" aria-label="b" data-value="b" href="#" role="menuitemradio">
+      <i class="note-icon-menu-check">
+      <b>
+        B
+  <li role="none">
+    <a aria-checked="false" aria-label="" data-value="" href="#" role="menuitemradio">
+      <i class="note-icon-menu-check">
+      <b>
+        none
+
+# markup
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="group">
+  <div>
+    items
+
+# codeviewKeepButton
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu note-check note-codeview-keep" role="menu">
+
+# children
+<ul aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="group">
+  <div class="note-btn-group btn-group">
+"
+`;
+
+exports[`Markup of bs3 > should render icons 1`] = `
+[
+  "<i class="note-icon-bold"></i>",
+  "<span class="note-icon-caret"></span>",
+  "<svg></svg>",
+  "contents <span class="note-icon-caret"></span>",
+]
+`;
+
+exports[`Markup of bs3 > should render palettes 1`] = `
+"
+# tooltip
+<div class="note-color-palette">
+  <div class="note-color-row">
+    <button aria-label="Black" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+    <button aria-label="White" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="White" type="button">
+  <div class="note-color-row">
+    <button aria-label="Red" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FF0000" style="background-color:#FF0000" tabindex="-1" title="Red" type="button">
+
+# no tooltip
+<div class="note-color-palette">
+  <div class="note-color-row">
+    <button aria-label="Black" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#000000" style="background-color:#000000" tabindex="-1" title="Black" type="button">
+    <button aria-label="White" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FFFFFF" style="background-color:#FFFFFF" tabindex="-1" title="White" type="button">
+  <div class="note-color-row">
+    <button aria-label="Red" class="note-color-btn" data-event="foreColor" data-toggle="button" data-value="#FF0000" style="background-color:#FF0000" tabindex="-1" title="Red" type="button">
+"
+`;
+
+exports[`Markup of bs3 > should render popovers 1`] = `
+"
+# plain
+<div class="note-popover popover in bottom">
+  <div class="arrow">
+  <div class="popover-content note-children-container">
+
+# top
+<div class="note-popover popover in custom top">
+  <div class="arrow">
+  <div class="popover-content note-children-container">
+
+# hint
+<div class="note-popover popover in">
+  <div class="arrow" style="display: none;">
+  <div class="popover-content note-children-container">
+
+# children
+<div class="note-popover popover in bottom">
+  <div class="arrow">
+  <div class="popover-content note-children-container">
+    <div class="note-btn-group btn-group">
+"
+`;
+
+exports[`Markup of bs3 > should render states of a button 1`] = `
+"
+# disabled
+<button class="note-btn btn btn-default btn-sm disabled" disabled="disabled" tabindex="-1" type="button">
+  B
+
+# enabled
+<button class="note-btn btn btn-default btn-sm" tabindex="-1" type="button">
+  B
+
+# active
+<button aria-pressed="true" class="note-btn btn btn-default btn-sm active" tabindex="-1" type="button">
+  B
+
+# inactive
+<button aria-pressed="false" class="note-btn btn btn-default btn-sm" tabindex="-1" type="button">
+  B
+"
+`;
+
+exports[`Markup of bs3 > should render the layout 1`] = `
+"
+# editor
+<div class="note-editor note-frame panel panel-default custom">
+
+# toolbar
+<div class="panel-heading note-toolbar custom" role="toolbar">
+
+# editingArea
+<div class="note-editing-area custom">
+
+# codable
+<textarea aria-multiline="true" class="note-codable custom">
+
+# editable
+<div aria-multiline="true" class="note-editable custom" contenteditable="true" role="textbox">
+
+# statusbar
+<output aria-live="polite" class="note-status-output custom" role="status">
+<div class="note-statusbar custom" role="status">
+  <div aria-label="Resize" class="note-resizebar">
+    <div class="note-icon-bar">
+    <div class="note-icon-bar">
+    <div class="note-icon-bar">
+
+# airEditor
+<div class="note-editor note-airframe custom">
+
+# airEditable
+<div aria-multiline="true" class="note-editable custom" contenteditable="true" role="textbox">
+<output aria-live="polite" class="note-status-output custom" role="status">
+
+# buttonGroup
+<div class="note-btn-group btn-group custom">
+"
+`;

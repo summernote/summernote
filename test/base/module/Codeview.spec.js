@@ -142,6 +142,11 @@ describe('Codeview', () => {
     const RUN = 'window.executed=true';
     const IMG = `<img src="data:image/png," onerror="${RUN}">`;
 
+    // jQuery 3 parses markup that starts with a table tag inside of a table, and
+    // drops what does not belong there. jQuery 4 leaves the parsing to the
+    // browser, which keeps the image, and then has to disarm it as well.
+    const isJQuery3 = $.fn.jquery.startsWith('3.');
+
     // name: [source, contents after the switch back]
     const payloads = {
       'event handler': [`<p id="a">b${IMG}</p>`, '<p id="a">b<img src="data:image/png,"></p>'],
@@ -150,8 +155,14 @@ describe('Codeview', () => {
       'details': [`<details open ontoggle="${RUN}">a</details>`, '<details open="">a</details>'],
       'autofocus': [`<x-y tabindex="1" autofocus onfocus="${RUN}">a</x-y>`, '<x-y tabindex="1" autofocus="">a</x-y>'],
       'table row': [`<tr><td onclick="${RUN}">a</td></tr>`, '<tr><td>a</td></tr>'],
-      'table cell that jQuery cannot parse': [`<td></table>${IMG}`, '<img src="data:image/png,">'],
-      'image that jQuery drops from a table': [`<tr>${IMG}<td>a</td></tr>`, '<tr><td>a</td></tr>'],
+      'table cell that jQuery cannot parse': [
+        `<td></table>${IMG}`,
+        isJQuery3 ? '<img src="data:image/png,">' : '<td><img src="data:image/png,"></td>',
+      ],
+      'image that jQuery drops from a table': [
+        `<tr>${IMG}<td>a</td></tr>`,
+        isJQuery3 ? '<tr><td>a</td></tr>' : '<tr><td>a</td></tr><img src="data:image/png,">',
+      ],
       'form that hides its properties': [
         `<form onclick="${RUN}"><input name="attributes"><input name="getAttributeNames"><input name="localName"></form>`,
         '<form><input name="attributes"><input name="getAttributeNames"><input name="localName"></form>',

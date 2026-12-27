@@ -10,6 +10,8 @@ export default class Statusbar {
   $editable: JQuery;
   $codable: JQuery;
   options: Settings;
+  /** Removes the listeners of the drag that is under way. */
+  endDrag?: () => void;
 
   constructor(context: Context) {
     this.$document = $(document);
@@ -25,9 +27,11 @@ export default class Statusbar {
       return;
     }
 
+    this.$statusbar.removeClass('locked');
     this.$statusbar.on('mousedown touchstart', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      this.endDrag?.();
 
       const editableTop = this.$editable.offset()!.top - this.$document.scrollTop()!;
       const editableCodeTop = this.$codable.offset()!.top - this.$document.scrollTop()!;
@@ -47,13 +51,17 @@ export default class Statusbar {
         this.$codable.height(heightCode);
       };
 
-      this.$document.on('mousemove touchmove', onStatusbarMove).one('mouseup touchend', () => {
-        this.$document.off('mousemove touchmove', onStatusbarMove);
-      });
+      const endDrag = () => {
+        this.$document.off('mousemove touchmove', onStatusbarMove).off('mouseup touchend', endDrag);
+        this.endDrag = undefined;
+      };
+      this.endDrag = endDrag;
+      this.$document.on('mousemove touchmove', onStatusbarMove).on('mouseup touchend', endDrag);
     });
   }
 
   destroy() {
+    this.endDrag?.();
     this.$statusbar.off();
     this.$statusbar.addClass('locked');
   }

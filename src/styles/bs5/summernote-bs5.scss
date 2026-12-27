@@ -1,5 +1,6 @@
 @import '../summernote/font.scss';
 @import '../summernote/common.scss';
+@import '../summernote/dark.scss';
 
 .note-toolbar {
   background: $background-color;
@@ -24,4 +25,9 @@
   border-color: $border-color;
   padding: 0.28rem 0.65rem;
   font-size: 13px;
+}
+
+// The gray of Bootstrap is hard to read on the dark toolbar.
+[data-bs-theme="dark"] .note-btn-group .note-btn {
+  --bs-btn-color: var(--note-muted-color, #6c757d);
 }

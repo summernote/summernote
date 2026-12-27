@@ -19,9 +19,6 @@
   "types": "dist/summernote.d.ts",
   "type": "module",
   "packageManager": "pnpm@10.34.10",
-  "engines": {
-    "node": ">=17.0.0"
-  },
   "scripts": {
     "dev": "vite --config vite.config.dev.js",
     "prebuild": "node ./scripts/build-fonts.js",
@@ -31,7 +28,9 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:jquery4": "JQUERY=4 vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:jquery4": "JQUERY=4 playwright test",
     "check:package": "node ./scripts/check-package.js",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "verify:full": "pnpm verify && pnpm build && pnpm check:package && pnpm test:e2e"
@@ -59,6 +58,7 @@
     "eslint-plugin-chai-friendly": "^1.0.0",
     "fflate": "^0.8.4",
     "jquery": "3.6.0",
+    "jquery4": "npm:jquery@^4.1.0",
     "playwright": "1.66.1",
     "postcss": "^8.2.6",
     "rollup-plugin-external-globals": "^0.13.0",

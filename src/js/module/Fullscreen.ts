@@ -66,6 +66,8 @@ export default class Fullscreen {
   }
 
   destroy() {
-    this.$scrollbar.removeClass(this.scrollbarClassName);
+    if (this.isFullscreen()) {
+      this.toggle();
+    }
   }
 }

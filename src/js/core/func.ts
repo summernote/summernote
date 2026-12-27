@@ -1,5 +1,3 @@
-import $ from 'jquery';
-
 /** The box of a rect in the document. */
 export interface Bounds {
   top: number;
@@ -95,7 +93,6 @@ function uniqueId(prefix?: string | number): string {
  * @return bounds
  */
 function rect2bnd(rect?: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'> | null): Bounds {
-  const $document = $(document);
   if (!rect) {
     return {
       top: 0,
@@ -106,8 +103,8 @@ function rect2bnd(rect?: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'> | nu
   }
 
   return {
-    top: rect.top + $document.scrollTop()!,
-    left: rect.left + $document.scrollLeft()!,
+    top: rect.top + window.pageYOffset,
+    left: rect.left + window.pageXOffset,
     width: rect.right - rect.left,
     height: rect.bottom - rect.top,
   };

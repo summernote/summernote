@@ -1,6 +1,19 @@
 import $ from 'jquery';
 import type Context from '../Context';
-import type { Settings, UI } from '../types';
+import type { EventHandler, Settings, UI } from '../types';
+
+/** Puts a toolbar that followed the page back above the editable. */
+function release($toolbar: JQuery, $editable: JQuery) {
+  $toolbar.css({
+    position: 'relative',
+    top: 0,
+    width: '100%',
+    zIndex: 'auto',
+  });
+  $editable.css({
+    marginTop: '',
+  });
+}
 
 export default class Toolbar {
   context: Context;
@@ -14,6 +27,7 @@ export default class Toolbar {
   $statusbar: JQuery;
   options: Settings;
   isFollowing: boolean;
+  events: Record<string, EventHandler>;
 
   constructor(context: Context) {
     this.context = context;
@@ -21,7 +35,7 @@ export default class Toolbar {
     this.$window = $(window);
     this.$document = $(document);
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.$note = context.layoutInfo.note;
     this.$editor = context.layoutInfo.editor;
     this.$toolbar = context.layoutInfo.toolbar;
@@ -31,6 +45,11 @@ export default class Toolbar {
 
     this.isFollowing = false;
     this.followScroll = this.followScroll.bind(this);
+    this.events = {
+      'summernote.keyup summernote.mouseup summernote.change': () => {
+        this.context.invoke('buttons.updateCurrentStyle');
+      },
+    };
   }
 
   shouldInitialize(): boolean {
@@ -44,6 +63,8 @@ export default class Toolbar {
       this.$toolbar.hide();
     } else {
       this.context.invoke('buttons.build', this.$toolbar, this.options.toolbar);
+      this.ui.toggleBtnActive(this.$toolbar.find('.btn-fullscreen, .btn-codeview'), false);
+      this.ui.updateTabStop?.(this.$toolbar);
     }
 
     if (this.options.toolbarContainer) {
@@ -51,10 +72,6 @@ export default class Toolbar {
     }
 
     this.changeContainer(false);
-
-    this.$note.on('summernote.keyup summernote.mouseup summernote.change', () => {
-      this.context.invoke('buttons.updateCurrentStyle');
-    });
 
     this.context.invoke('buttons.updateCurrentStyle');
     if (this.options.followingToolbar) {
@@ -67,6 +84,12 @@ export default class Toolbar {
 
     if (this.options.followingToolbar) {
       this.$window.off('scroll resize', this.followScroll);
+    }
+    if (this.isFollowing) {
+      release(this.$toolbar, this.$editable);
+    }
+    if (this.options.toolbarContainer) {
+      this.$toolbar.detach(); // initialize() puts it back on a reset
     }
   }
 
@@ -107,15 +130,7 @@ export default class Toolbar {
     } else if (this.isFollowing &&
       ((currentOffset < activateOffset) || (currentOffset > deactivateOffsetBottom))) {
       this.isFollowing = false;
-      this.$toolbar.css({
-        position: 'relative',
-        top: 0,
-        width: '100%',
-        zIndex: 'auto',
-      });
-      this.$editable.css({
-        marginTop: '',
-      });
+      release(this.$toolbar, this.$editable);
     }
   }
 

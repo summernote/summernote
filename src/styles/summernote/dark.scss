@@ -1,0 +1,34 @@
+// The colors where a page asks for the dark mode of Bootstrap 5. They are those
+// of Bootstrap if it is there, and look like them if not. `:where()` lets
+// a page set its own, even with `html {}`.
+$dark-colors: (
+  color: var(--bs-body-color, #dee2e6),
+  muted-color: #adb5bd,
+  bg: var(--bs-body-bg, #212529),
+  bar-bg: var(--bs-tertiary-bg, #2b3035),
+  border-color: var(--bs-border-color, #495057),
+  hover-bg: #343a40,
+  focus-color: #6ea8fe,
+  primary-bg: #d63a39,
+  primary-color: #6ea8fe,
+  success-color: #75b798,
+  info-color: #6edff6,
+  warning-color: #ffda6a,
+  danger-color: #ea868f,
+  handle-color: #adb5bd,
+  tooltip-color: #212529,
+  tooltip-bg: #f8f9fa,
+);
+
+:where([data-bs-theme="dark"]) {
+  @each $name, $value in $dark-colors {
+    --note-#{$name}: #{$value};
+  }
+}
+
+// A light part of a dark page has the defaults again.
+:where([data-bs-theme="dark"] [data-bs-theme="light"]) {
+  @each $name, $value in $dark-colors {
+    --note-#{$name}: initial;
+  }
+}

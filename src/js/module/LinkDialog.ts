@@ -32,7 +32,7 @@ export default class LinkDialog {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.$body = $(document.body);
     this.$editor = context.layoutInfo.editor;
     this.options = context.options;

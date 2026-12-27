@@ -1,8 +1,11 @@
+import { unsupportedStyles } from '../../support/jquery.js';
+
 /**
  * The published builds, under the file names of the npm package, with the
- * libraries each one expects on the page.
+ * libraries each one expects on the page. Those that do not support the version
+ * of jQuery are left out.
  */
-export const styles = {
+const all = {
   bs3: {
     file: 'summernote',
     css: ['node_modules/bootstrap3/dist/css/bootstrap.css'],
@@ -24,3 +27,7 @@ export const styles = {
     js: [],
   },
 };
+
+export const styles = Object.fromEntries(
+  Object.entries(all).filter(([style]) => !unsupportedStyles.includes(style))
+);

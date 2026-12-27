@@ -26,10 +26,10 @@ $icon-font-name: "summernote";
 $icon-font-svg-id: "summernote";
 
 $btn-font-weight: normal;
-$btn-default-color : #333;
-$btn-default-bg: #fff;
-$btn-default-border: #dae0e5;
-$btn-default-hover-bg: #ebebeb;
+$btn-default-color : var(--note-color, #333);
+$btn-default-bg: var(--note-bg, #fff);
+$btn-default-border: var(--note-border-color, #dae0e5);
+$btn-default-hover-bg: var(--note-hover-bg, #ebebeb);
 $btn-default-active-bg: #f0f0f0;
 
 $input-bg: #fff;
@@ -48,34 +48,31 @@ $zindex-tooltip:1070;
 $zindex-modal-background:  1040;
 $zindex-modal:  1050;
 
-$dropdown-color-bg: #fff;
-$dropdown-color-border: #e2e2e2;
+$dropdown-color-bg: var(--note-bg, #fff);
+$dropdown-color-border: var(--note-border-color, #e2e2e2);
 
 $tooltip-max-width:200px;
-$tooltip-color:    #fff;
-$tooltip-bg:       #000;
+$tooltip-color:    var(--note-tooltip-color, #fff);
+$tooltip-bg:       var(--note-tooltip-bg, #000);
 $tooltip-opacity:  .9;
 $tooltip-arrow-width:         5px;
 $tooltip-arrow-color:         $tooltip-bg;
 
-$popover-bg:    #ffffff;
-$popover-color: #000;
+$popover-bg:    var(--note-bg, #ffffff);
+$popover-color: var(--note-color, #000);
 $popover-max-width:        276px;
-$popover-border-color:     rgba(0,0,0,.2);
-$popover-fallback-border-color:       #ccc;
-$popover-title-bg:         color.adjust($popover-bg, $lightness: -3%);
+$popover-border-color:     var(--note-border-color, #ccc);
 $popover-arrow-width:      10px;
 $popover-arrow-color:      $popover-bg;
 $popover-arrow-outer-width:($popover-arrow-width + 1);
-$popover-arrow-outer-color:color.adjust($popover-border-color, $alpha: .05);
-$popover-arrow-outer-fallback-color:  color.adjust($popover-fallback-border-color, $lightness: -20%);
+$popover-arrow-outer-color:var(--note-border-color, rgba(0,0,0,.25));
 
 
 $modal-inner-padding: 15px;
 $modal-title-padding: 15px;
 $modal-title-line-height: $line-height;
-$modal-content-bg: #fff;
-$modal-content-border-color: rgba(0,0,0,.2);
+$modal-content-bg: var(--note-bg, #fff);
+$modal-content-border-color: var(--note-border-color, rgba(0,0,0,.2));
 $modal-content-fallback-border-color: #999;
 $modal-backdrop-bg: #000;
 $modal-backdrop-opacity: .5;

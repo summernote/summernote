@@ -10,7 +10,7 @@
   display: block;
   width: 100%;
   font-size: 16px;
-  color: #42515f;
+  color: var(--note-color, #42515f);
   margin-bottom: 10px;
   font-weight: 700;
 }
@@ -18,8 +18,9 @@
 .note-input {
   width: 100%;
   display: block;
-  border: 1px solid #ededef;
-  background: #fff;
+  border: 1px solid var(--note-border-color, #ededef);
+  background: var(--note-bg, #fff);
+  color: var(--note-color, FieldText);
   outline: 0;
   padding: 6px 4px;
   font-size: 14px;

@@ -22,7 +22,7 @@ export default class AirPopover {
 
   constructor(context: Context) {
     this.context = context;
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.options = context.options;
 
     this.hidable = true;
