@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import createUI, { type StyleAdapter } from './createUI';
 
-const TOOLTIP: BootstrapTooltipOptions = { trigger: 'hover', placement: 'bottom' };
+export const TOOLTIP: BootstrapTooltipOptions = { trigger: 'hover', placement: 'bottom' };
 
 /** What Bootstrap 4 and 5 have in common, and Bootstrap 3 for the most part. */
 export const bootstrap = {
