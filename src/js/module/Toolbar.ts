@@ -2,6 +2,19 @@ import $ from 'jquery';
 import type Context from '../Context';
 import type { EventHandler, Settings, UI } from '../types';
 
+/** Puts a toolbar that followed the page back above the editable. */
+function release($toolbar: JQuery, $editable: JQuery) {
+  $toolbar.css({
+    position: 'relative',
+    top: 0,
+    width: '100%',
+    zIndex: 'auto',
+  });
+  $editable.css({
+    marginTop: '',
+  });
+}
+
 export default class Toolbar {
   context: Context;
   $window: JQuery<Window>;
@@ -70,6 +83,9 @@ export default class Toolbar {
     if (this.options.followingToolbar) {
       this.$window.off('scroll resize', this.followScroll);
     }
+    if (this.isFollowing) {
+      release(this.$toolbar, this.$editable);
+    }
   }
 
   followScroll(): false | void {
@@ -109,15 +125,7 @@ export default class Toolbar {
     } else if (this.isFollowing &&
       ((currentOffset < activateOffset) || (currentOffset > deactivateOffsetBottom))) {
       this.isFollowing = false;
-      this.$toolbar.css({
-        position: 'relative',
-        top: 0,
-        width: '100%',
-        zIndex: 'auto',
-      });
-      this.$editable.css({
-        marginTop: '',
-      });
+      release(this.$toolbar, this.$editable);
     }
   }
 
