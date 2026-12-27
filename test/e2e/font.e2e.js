@@ -38,6 +38,15 @@ test.describe('font of the text to come', () => {
     expect(await editor.html()).not.toContain(FILLER);
   });
 
+  test('leaves no filler behind when text comes without a key', async({ editor }) => {
+    await pick(editor, 'fontname', 'Impact');
+    // like an emoji picker
+    await editor.page.keyboard.insertText('\u{1f600}');
+    await expect(editor.editable.locator('span')).toHaveText('\u{1f600}');
+    expect(await editor.html()).not.toContain(FILLER);
+    expect(await hasCaret(editor)).toBe(true);
+  });
+
   test('takes a size and bold as well', async({ editor }) => {
     await pick(editor, 'fontname', 'Impact');
     await pick(editor, 'fontsize', '24');

@@ -811,4 +811,16 @@ describe('Editor', () => {
       expect($editable.find('span')[0].style.fontSize).toBe('18px');
     });
   });
+
+  describe('a command after a native one', () => {
+    it('should replace the selection with pasteHTML right after bold', () => {
+      $editable.html('abc<br>def').appendTo('body');
+      editor.focus();
+      range.create($editable[0], 1, $editable[0], 3).select();
+      editor.setLastRange();
+      editor.bold();
+      editor.pasteHTML('X');
+      expect($editable.text()).toBe('abcX');
+    });
+  });
 });

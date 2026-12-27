@@ -77,14 +77,25 @@ describe('LinkDialog', () => {
       expect(linkUrl).to.equal('http://summernote.org');
     });
 
-    it('should use custom checker if provided', () => {
+    it('should pass the url to onCreateLink once, as it was entered', async() => {
+      const urls = [];
+      context.options.onCreateLink = (url) => {
+        urls.push(url);
+        return `/go?u=${encodeURIComponent(url)}`;
+      };
       range.createFromNode($editable.find('p')[3]).normalize().select();
-      context.options.onCreateLink = linkUrl => `parsed-${linkUrl}`;
       context.invoke('editor.setLastRange');
       dialog.show();
 
-      var linkUrl = dialog.$dialog.find('.note-link-url').val();
-      expect(linkUrl).to.equal('parsed-summernote.org');
+      const $input = dialog.$dialog.find('.note-link-url');
+      expect($input.val()).to.equal('summernote.org');
+      $input.val('path/to').trigger('blur');
+      expect($input.val()).to.equal('path/to');
+      dialog.$dialog.find('.note-link-btn').trigger('click');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(urls).to.deep.equal(['path/to']);
+      expect($editable.find('p').eq(3).find('a').attr('href')).to.equal('/go?u=path%2Fto');
     });
 
     it('should add http protocol during the onChange event if linkInfo.url is undefined and protocol not exists', () => {

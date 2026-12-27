@@ -154,6 +154,7 @@ export default class Editor {
         return (value?: string) => {
           this.beforeCommand();
           document.execCommand(sCmd, false, value);
+          this.setLastRange(); // the command may have replaced its nodes
           this.afterCommand(true);
         };
       })(commands[idx]);
@@ -524,7 +525,10 @@ export default class Editor {
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
-    }).on('input', () => {
+    }).on('input', (event) => {
+      if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
+        this.removeFiller();
+      }
       // To limit composition characters (e.g. Korean)
       if (this.isLimited(0) && this.snapshot) {
         this.history.applySnapshot(this.snapshot);
@@ -884,6 +888,19 @@ export default class Editor {
     const rng = this.getFillerRange();
     if (rng) {
       this.setLastRange(rng.collapse().select());
+    }
+  }
+
+  /**
+   * Remove the filler from the text that was put behind it without a key event,
+   * for example by an emoji picker. The browser moves the caret along.
+   */
+  removeFiller() {
+    const rng = range.create();
+    if (rng && rng.isCollapsed() && this.editable.contains(rng.sc) && dom.isText(rng.sc) &&
+        rng.sc.nodeValue!.length > 1 && rng.sc.nodeValue!.charAt(0) === dom.ZERO_WIDTH_NBSP_CHAR) {
+      (rng.sc as Text).deleteData(0, 1);
+      this.setLastRange();
     }
   }
 

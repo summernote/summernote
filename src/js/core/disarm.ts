@@ -92,10 +92,17 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
   return true;
 }
 
+/** What .html() of jQuery does to markup. Before 1.12 and 2.2 it has no name. */
+function prefilter(markup: string): string {
+  return $.htmlPrefilter
+    ? $.htmlPrefilter(markup)
+    : markup.replace(/<(?!area|br|col|embed|hr|img|input|link|meta|param)(([\w:-]+)[^>]*)\/>/gi, '<$1></$2>');
+}
+
 /** Whether that is still so after other parsers have read and written it. */
 function isStable(markup: string, isForbidden: IsForbidden) {
   // before jQuery 3.5, .html() changes the markup first
-  const markups = [markup, $.htmlPrefilter(markup)];
+  const markups = [markup, prefilter(markup)];
   if (RAW_TAG.test(markup)) {
     // Not every browser escapes the "<" of an attribute.
     markups.push(...markups.map(decode));
@@ -238,7 +245,7 @@ export default function disarm(markup: string, isForbidden: IsForbidden, depth =
 
   // What is left can only be in an attribute, a comment or a text. It could get
   // out by an element whose contents are text, or by the prefilter.
-  const filtered = $.htmlPrefilter(result);
+  const filtered = prefilter(result);
   if (
     (RAW_TAG.test(result) && !isHarmless(result, isForbidden)) ||
     (filtered !== result && !isHarmless(filtered, isForbidden))

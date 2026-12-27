@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import $ from 'jquery';
 import disarm from '@/js/core/disarm';
 
 describe('base:core.disarm', () => {
@@ -22,6 +23,18 @@ describe('base:core.disarm', () => {
   it('should keep a <noscript> next to what it removes', () => {
     expect(clean('<noscript><img src="a.png"></noscript><!--<noscript>--><b onclick="a()">b</b>'))
       .toBe('<noscript><img src="a.png"></noscript><!--<noscript>--><b>b</b>');
+  });
+
+  it('should work with a jQuery that has no htmlPrefilter', () => {
+    const { htmlPrefilter } = $;
+    delete $.htmlPrefilter;
+    try {
+      expect(clean('<p onclick="a()">x</p><i/>y')).toBe('<p>x</p><i>y</i>');
+      // the self-closing tag that .html() of old versions opens up
+      expect(clean('<style/><img src=x onerror=a()>')).not.toContain('onerror');
+    } finally {
+      $.htmlPrefilter = htmlPrefilter;
+    }
   });
 
   it('should keep a comment about a handler', () => {
