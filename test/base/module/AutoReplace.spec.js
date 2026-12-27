@@ -52,6 +52,25 @@ describe('AutoReplace', () => {
     });
   });
 
+  it.each([
+    ['an element', () => $('<select><option>on my way</option></select>')[0]],
+    ['a jQuery object', () => $('<select><option>on my way</option></select>')],
+  ])('should take %s as an answer', (name, create) => {
+    typeAfter('x', key.code.RIGHT);
+    match.mockImplementation((keyword, callback) => callback(create()));
+    dispatchKey($editable[0], 'keydown', key.code.SPACE);
+    dispatchKey($editable[0], 'keyup', key.code.SPACE);
+    expect($editable.html()).toBe('<p><select><option>on my way</option></select></p>');
+  });
+
+  it('should keep the word for an empty jQuery object', () => {
+    typeAfter('x', key.code.RIGHT);
+    match.mockImplementation((keyword, callback) => callback($()));
+    dispatchKey($editable[0], 'keydown', key.code.SPACE);
+    dispatchKey($editable[0], 'keyup', key.code.SPACE);
+    expect($editable.html()).toBe('<p>x</p>');
+  });
+
   it('should ignore an answer that comes after the module was removed', () => {
     typeAfter('omw', key.code.SPACE);
     const text = $editable.find('p')[0].firstChild;

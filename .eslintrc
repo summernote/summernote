@@ -86,6 +86,22 @@
           {"object": "window", "property": "jQuery"}
         ]
       }
+    },
+    // These modules use the jQuery objects of layoutInfo and get events of
+    // jQuery, but need no jQuery themselves. The types stay for that reason.
+    {
+      "files": ["src/js/module/{AutoLink,AutoReplace,AutoSync,CellSelection,Clipboard,TableCaret}.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
+          {"group": ["jquery"], "message": "This module works without jQuery. See docs/design/modernization.md."}
+        ]}],
+        "no-restricted-globals": ["error", "$", "jQuery", "JQueryStatic"],
+        "no-restricted-properties": ["error",
+          {"object": "window", "property": "$"},
+          {"object": "window", "property": "jQuery"}
+        ]
+      }
     }
   ],
   "env": {

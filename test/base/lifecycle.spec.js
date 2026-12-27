@@ -56,6 +56,58 @@ describe('Toolbar', () => {
   });
 });
 
+describe('Toolbar in a container of the page', () => {
+  it('should be there once after a reset and gone after destroy', () => {
+    const $container = $('<div></div>').appendTo('body');
+    const context = create({ toolbarContainer: $container });
+    context.reset();
+    expect($container.children('.note-toolbar')).toHaveLength(1);
+    expect($container.find('.note-btn-bold')).toHaveLength(1);
+    context.destroy();
+    expect($container.children()).toHaveLength(0);
+  });
+
+  it('should be there again if it was in the fullscreen editor', () => {
+    const $container = $('<div></div>').appendTo('body');
+    const context = create({ toolbarContainer: $container });
+    context.invoke('fullscreen.toggle');
+    context.reset();
+    expect($container.children('.note-toolbar')).toHaveLength(1);
+    context.destroy();
+  });
+});
+
+describe('Toolbar that follows the page', () => {
+  afterEach(() => window.scrollTo(0, 0));
+
+  it('should not stay fixed after a reset', () => {
+    $('<div style="height: 500px"></div>').appendTo('body');
+    const markup = `<div>${'<p>line</p>'.repeat(100)}</div>`;
+    const context = create({ followingToolbar: true }, markup);
+    $('<div style="height: 3000px"></div>').appendTo('body');
+    const { editor, toolbar, editable } = context.layoutInfo;
+    const position = toolbar.css('position');
+    const { height } = toolbar[0].getBoundingClientRect();
+
+    for (let i = 0; i < 2; i++) {
+      editable.html('<p>line</p>'.repeat(100));
+      window.scrollTo(0, editor.offset().top + 300);
+      $(window).trigger('scroll');
+      expect(toolbar.css('position')).toBe('fixed');
+
+      context.reset(); // which leaves one line
+      expect(toolbar.css('position')).toBe(position);
+      expect(editable.css('margin-top')).toBe('0px');
+      expect(toolbar.width()).toBeCloseTo(editor.width(), 0);
+      expect(toolbar[0].getBoundingClientRect().height).toBeCloseTo(height, 0);
+      window.scrollTo(0, 0);
+      $(window).trigger('scroll');
+      expect(toolbar.css('position')).toBe(position);
+    }
+    context.destroy();
+  });
+});
+
 describe('Fullscreen', () => {
   const className = 'note-fullscreen-body';
 

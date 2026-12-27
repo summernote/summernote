@@ -66,6 +66,40 @@ const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const TEL_PATTERN = /^(\+?\d{1,3}[\s-]?)?(\d{1,4})[\s-]?(\d{1,4})[\s-]?(\d{1,4})$/;
 const URL_SCHEME_PATTERN = /^([A-Za-z][A-Za-z0-9+-.]*\:|#|\/)/;
 
+/** The selection of the browser, or null if it is not in the editable. */
+function getSelection(editable: HTMLElement): WrappedRange | null {
+  const rng = range.create();
+  return rng && editable.contains(rng.sc) && editable.contains(rng.ec) ? rng : null;
+}
+
+/**
+ * Make the selection the last range if it moved since that was set. It also
+ * moves without a key or mouse event in the editable. One that did not move is
+ * left alone, as the last range may have been set to something else since.
+ */
+function followSelection(editor: Editor) {
+  const rng = editor.hasFocus() ? getSelection(editor.editable) : null;
+  const last = editor.lastSelection;
+  if (rng && !(last && rng.sc === last.sc && rng.so === last.so && rng.ec === last.ec && rng.eo === last.eo)) {
+    editor.setLastRange(rng);
+  }
+}
+
+/**
+ * Set the focus for a command. If a field of a dropdown or of the page took the
+ * selection, or iOS dropped it, the browser would put the caret at the start.
+ */
+function focusSelection(editor: Editor) {
+  const { context, editable, lastRange: last } = editor;
+  if (last && editor.lastSelection && !editor.hasFocus() && !getSelection(editable) &&
+      editable.contains(last.sc) && editable.contains(last.ec) &&
+      !context.isDisabled() && !context.invoke('codeview.isActivated')) {
+    last.select();
+  }
+  editor.focus();
+  followSelection(editor);
+}
+
 /**
  * @class Editor
  */
@@ -80,7 +114,8 @@ export default class Editor {
   lastRange: WrappedRange | null;
   /** The selection of the browser in the editable when the last range was set. */
   lastSelection: WrappedRange | null;
-  onSelectionChange: () => void;
+  /** An object, as sites can call functions of a module by name. */
+  selectionListener: EventListenerObject;
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
   filler?: Node | null;
@@ -155,7 +190,7 @@ export default class Editor {
     this.editable = this.$editable[0];
     this.lastRange = null;
     this.lastSelection = null;
-    this.onSelectionChange = this.followSelection.bind(this);
+    this.selectionListener = { handleEvent: () => followSelection(this) };
     this.snapshot = null;
     this.changeTimer = null;
 
@@ -689,7 +724,7 @@ export default class Editor {
       }
     }
 
-    document.addEventListener('selectionchange', this.onSelectionChange);
+    document.addEventListener('selectionchange', this.selectionListener);
 
     this.history.recordUndo();
     this.setLastRange();
@@ -708,7 +743,7 @@ export default class Editor {
 
   destroy() {
     this.flushChange();
-    document.removeEventListener('selectionchange', this.onSelectionChange);
+    document.removeEventListener('selectionchange', this.selectionListener);
     this.$editable.off();
     this.$editor.off('.editor');
     this.history.destroy();
@@ -833,41 +868,7 @@ export default class Editor {
         this.lastRange = range.createFromBodyElement(this.editable);
       }
     }
-    this.lastSelection = this.getSelection();
-  }
-
-  /** The selection of the browser, or null if it is not in the editable. */
-  private getSelection(): WrappedRange | null {
-    const rng = range.create();
-    return rng && this.editable.contains(rng.sc) && this.editable.contains(rng.ec) ? rng : null;
-  }
-
-  /**
-   * Make the selection the last range if it moved since that was set. It also
-   * moves without a key or mouse event in the editable. One that did not move is
-   * left alone, as the last range may have been set to something else since.
-   */
-  private followSelection() {
-    const rng = this.hasFocus() ? this.getSelection() : null;
-    const last = this.lastSelection;
-    if (rng && !(last && rng.sc === last.sc && rng.so === last.so && rng.ec === last.ec && rng.eo === last.eo)) {
-      this.setLastRange(rng);
-    }
-  }
-
-  /**
-   * Set the focus for a command. If a field of a dropdown or of the page took the
-   * selection, or iOS dropped it, the browser would put the caret at the start.
-   */
-  private focusSelection() {
-    const last = this.lastRange;
-    if (last && this.lastSelection && !this.hasFocus() && !this.getSelection() &&
-        this.editable.contains(last.sc) && this.editable.contains(last.ec) &&
-        !this.context.isDisabled() && !this.context.invoke('codeview.isActivated')) {
-      last.select();
-    }
-    this.focus();
-    this.followSelection();
+    this.lastSelection = getSelection(this.editable);
   }
 
   getLastRange(ignored?: JQuery): WrappedRange;
@@ -995,7 +996,7 @@ export default class Editor {
     document.execCommand('styleWithCSS', false, this.options.styleWithCSS as unknown as string);
 
     // keep focus on editable before command execution
-    this.focusSelection();
+    focusSelection(this);
 
     // record what was typed since the last record, so that undoing the command
     // does not take it back as well

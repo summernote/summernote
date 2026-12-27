@@ -16,7 +16,8 @@
   // define the popover plugin
   var DataBasicPlugin = function(context) {
     var self = this;
-    var ui = $.summernote.ui;
+    // $.summernote.ui belongs to the last editor, and older versions have only that
+    var ui = context.ui || $.summernote.ui;
     var options = context.options;
     var lang = options.langInfo;
 

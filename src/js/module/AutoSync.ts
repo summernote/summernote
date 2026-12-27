@@ -13,7 +13,7 @@ export default class AutoSync {
     this.$note = context.layoutInfo.note;
     this.events = {
       'summernote.change': () => {
-        this.$note.val(context.invoke('code'));
+        (this.$note[0] as HTMLTextAreaElement).value = context.invoke('code');
       },
     };
   }
