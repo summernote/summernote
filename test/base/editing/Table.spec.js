@@ -757,4 +757,44 @@ describe('base:editing.Table', () => {
       expect($added[0].outerHTML, position).toBe('<tr class="odd" style="color: red;"><td><br></td></tr>');
     });
   });
+
+  describe('cells', () => {
+    const create = (rows) => $(`<div class="note-editable"><table>${rows}</table></div>`)[0];
+    const find = ($cont, text) => $($cont).find('td,th').filter((i, cell) => cell.textContent === text)[0];
+    const texts = (cells) => cells.map((cell) => cell.textContent).join('');
+    const html = (cont) => cont.querySelector('table').innerHTML;
+    const grid = '<tbody><tr><td>a</td><td>b</td><td>c</td></tr><tr><td>d</td><td>e</td><td>f</td></tr><tr><td>g</td><td>h</td><td>i</td></tr></tbody>';
+
+    it.each([
+      ['a', 'e', 'abde'],
+      ['e', 'a', 'abde'],
+      ['c', 'd', 'abcdef'],
+      ['b', 'b', 'b'],
+    ])('finds the rectangle from %s to %s', (from, to, expected) => {
+      const cont = create(grid);
+      expect(texts(table.findCells(find(cont, from), find(cont, to)))).toBe(expected);
+    });
+
+    it('extends the rectangle to whole merged cells', () => {
+      const cont = create('<tr><td>a</td><td colspan="2">b</td></tr><tr><td rowspan="2">c</td><td>d</td><td>e</td></tr><tr><td>f</td><td>g</td></tr>');
+      expect(texts(table.findCells(find(cont, 'a'), find(cont, 'd')))).toBe('abcdefg');
+      expect(texts(table.findCells(find(cont, 'd'), find(cont, 'g')))).toBe('defg');
+    });
+
+    it('finds cells of the innermost table around both nodes', () => {
+      const cont = create('<tr><td>a</td><td><p>x</p><table><tr><td>n</td><td>m</td></tr></table></td></tr>');
+      expect(texts(table.findCells(find(cont, 'n'), find(cont, 'm')))).toBe('nm');
+      expect(texts(table.findCells(find(cont, 'n'), find(cont, 'a')))).toBe('axnm');
+      expect(table.findCells(find(cont, 'n'), $(cont).find('p')[0])).toHaveLength(1);
+      expect(table.findCells(cont, find(cont, 'a'))).toEqual([]);
+    });
+
+    it('copies cells as a table', () => {
+      const cont = create('<caption>t</caption><thead><tr><th>a</th><th>b</th></tr></thead><tbody class="x"><tr><td rowspan="2">c</td><td>d</td></tr><tr><td>e</td></tr></tbody>');
+      $(cont).find('table').attr({ id: 'i', class: 'table' });
+      expect(table.copyCells(table.findCells(find(cont, 'a'), find(cont, 'c'))).outerHTML)
+        .toBe('<table class="table"><thead><tr><th>a</th></tr></thead><tbody class="x"><tr><td>c</td></tr></tbody></table>');
+      expect(html(cont)).toContain('<caption>');
+    });
+  });
 });

@@ -39,6 +39,100 @@ type Where = TableResultActionConstructor['where'][keyof TableResultActionConstr
 type RequestAction = TableResultActionConstructor['requestAction'][keyof TableResultActionConstructor['requestAction']];
 type ResultAction = TableResultActionConstructor['resultAction'][keyof TableResultActionConstructor['resultAction']];
 
+/** Positions of a table, from the first row and column to the last ones. */
+interface Area {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+/** What makes an element not empty besides text. */
+const CONTENT = 'img,hr,table,iframe,video,audio,embed,object,canvas,svg,math,input,button,select,textarea';
+
+/**
+ * Get the cell at every position of a table. A merged cell is at each position
+ * that it covers.
+ */
+function createGrid(table: HTMLTableElement): VirtualCell[][] {
+  const rows = Array.from(table.rows);
+  const grid: VirtualCell[][] = rows.map(() => []);
+
+  rows.forEach((row, rowIndex) => Array.from(row.cells).forEach((cell) => {
+    let colIndex = 0;
+    while (grid[rowIndex][colIndex]) {
+      colIndex++;
+    }
+
+    // a rowspan of 0 reaches to the end of the thead, tbody or tfoot, and no span goes beyond it
+    const rowEnd = rowIndex + (cell.rowSpan || Infinity);
+    for (let r = rowIndex; r < rowEnd && rows[r]?.parentNode === row.parentNode; r++) {
+      for (let c = colIndex; c < colIndex + cell.colSpan; c++) {
+        grid[r][c] = grid[r][c] || {
+          baseCell: cell,
+          isRowSpan: cell.rowSpan !== 1,
+          isColSpan: cell.colSpan > 1,
+          isFirstRow: r === rowIndex,
+          isFirstCol: c === colIndex,
+        };
+      }
+    }
+  }));
+  return grid;
+}
+
+/** Get the smallest area that has the given cells as a whole. */
+function getArea(grid: VirtualCell[][], cells: HTMLTableCellElement[]): Area {
+  const wanted = new Set(cells);
+  const area = { top: Infinity, left: Infinity, bottom: -1, right: -1 };
+  grid.forEach((row, r) => row.forEach(({ baseCell }, c) => {
+    if (wanted.has(baseCell)) {
+      area.top = Math.min(area.top, r);
+      area.left = Math.min(area.left, c);
+      area.bottom = r;
+      area.right = Math.max(area.right, c);
+    }
+  }));
+  return area;
+}
+
+/** List the cells that are at least partly in an area, in reading order. */
+function listCells(grid: VirtualCell[][], area: Area): HTMLTableCellElement[] {
+  const positions = grid.slice(area.top, area.bottom + 1).flatMap((row) => row.slice(area.left, area.right + 1));
+  return Array.from(new Set(positions.filter(Boolean).map(({ baseCell }) => baseCell)));
+}
+
+/**
+ * Remove the rows and columns of an area in which no cell starts: they show
+ * nothing, and HTML does not allow them.
+ */
+function removeHollowTracks(table: HTMLTableElement, area: Area) {
+  const grid = createGrid(table);
+  const rows = Array.from(table.rows);
+  const shrink = (positions: VirtualCell[], name: 'rowSpan' | 'colSpan') => {
+    new Set(positions.filter(Boolean).map(({ baseCell }) => baseCell)).forEach((cell) => {
+      // a rowspan of 0 follows by itself
+      if (cell[name]) { setSpan(cell, name, cell[name] - 1); }
+    });
+  };
+
+  for (let r = area.top; r <= area.bottom; r++) {
+    if (!rows[r].cells.length) {
+      shrink(grid[r], 'rowSpan');
+      rows[r].remove();
+    }
+  }
+  if (Array.from(table.children).some((child) => /^COL/.test(child.nodeName))) {
+    return; // the columns have elements of their own, which are counted from the left
+  }
+  for (let c = area.left; c <= area.right; c++) {
+    const column = grid.map((row) => row[c]);
+    if (!column.some((position) => position?.isFirstCol)) {
+      shrink(column, 'colSpan');
+    }
+  }
+}
+
 /** Set how many rows or columns a cell covers. */
 function setSpan(cell: HTMLTableCellElement, name: 'rowSpan' | 'colSpan', count: number) {
   if (count > 1) {
@@ -80,53 +174,12 @@ const TableResultAction = function(
   isBefore?: boolean
 ) {
   const _startPoint = { 'colPos': 0, 'rowPos': 0 };
-  const _virtualTable: VirtualCell[][] = [];
+  const _virtualTable = createGrid(domTable);
   const _actionCellList: ActionCell[] = [];
 
   /// ///////////////////////////////////////////
   // Private functions
   /// ///////////////////////////////////////////
-
-  /**
-   * Add a cell to every position it covers.
-   *
-   * @param {object} row Row of the cell.
-   * @param {object} cell Cell to add.
-   */
-  function addCellInfoToVirtual(row: HTMLTableRowElement, cell: HTMLTableCellElement) {
-    const rowIndex = row.rowIndex;
-    let colIndex = 0;
-    while (_virtualTable[rowIndex][colIndex]) {
-      colIndex++;
-    }
-    if (cell === startPoint) {
-      _startPoint.rowPos = rowIndex;
-      _startPoint.colPos = colIndex;
-    }
-
-    // a rowspan of 0 reaches to the end of the thead, tbody or tfoot, and no span goes beyond it
-    const rowEnd = rowIndex + (cell.rowSpan || Infinity);
-    for (let r = rowIndex; r < rowEnd && domTable.rows[r]?.parentNode === row.parentNode; r++) {
-      for (let c = colIndex; c < colIndex + cell.colSpan; c++) {
-        _virtualTable[r][c] = _virtualTable[r][c] || {
-          baseCell: cell,
-          isRowSpan: cell.rowSpan !== 1,
-          isColSpan: cell.colSpan > 1,
-          isFirstRow: r === rowIndex,
-          isFirstCol: c === colIndex,
-        };
-      }
-    }
-  }
-
-  /**
-   * Create virtual table of cells with all cells, including span cells.
-   */
-  function createVirtualTable() {
-    const rows = Array.from(domTable.rows);
-    rows.forEach(() => _virtualTable.push([]));
-    rows.forEach((row) => Array.from(row.cells).forEach((cell) => addCellInfoToVirtual(row, cell)));
-  }
 
   /**
    * Get action to be applied on the cell.
@@ -230,7 +283,11 @@ const TableResultAction = function(
     return _actionCellList;
   };
 
-  createVirtualTable();
+  if (startPoint) {
+    const { top, left } = getArea(_virtualTable, [startPoint]);
+    _startPoint.rowPos = top;
+    _startPoint.colPos = left;
+  }
 } as unknown as TableResultActionConstructor;
 /**
 *
@@ -460,5 +517,68 @@ export default class Table {
   deleteTable(rng: WrappedRange) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
     $(cell).closest('table').remove();
+  }
+
+  /** Whether an element has no text and no other content. */
+  isBlank(element: HTMLElement): boolean {
+    return !element.textContent!.trim() && !element.querySelector(CONTENT);
+  }
+
+  /**
+   * List the cells of the rectangle from one node to another, extended to whole
+   * merged cells. They belong to the innermost table that has a cell around
+   * each of the two nodes.
+   */
+  findCells(from: Node, to: Node): HTMLTableCellElement[] {
+    for (let first = dom.ancestor(from, dom.isCell); first; first = dom.ancestor(first.parentNode, dom.isCell)) {
+      const table = first.closest('table')!;
+      if (!table.contains(to)) {
+        continue;
+      }
+      let last = dom.ancestor(to, dom.isCell);
+      while (last && last.closest('table') !== table) {
+        last = dom.ancestor(last.parentNode, dom.isCell);
+      }
+      if (!last || first === last) {
+        return last ? [first] : [];
+      }
+
+      const grid = createGrid(table);
+      let cells: HTMLTableCellElement[] = [first, last];
+      let count;
+      do {
+        count = cells.length;
+        cells = listCells(grid, getArea(grid, cells));
+      } while (cells.length !== count);
+      return cells;
+    }
+    return [];
+  }
+
+  /** Whether the given cells are all of those in the rectangle around them. */
+  isRectangle(cells: HTMLTableCellElement[]): boolean {
+    const grid = createGrid(cells[0].closest('table')!);
+    return listCells(grid, getArea(grid, cells)).length === cells.length;
+  }
+
+  /** Create a table of the given cells, which form a rectangle. */
+  copyCells(cells: HTMLTableCellElement[]): HTMLTableElement {
+    const table = cells[0].closest('table')!;
+    const copy = table.cloneNode() as HTMLTableElement;
+    copy.removeAttribute('id');
+
+    const area = getArea(createGrid(table), cells);
+    let section: Node | undefined;
+    let sectionCopy: Node = copy;
+    Array.from(table.rows).slice(area.top, area.bottom + 1).forEach((row) => {
+      if (row.parentNode !== section) {
+        section = row.parentNode!;
+        sectionCopy = section === table ? copy : copy.appendChild(section.cloneNode());
+      }
+      const rowCopy = sectionCopy.appendChild(row.cloneNode());
+      cells.filter((cell) => cell.parentNode === row).forEach((cell) => rowCopy.appendChild(cell.cloneNode(true)));
+    });
+    removeHollowTracks(copy, { top: 0, left: 0, bottom: copy.rows.length - 1, right: area.right - area.left });
+    return copy;
   }
 }

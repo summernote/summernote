@@ -27,6 +27,7 @@ import VideoDialog from './module/VideoDialog';
 import HelpDialog from './module/HelpDialog';
 import AirPopover from './module/AirPopover';
 import HintPopover from './module/HintPopover';
+import CellSelection from './module/CellSelection';
 import type { Settings } from './types';
 
 $.summernote = $.extend($.summernote, {
@@ -65,6 +66,8 @@ $.summernote = $.extend($.summernote, {
       'videoDialog': VideoDialog,
       'helpDialog': HelpDialog,
       'airPopover': AirPopover,
+      // behind the modules whose popovers it shows, and that end a key or a click
+      'cellSelection': CellSelection,
     },
 
     buttons: {},

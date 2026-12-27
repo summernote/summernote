@@ -45,8 +45,25 @@ $img-margin-right: 10px;
   .note-editing-area {
     position: relative;
 
+    .note-cell-selection {
+      position: absolute;
+      z-index: 1;
+      background-color: rgba(38, 117, 230, 0.2);
+      outline: 1px solid #2675e6;
+      outline-offset: -1px;
+      pointer-events: none;
+    }
+
     .note-editable {
       outline: none;
+
+      &.note-selecting-cells {
+        caret-color: transparent;
+
+        &::selection, *::selection {
+          background-color: transparent;
+        }
+      }
 
       sup {
         vertical-align: super;
