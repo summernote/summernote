@@ -32,6 +32,10 @@ describe('base:core.disarm', () => {
       expect(clean('<p onclick="a()">x</p><i/>y')).toBe('<p>x</p><i>y</i>');
       // the self-closing tag that .html() of old versions opens up
       expect(clean('<style/><img src=x onerror=a()>')).not.toContain('onerror');
+      const start = performance.now();
+      clean('<a '.repeat(100000));
+      clean('<a '.repeat(100000) + '>');
+      expect(performance.now() - start).toBeLessThan(3000);
     } finally {
       $.htmlPrefilter = htmlPrefilter;
     }

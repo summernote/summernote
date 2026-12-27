@@ -57,6 +57,7 @@ export default class Editor {
   lastRange: WrappedRange | null;
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
+  filler?: Node | null;
 
   style: Style;
   table: Table;
@@ -525,6 +526,8 @@ export default class Editor {
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
+    }).on('beforeinput', () => {
+      this.filler = this.getFillerRange()?.sc ?? null;
     }).on('input', (event) => {
       if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
         this.removeFiller();
@@ -897,8 +900,8 @@ export default class Editor {
    */
   removeFiller() {
     const rng = range.create();
-    if (rng && rng.isCollapsed() && this.editable.contains(rng.sc) && dom.isText(rng.sc) &&
-        rng.sc.nodeValue!.length > 1 && rng.sc.nodeValue!.charAt(0) === dom.ZERO_WIDTH_NBSP_CHAR) {
+    if (rng && rng.isCollapsed() && rng.sc === this.filler && rng.sc.nodeValue!.length > 1 &&
+        rng.sc.nodeValue!.charAt(0) === dom.ZERO_WIDTH_NBSP_CHAR) {
       (rng.sc as Text).deleteData(0, 1);
       this.setLastRange();
     }
