@@ -1,6 +1,6 @@
 import $ from 'jquery';
 import type Context from '../Context';
-import type { Settings, UI } from '../types';
+import type { EventHandler, Settings, UI } from '../types';
 
 export default class Toolbar {
   context: Context;
@@ -14,6 +14,7 @@ export default class Toolbar {
   $statusbar: JQuery;
   options: Settings;
   isFollowing: boolean;
+  events: Record<string, EventHandler>;
 
   constructor(context: Context) {
     this.context = context;
@@ -31,6 +32,11 @@ export default class Toolbar {
 
     this.isFollowing = false;
     this.followScroll = this.followScroll.bind(this);
+    this.events = {
+      'summernote.keyup summernote.mouseup summernote.change': () => {
+        this.context.invoke('buttons.updateCurrentStyle');
+      },
+    };
   }
 
   shouldInitialize(): boolean {
@@ -51,10 +57,6 @@ export default class Toolbar {
     }
 
     this.changeContainer(false);
-
-    this.$note.on('summernote.keyup summernote.mouseup summernote.change', () => {
-      this.context.invoke('buttons.updateCurrentStyle');
-    });
 
     this.context.invoke('buttons.updateCurrentStyle');
     if (this.options.followingToolbar) {

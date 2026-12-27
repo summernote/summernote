@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import $ from 'jquery';
 import Context from '@/js/Context';
 import LinkPopover from '@/js/module/LinkPopover';
@@ -29,5 +29,17 @@ describe('The ui of a module', () => {
   it('should be the last one for a context without a ui', () => {
     const popover = new LinkPopover({ options: $.summernote.options, layoutInfo: {} });
     expect(popover.ui).toBe($.summernote.ui);
+  });
+});
+
+describe('Toolbar', () => {
+  it('should update the buttons once for a key after a reset', () => {
+    const context = create();
+    context.reset();
+    context.reset();
+    const spy = vi.spyOn(context.modules.buttons, 'updateCurrentStyle');
+    context.triggerEvent('keyup', $.Event('keyup'));
+    expect(spy).toHaveBeenCalledTimes(1);
+    context.destroy();
   });
 });
