@@ -56,6 +56,27 @@ describe('Toolbar', () => {
   });
 });
 
+describe('Toolbar in a container of the page', () => {
+  it('should be there once after a reset and gone after destroy', () => {
+    const $container = $('<div></div>').appendTo('body');
+    const context = create({ toolbarContainer: $container });
+    context.reset();
+    expect($container.children('.note-toolbar')).toHaveLength(1);
+    expect($container.find('.note-btn-bold')).toHaveLength(1);
+    context.destroy();
+    expect($container.children()).toHaveLength(0);
+  });
+
+  it('should be there again if it was in the fullscreen editor', () => {
+    const $container = $('<div></div>').appendTo('body');
+    const context = create({ toolbarContainer: $container });
+    context.invoke('fullscreen.toggle');
+    context.reset();
+    expect($container.children('.note-toolbar')).toHaveLength(1);
+    context.destroy();
+  });
+});
+
 describe('Toolbar that follows the page', () => {
   afterEach(() => window.scrollTo(0, 0));
 

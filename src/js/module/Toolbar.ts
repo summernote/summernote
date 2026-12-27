@@ -86,6 +86,9 @@ export default class Toolbar {
     if (this.isFollowing) {
       release(this.$toolbar, this.$editable);
     }
+    if (this.options.toolbarContainer) {
+      this.$toolbar.detach(); // initialize() puts it back on a reset
+    }
   }
 
   followScroll(): false | void {
