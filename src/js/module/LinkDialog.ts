@@ -1,7 +1,9 @@
-import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
 import func from '../core/func';
+import { discard } from '../core/contents';
+import { find, getValue, setValues } from '../elements';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { LangInfo, Settings, UI } from '../types';
@@ -32,8 +34,8 @@ export default class LinkDialog {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = context.ui || $.summernote.ui;
-    this.$body = $(document.body);
+    this.ui = context.ui || getHost().statics.ui;
+    this.$body = getHost().wrap(document.body);
     this.$editor = context.layoutInfo.editor;
     this.options = context.options;
     this.lang = this.options.langInfo;
@@ -43,6 +45,14 @@ export default class LinkDialog {
 
   initialize(): void {
     const $container = this.options.dialogsInBody ? this.$body : this.options.container;
+    const checkbox = document.createElement('div');
+    if (!this.options.disableLinkTarget) {
+      getHost().append(checkbox, this.ui.checkbox({
+        className: 'sn-checkbox-open-in-new-window',
+        text: this.lang.link.openInNewWindow,
+        checked: true,
+      }).render());
+    }
     const body = [
       '<div class="form-group note-form-group">',
         `<label for="note-dialog-link-txt-${this.options.id}" class="note-form-label">${this.lang.link.textToDisplay}</label>`,
@@ -52,38 +62,33 @@ export default class LinkDialog {
         `<label for="note-dialog-link-url-${this.options.id}" class="note-form-label">${this.lang.link.url}</label>`,
         `<input id="note-dialog-link-url-${this.options.id}" class="note-link-url form-control note-form-control note-input" type="text" value="http://"/>`,
       '</div>',
-      !this.options.disableLinkTarget
-        ? $('<div></div>').append(this.ui.checkbox({
-          className: 'sn-checkbox-open-in-new-window',
-          text: this.lang.link.openInNewWindow,
-          checked: true,
-        }).render()).html()
-        : '',
+      checkbox.innerHTML,
     ].join('');
 
     const buttonClass = 'btn btn-primary note-btn note-btn-primary note-link-btn';
     const footer = `<button type="button" class="${buttonClass}" disabled>${this.lang.link.insert}</button>`;
 
-    this.$dialog = this.ui.dialog({
+    const $dialog = this.ui.dialog({
       className: 'link-dialog',
       title: this.lang.link.insert,
       fade: this.options.dialogsFade,
       body: body,
       footer: footer,
       lang: this.lang,
-    }).render().appendTo($container!);
+    }).render();
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {
     this.ui.hideDialog(this.$dialog);
-    this.$dialog.remove();
+    discard(Array.from(this.$dialog));
   }
 
   bindEnterKey($input: JQuery, $btn: JQuery): void {
-    $input.on('keypress', (event) => {
+    getHost().on($input, 'keypress', (event: JQuery.KeyPressEvent) => {
       if (event.keyCode === key.code.ENTER) {
         event.preventDefault();
-        $btn.trigger('click');
+        getHost().trigger($btn, 'click');
       }
     });
   }
@@ -103,7 +108,7 @@ export default class LinkDialog {
   }
 
   onCheckLinkUrl($input: JQuery): void {
-    $input.on('blur', (event) => {
+    getHost().on($input, 'blur', (event: JQuery.TriggeredEvent) => {
       (event.target as HTMLInputElement).value =
         (event.target as HTMLInputElement).value == '' ? '' : this.checkLinkUrl((event.target as HTMLInputElement).value);
     });
@@ -113,7 +118,7 @@ export default class LinkDialog {
    * toggle update button
    */
   toggleLinkBtn($linkBtn: JQuery, $linkText: JQuery, $linkUrl: JQuery): void {
-    this.ui.toggleBtn($linkBtn, $linkText.val() && $linkUrl.val());
+    this.ui.toggleBtn($linkBtn, getValue($linkText) && getValue($linkUrl));
   }
 
   /**
@@ -123,81 +128,87 @@ export default class LinkDialog {
    * @return {Promise}
    */
   showLinkDialog(linkInfo: LinkInfo): JQuery.Promise<LinkInfo> {
-    return $.Deferred<LinkInfo>((deferred) => {
-      const $linkText = this.$dialog.find('.note-link-text');
-      const $linkUrl = this.$dialog.find('.note-link-url');
-      const $linkBtn = this.$dialog.find('.note-link-btn');
-      const $openInNewWindow = this.$dialog
-        .find('.sn-checkbox-open-in-new-window input[type=checkbox]');
+    const deferred = getHost().deferred<LinkInfo>();
+    const $linkText = find(this.$dialog, '.note-link-text');
+    const $linkUrl = find(this.$dialog, '.note-link-url');
+    const $linkBtn = find(this.$dialog, '.note-link-btn');
+    const $openInNewWindow = find(this.$dialog, '.sn-checkbox-open-in-new-window input[type=checkbox]');
 
-      this.ui.onDialogShown(this.$dialog, () => {
-        this.context.triggerEvent('dialog.shown');
+    this.ui.onDialogShown(this.$dialog, () => {
+      this.context.triggerEvent('dialog.shown');
 
-        // If no url was given and given text is valid URL then copy that into URL Field
-        if (!linkInfo.url && func.isValidUrl(linkInfo.text)) {
-          linkInfo.url = this.checkLinkUrl(linkInfo.text);
-        }
+      // If no url was given and given text is valid URL then copy that into URL Field
+      if (!linkInfo.url && func.isValidUrl(linkInfo.text)) {
+        linkInfo.url = this.checkLinkUrl(linkInfo.text);
+      }
 
-        $linkText.on('input paste propertychange', () => {
-          // If linktext was modified by input events,
-          // cloning text from linkUrl will be stopped.
-          let text = $linkText.val() as string;
-          let div = document.createElement('div');
-          div.innerText = text;
-          text = div.innerHTML;
-          linkInfo.text = text;
-          this.toggleLinkBtn($linkBtn, $linkText, $linkUrl);
-        }).val(linkInfo.text);
-
-        $linkUrl.on('input paste propertychange', () => {
-          // Display same text on `Text to display` as default
-          // when linktext has no text
-          if (!linkInfo.text) {
-            $linkText.val($linkUrl.val()!);
-          }
-          this.toggleLinkBtn($linkBtn, $linkText, $linkUrl);
-        }).val(linkInfo.url!);
-
-        if (!env.isSupportTouch) {
-          $linkUrl.trigger('focus');
-        }
-
+      getHost().on($linkText, 'input paste propertychange', () => {
+        // If linktext was modified by input events,
+        // cloning text from linkUrl will be stopped.
+        let text = getValue($linkText) as string;
+        let div = document.createElement('div');
+        div.innerText = text;
+        text = div.innerHTML;
+        linkInfo.text = text;
         this.toggleLinkBtn($linkBtn, $linkText, $linkUrl);
-        this.bindEnterKey($linkUrl, $linkBtn);
-        this.bindEnterKey($linkText, $linkBtn);
-        this.onCheckLinkUrl($linkUrl);
-
-        const isNewWindowChecked = linkInfo.isNewWindow !== undefined
-          ? linkInfo.isNewWindow : this.context.options.linkTargetBlank;
-
-        $openInNewWindow.prop('checked', isNewWindowChecked);
-
-        $linkBtn.one('click', (event) => {
-          event.preventDefault();
-
-          deferred.resolve({
-            range: linkInfo.range,
-            url: $linkUrl.val() as string,
-            text: $linkText.val() as string,
-            isNewWindow: $openInNewWindow.is(':checked'),
-          });
-          this.ui.hideDialog(this.$dialog);
-        });
       });
+      setValues($linkText, linkInfo.text);
 
-      this.ui.onDialogHidden(this.$dialog, () => {
-        // detach events
-        $linkText.off();
-        $linkUrl.off();
-        $linkBtn.off();
-
-        if (deferred.state() === 'pending') {
-          deferred.reject();
+      getHost().on($linkUrl, 'input paste propertychange', () => {
+        // Display same text on `Text to display` as default
+        // when linktext has no text
+        if (!linkInfo.text) {
+          setValues($linkText, getValue($linkUrl));
         }
+        this.toggleLinkBtn($linkBtn, $linkText, $linkUrl);
       });
+      setValues($linkUrl, linkInfo.url);
 
-      this.ui.showDialog(this.$dialog);
-    }).promise();
+      if (!env.isSupportTouch) {
+        getHost().trigger($linkUrl, 'focus');
+      }
+
+      this.toggleLinkBtn($linkBtn, $linkText, $linkUrl);
+      this.bindEnterKey($linkUrl, $linkBtn);
+      this.bindEnterKey($linkText, $linkBtn);
+      this.onCheckLinkUrl($linkUrl);
+
+      const isNewWindowChecked = linkInfo.isNewWindow !== undefined
+        ? linkInfo.isNewWindow : this.context.options.linkTargetBlank;
+
+      if (isNewWindowChecked !== undefined) {
+        Array.from($openInNewWindow).forEach((input) => {
+          (input as HTMLInputElement).checked = isNewWindowChecked;
+        });
+      }
+
+      getHost().one($linkBtn, 'click', (event: JQuery.TriggeredEvent) => {
+        event.preventDefault();
+
+        deferred.resolve({
+          range: linkInfo.range,
+          url: getValue($linkUrl) as string,
+          text: getValue($linkText) as string,
+          isNewWindow: Array.from($openInNewWindow).some((input) => (input as HTMLInputElement).checked),
+        });
+        this.ui.hideDialog(this.$dialog);
+      });
+    });
+
+    this.ui.onDialogHidden(this.$dialog, () => {
+      // detach events
+      getHost().off($linkText);
+      getHost().off($linkUrl);
+      getHost().off($linkBtn);
+
+      if (deferred.state() === 'pending') {
+        deferred.reject();
+      }
+    });
+
+    this.ui.showDialog(this.$dialog);
+
+    return deferred.promise();
   }
 
   /**

@@ -3,6 +3,7 @@ import { version } from '../../package.json';
 import './summernote-en-US';
 import './summernote';
 import './jquery/release';
+import './jquery/host';
 import dom from './jquery/dom';
 import range from './core/range';
 import lists from './core/lists';

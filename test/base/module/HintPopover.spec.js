@@ -227,6 +227,65 @@ describe('HintPopover', () => {
     });
   });
 
+  describe('Items', () => {
+    const items = [{ name: 'a' }, { name: 'b' }, { name: 'c' }];
+
+    function open(options) {
+      $('body').empty();
+      $note = $('<div><p>hello world</p></div>').appendTo('body');
+      const hint = { match: /\B#(\w*)$/, search: (keyword, callback) => callback(items), ...options };
+      context = new Context($note, $.extend({}, $.summernote.options, { hint: [hint, hint] }));
+      $editable = context.layoutInfo.editable;
+      const textNode = $editable.find('p')[0].firstChild;
+      context.modules.editor.setLastRange(range.create(textNode, 5, textNode, 5).select());
+      context.modules.editor.insertText(' #');
+      $editable.trigger('keyup');
+      return context.modules.hintPopover;
+    }
+
+    const names = ($popover) => $popover.find('.note-hint-item').toArray().map((node) => node.innerHTML);
+
+    it.each([
+      ['markup', (item) => `<b>${item.name}</b>`],
+      ['a node', (item) => $('<b>').text(item.name)[0]],
+      ['a jQuery object', (item) => $('<b>').text(item.name)],
+    ])('should be rendered by a template that returns %s', (name, template) => {
+      const { $popover } = open({ template });
+      expect(names($popover)).toEqual(['<b>a</b>', '<b>b</b>', '<b>c</b>', '<b>a</b>', '<b>b</b>', '<b>c</b>']);
+    });
+
+    it('should have their data and be selected by a jQuery object', () => {
+      const popover = open({ template: ({ name }) => name, content: ({ name }) => name });
+      const $items = popover.$popover.find('.note-hint-item');
+      expect($items.eq(4).data('index')).toBe(1);
+      expect($items.eq(4).data('item')).toBe(items[1]);
+      expect(popover.nodeFromItem($items.eq(4)).data).toBe('b');
+
+      popover.selectItem($items.eq(4));
+      expect($items.filter('.active').toArray()).toEqual([$items[4]]);
+    });
+
+    it('should be reached in all groups, in both directions', () => {
+      const popover = open({ template: ({ name }) => name });
+      const $items = popover.$popover.find('.note-hint-item');
+      const active = () => $items.index($items.filter('.active'));
+      const move = (method) => $items.toArray().map(() => {
+        popover[method]();
+        return active();
+      });
+      expect(active()).toBe(0);
+      expect(move('moveDown')).toEqual([1, 2, 3, 4, 5, 0]);
+      expect(move('moveUp')).toEqual([5, 4, 3, 2, 1, 0]);
+    });
+
+    it('should be inserted by a click', () => {
+      const popover = open({ template: ({ name }) => `<i>${name}</i>`, content: ({ name }) => name });
+      popover.$popover.find('.note-hint-item i').eq(1).trigger('click');
+      expect($editable.text()).toBe('hello b world');
+      expect(popover.$popover.is(':visible')).toBe(false);
+    });
+  });
+
   describe('Match', () => {
     const search = (keyword, callback) => callback(['hello']);
 

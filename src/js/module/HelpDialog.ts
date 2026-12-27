@@ -1,5 +1,8 @@
-import $ from 'jquery';
 import env from '../core/env';
+import { discard } from '../core/contents';
+import { setStyles } from '../core/css';
+import { createElementFrom } from '../core/markup';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';
 
@@ -15,8 +18,8 @@ export default class HelpDialog {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = context.ui || $.summernote.ui;
-    this.$body = $(document.body);
+    this.ui = context.ui || getHost().statics.ui;
+    this.$body = getHost().wrap(document.body);
     this.$editor = context.layoutInfo.editor;
     this.options = context.options;
     this.lang = this.options.langInfo;
@@ -26,30 +29,32 @@ export default class HelpDialog {
     const $container = this.options.dialogsInBody ? this.$body : this.options.container;
     const body = [
       '<p class="text-center">',
-        '<a href="http://summernote.org/" target="_blank" rel="noopener noreferrer">Summernote ' + $.summernote.version + '</a> · ',
+        '<a href="http://summernote.org/" target="_blank" rel="noopener noreferrer">Summernote ' + getHost().statics.version + '</a> · ',
         '<a href="https://github.com/summernote/summernote" target="_blank" rel="noopener noreferrer">Project</a> · ',
         '<a href="https://github.com/summernote/summernote/issues" target="_blank" rel="noopener noreferrer">Issues</a>',
       '</p>',
     ].join('');
 
-    this.$dialog = this.ui.dialog({
+    const $dialog = this.ui.dialog({
       title: this.lang.options.help,
       fade: this.options.dialogsFade,
       body: this.createShortcutList(),
       footer: body,
       lang: this.lang,
       callback: ($node) => {
-        $node.find('.modal-body,.note-modal-body').css({
-          'max-height': 300,
-          'overflow': 'scroll',
+        Array.from($node).forEach((node) => {
+          node.querySelectorAll<HTMLElement>('.modal-body,.note-modal-body').forEach((body) => {
+            setStyles(body, { 'max-height': 300, 'overflow': 'scroll' });
+          });
         });
       },
-    }).render().appendTo($container!);
+    }).render();
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {
     this.ui.hideDialog(this.$dialog);
-    this.$dialog.remove();
+    discard(Array.from(this.$dialog));
   }
 
   createShortcutList(): string {
@@ -57,12 +62,14 @@ export default class HelpDialog {
     const keys = Object.keys(keyMap).filter((key) => !(this.options.tabDisable && /(^|\+)TAB$/.test(key)));
     return keys.map((key) => {
       const command = keyMap[key];
-      const $row = $('<div><div class="help-list-item"></div></div>');
-      $row.append($('<label><kbd>' + key + '</kdb></label>').css({
-        'width': 180,
-        'margin-right': 10,
-      })).append($('<span></span>').html(this.context.memo('help.' + command) || command));
-      return $row.html();
+      const row = createElementFrom('<div><div class="help-list-item"></div></div>');
+      const label = createElementFrom('<label><kbd>' + key + '</kbd></label>');
+      setStyles(label, { 'width': 180, 'margin-right': 10 });
+      const description = document.createElement('span');
+      getHost().setContents(description, this.context.memo('help.' + command) || command);
+      row.appendChild(label);
+      row.appendChild(description);
+      return row.innerHTML;
     }).join('');
   }
 
@@ -72,13 +79,14 @@ export default class HelpDialog {
    * @return {Promise}
    */
   showHelpDialog(): JQuery.Promise<void> {
-    return $.Deferred<void>((deferred) => {
-      this.ui.onDialogShown(this.$dialog, () => {
-        this.context.triggerEvent('dialog.shown');
-        deferred.resolve();
-      });
-      this.ui.showDialog(this.$dialog);
-    }).promise();
+    const deferred = getHost().deferred<void>();
+    this.ui.onDialogShown(this.$dialog, () => {
+      this.context.triggerEvent('dialog.shown');
+      deferred.resolve();
+    });
+    this.ui.showDialog(this.$dialog);
+
+    return deferred.promise();
   }
 
   show(): void {

@@ -1,6 +1,10 @@
-import $ from 'jquery';
 import lists from '../core/lists';
 import dom from '../core/dom';
+import { discard } from '../core/contents';
+import { hide } from '../core/css';
+import { offsetOf, type Offset } from '../core/geometry';
+import { find, offsetOfContainer, setAllStyles } from '../elements';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, Settings, UI } from '../types';
 
@@ -19,7 +23,7 @@ export default class ImagePopover {
 
   constructor(context: Context) {
     this.context = context;
-    this.ui = context.ui || $.summernote.ui;
+    this.ui = context.ui || getHost().statics.ui;
 
     this.editable = context.layoutInfo.editable[0];
     this.options = context.options;
@@ -45,24 +49,24 @@ export default class ImagePopover {
   }
 
   initialize(): void {
-    this.$popover = this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-image-popover',
-    }).render().appendTo(this.options.container!);
-    const $content = this.$popover.find('.popover-content,.note-popover-content');
+    }).render(), this.options.container);
+    const $content = find(this.$popover, '.popover-content,.note-popover-content');
     this.context.invoke('buttons.build', $content, this.options.popover.image);
 
-    this.$popover.on('mousedown', (event: JQuery.TriggeredEvent) => { event.preventDefault(); });
+    getHost().on(this.$popover, 'mousedown', (event) => { event.preventDefault(); });
   }
 
   destroy(): void {
-    this.$popover.remove();
+    discard(Array.from(this.$popover));
   }
 
   update(target?: Node | null, event?: JQuery.TriggeredEvent): void {
     if (dom.isImg(target)) {
-      const position = $(target as HTMLElement).offset()!;
-      const containerOffset = $(this.options.container as HTMLElement).offset()!;
-      let pos = {} as JQuery.Coordinates;
+      const position = offsetOf(target as HTMLElement);
+      const containerOffset = offsetOfContainer(this.options.container);
+      let pos = {} as Offset;
       if (this.options.popatmouse && event) {
         pos.left = event.pageX! - 20;
         pos.top = event.pageY!;
@@ -72,7 +76,7 @@ export default class ImagePopover {
       pos.top -= containerOffset.top;
       pos.left -= containerOffset.left;
 
-      this.$popover.css({
+      setAllStyles(this.$popover, {
         display: 'block',
         left: pos.left,
         top: pos.top,
@@ -83,6 +87,6 @@ export default class ImagePopover {
   }
 
   hide(): void {
-    this.$popover.hide();
+    Array.from(this.$popover).forEach(hide);
   }
 }

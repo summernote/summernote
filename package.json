@@ -1,7 +1,7 @@
 {
   "name": "summernote",
   "description": "Super simple WYSIWYG editor",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "license": "MIT",
   "keywords": [
     "editor",
@@ -24,7 +24,7 @@
     "prebuild": "node ./scripts/build-fonts.js",
     "build": "node ./scripts/build-all.js",
     "buildall": "pnpm build",
-    "lint": "eslint --ext .js,.ts src public/plugin public/lang test scripts",
+    "lint": "eslint --ext .js,.ts src public/plugin public/lang test scripts && node ./scripts/check-jquery.js",
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",

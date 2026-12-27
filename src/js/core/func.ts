@@ -173,6 +173,22 @@ function isValidUrl(url: string): boolean {
   return expression.test(url);
 }
 
+/**
+ * A new object with the values of all, the last one first. `undefined` counts as
+ * missing, and does not replace a value.
+ */
+function merge<T>(...sources: (Record<string, T> | null | undefined)[]): Record<string, T> {
+  const merged: Record<string, T> = {};
+  sources.forEach((source) => {
+    for (const key in source) {
+      if (source[key] !== undefined) {
+        merged[key] = source[key];
+      }
+    }
+  });
+  return merged;
+}
+
 export default {
   eq,
   eq2,
@@ -190,4 +206,5 @@ export default {
   namespaceToCamel,
   debounce,
   isValidUrl,
+  merge,
 };

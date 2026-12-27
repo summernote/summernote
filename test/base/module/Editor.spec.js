@@ -912,6 +912,141 @@ describe('Editor', () => {
     });
   });
 
+  describe('media commands', () => {
+    const image = '<img style="width: 40px; height: 30px;">';
+
+    function save(markup) {
+      $editable.html(markup).appendTo('body');
+      const $image = $editable.find('img');
+      editor.saveTarget($image[0]);
+      return $image;
+    }
+
+    it('should do nothing without a target, and report an empty jQuery object', () => {
+      const onMediaDelete = vi.fn();
+      context.options.callbacks = { onMediaDelete };
+      editor.clearTarget();
+
+      editor.resize('0.5');
+      editor.floatMe('left');
+      editor.removeMedia();
+
+      expectContents(context, '<p>hello</p>');
+      expect(onMediaDelete).toHaveBeenCalledOnce();
+      expect(onMediaDelete.mock.calls[0][0]).toBeInstanceOf($);
+      expect(onMediaDelete.mock.calls[0][0].length).toBe(0);
+      expect(onMediaDelete.mock.calls[0][1]).toBe($editable);
+      expect(() => editor.resizeTo({ x: 1, y: 2 }, $(), true)).not.toThrow();
+    });
+
+    it('should take a jQuery object as the target', () => {
+      const $image = save(`<p>${image}</p>`);
+      editor.saveTarget($image);
+      editor.resize('0.5');
+      expect($image.attr('style')).toBe('width: 50%;');
+    });
+
+    it('should resize the target', () => {
+      const $image = save(`<p>${image}</p>`);
+      [['0.25', 'width: 25%;'], ['x', 'width: 25%;'], ['-1', 'width: 0%;'], ['0', '']].forEach(([value, style]) => {
+        editor.saveTarget($image[0]); // the image popover drops it after a change
+        editor.resize(value);
+        expect($image.attr('style'), value).toBe(style);
+      });
+    });
+
+    it('should float the target', () => {
+      const $image = save('<p><img class="a"></p>');
+      editor.floatMe('left');
+      expect($image[0].outerHTML).toBe('<img class="a note-float-left" style="float: left;">');
+      editor.saveTarget($image[0]);
+      editor.floatMe('right');
+      expect($image[0].outerHTML).toBe('<img class="a note-float-right" style="float: right;">');
+      editor.saveTarget($image[0]);
+      editor.floatMe('none');
+      expect($image[0].outerHTML).toBe('<img class="a" style="">');
+    });
+
+    it('should report the image that it removed, with its data', () => {
+      const onMediaDelete = vi.fn();
+      context.options.callbacks = { onMediaDelete };
+      const $image = save(`<p>a${image}</p>`);
+      $image.data('id', 7);
+
+      editor.removeMedia();
+
+      expect(onMediaDelete.mock.calls[0][0][0]).toBe($image[0]);
+      expect(onMediaDelete.mock.calls[0][0].data('id')).toBe(7);
+    });
+
+    it('should remove the figure around an image, and report what held the image', () => {
+      const onMediaDelete = vi.fn();
+      context.options.callbacks = { onMediaDelete };
+      save(`<p>a</p><figure><a>${image}</a></figure>`);
+      const link = $editable.find('a')[0];
+
+      editor.removeMedia();
+
+      expectContents(context, '<p>a</p>');
+      expect(onMediaDelete.mock.calls[0][0][0]).toBe(link);
+    });
+
+    it('should resize to a position, not below zero', () => {
+      const $image = save(`<p>${image}</p>`).data('ratio', 0.5);
+      [
+        [{ x: 100, y: 80 }, true, 'width: 160px; height: 80px;'],
+        [{ x: 100, y: 20 }, true, 'width: 100px; height: 50px;'],
+        [{ x: '30', y: 20 }, false, 'width: 30px; height: 20px;'],
+        [{ x: NaN, y: 10 }, false, 'width: 30px; height: 10px;'],
+        [{ x: -5, y: 10 }, false, 'width: 0px; height: 10px;'],
+      ].forEach(([pos, keepsRatio, style]) => {
+        editor.resizeTo(pos, $image, keepsRatio);
+        expect($image.attr('style')).toBe(style);
+      });
+    });
+  });
+
+  describe('the address of a link', () => {
+    [[undefined, 'old'], [null, undefined]].forEach(([url, href]) => {
+      it(`should be ${href} if onCreateLink returns ${url}`, () => {
+        context.options.onCreateLink = () => url;
+        $editable.html('<p><a href="old">hello</a></p>').appendTo('body');
+        range.createFromNode($editable.find('a')[0].firstChild).select();
+        editor.setLastRange();
+
+        editor.createLink({ url: 'new', text: 'hello' });
+
+        expect($editable.find('a').attr('href')).toBe(href);
+      });
+    });
+  });
+
+  it('should count the text of a node, but not of a comment, for the limit', () => {
+    context.options.maxTextLength = 7;
+    $editable.appendTo('body');
+    editor.focus();
+    editor.insertNode(document.createComment('a long comment'));
+    expect($editable.html()).toContain('<!--a long comment-->');
+    editor.insertNode($('<b>long</b>')[0]);
+    expect($editable.find('b').length).toBe(0);
+  });
+
+  it('should tell whether the editable has the focus', () => {
+    $editable.appendTo('body');
+    editor.focus();
+    expect(editor.hasFocus()).toBe(true);
+    $editable[0].blur();
+    expect(editor.hasFocus()).toBe(false);
+  });
+
+  it('should take the listeners of sites off the editable when it is destroyed', () => {
+    const onInput = vi.fn();
+    $editable.on('input', onInput);
+    context.destroy();
+    $editable.trigger('input');
+    expect(onInput).not.toHaveBeenCalled();
+  });
+
   it('should not link a selection without text', () => {
     $editable.appendTo('body');
     context.invoke('code', '<p>ab</p><hr><p>cd</p>');

@@ -1,7 +1,11 @@
-import $ from 'jquery';
 import env from '../core/env';
 import lists from '../core/lists';
-import dom from '../jquery/dom';
+import dom from '../core/dom';
+import { discard } from '../core/contents';
+import { getStyle, hide } from '../core/css';
+import { belowOf } from '../core/geometry';
+import { getHost } from '../host';
+import { find, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
 import type Editor from './Editor';
 import type { EventHandler, Settings, UI } from '../types';
@@ -17,7 +21,7 @@ export default class TablePopover {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = context.ui || $.summernote.ui;
+    this.ui = context.ui || getHost().statics.ui;
     this.options = context.options;
     this.onSelectionChange = () => this.updateButtons();
     this.events = {
@@ -47,10 +51,10 @@ export default class TablePopover {
   }
 
   initialize(): void {
-    this.$popover = this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-table-popover',
-    }).render().appendTo(this.options.container!);
-    const $content = this.$popover.find('.popover-content,.note-popover-content');
+    }).render(), this.options.container);
+    const $content = find(this.$popover, '.popover-content,.note-popover-content');
 
     this.context.invoke('buttons.build', $content, this.options.popover.table);
 
@@ -59,13 +63,13 @@ export default class TablePopover {
       document.execCommand('enableInlineTableEditing', false, false as unknown as string);
     }
 
-    this.$popover.on('mousedown', (event: JQuery.TriggeredEvent) => { event.preventDefault(); });
+    getHost().on(this.$popover, 'mousedown', (event) => { event.preventDefault(); });
     document.addEventListener('selectionchange', this.onSelectionChange);
   }
 
   destroy(): void {
     document.removeEventListener('selectionchange', this.onSelectionChange);
-    this.$popover.remove();
+    discard(Array.from(this.$popover));
   }
 
   update(target?: Element | null): boolean {
@@ -80,12 +84,12 @@ export default class TablePopover {
       (!hasOwnPopover && !!dom.ancestor(target, dom.isCell));
 
     if (isCell) {
-      const pos = dom.posFromPlaceholder(target!);
-      const containerOffset = $(this.options.container as HTMLElement).offset()!;
+      const pos = belowOf(target as HTMLElement);
+      const containerOffset = offsetOfContainer(this.options.container);
       pos.top -= containerOffset.top;
       pos.left -= containerOffset.left;
 
-      this.$popover.css({
+      setAllStyles(this.$popover, {
         display: 'block',
         left: pos.left,
         top: pos.top,
@@ -100,16 +104,16 @@ export default class TablePopover {
 
   /** Let only those buttons be used that can change the selected cells. */
   updateButtons(): void {
-    if (this.$popover.css('display') === 'none') {
+    if (this.$popover.length && getStyle(this.$popover[0], 'display') === 'none') {
       return;
     }
     const cells: HTMLTableCellElement[] = this.context.invoke('cellSelection.getCells') || [];
     const { table } = this.context.modules.editor as Editor;
-    this.ui.toggleBtn(this.$popover.find('.note-btn-merge-cells'), table.canMerge(cells));
-    this.ui.toggleBtn(this.$popover.find('.note-btn-split-cell'), cells.some((cell) => table.canSplit(cell)));
+    this.ui.toggleBtn(find(this.$popover, '.note-btn-merge-cells'), table.canMerge(cells));
+    this.ui.toggleBtn(find(this.$popover, '.note-btn-split-cell'), cells.some((cell) => table.canSplit(cell)));
   }
 
   hide(): void {
-    this.$popover.hide();
+    Array.from(this.$popover).forEach(hide);
   }
 }

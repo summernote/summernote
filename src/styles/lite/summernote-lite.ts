@@ -1,13 +1,18 @@
 import $ from 'jquery';
 import '@/js/settings';
+import { hide } from '@/js/core/css';
+import { getHost } from '@/js/host';
+import { addClass, setAttribute } from '@/js/core/attributes';
 import createUI from '../shared/createUI';
 import type { Settings, UI } from '@/js/types';
 
 import './summernote-lite.scss';
 import TooltipUI from './js/TooltipUI';
-import DropdownUI from './js/DropdownUI';
+import DropdownUI, { closeOnOutsideClick } from './js/DropdownUI';
 import ModalUI from './js/ModalUI';
 import createHelpers from './js/helpers';
+
+closeOnOutsideClick();
 
 const createShared = createUI({
   classes: {
@@ -39,48 +44,51 @@ const createShared = createUI({
       '<div class="popover-content note-children-container"></div>',
     '</div>',
   ].join(''),
-  placePopover: ($popover, direction) => $popover.addClass(direction).hide(),
+  placePopover(popover, direction) {
+    addClass(popover, direction);
+    hide(popover);
+  },
 
   checkbox: () => ({ label: '', input: ' role="checkbox"', gap: '' }),
 
   swatchTitle: 'data-title',
   swatchTooltips: true,
 
-  addTooltip($button, title, container) {
-    $button.attr({ 'aria-label': title });
-    if (container && $(container as JQuery).length) {
-      const tooltip = new TooltipUI($button, { title, container });
-      $button.data('_lite_tooltip', tooltip).on('click', () => tooltip.hide());
+  addTooltip(button, title, container) {
+    setAttribute(button, 'aria-label', title);
+    if (container && getHost().wrap(container).length) {
+      const tooltip = new TooltipUI(button, { title, container });
+      getHost().setData(button, '_lite_tooltip', tooltip);
+      getHost().on(button, 'click', () => tooltip.hide());
     } else {
       console.warn('Summernote: Tooltip container not found, please set the container property for the Summernote Config, skipping tooltip initialization');
     }
   },
-  addSwatchTooltips($palette, container) {
-    if (container && $(container as JQuery).length) {
-      $palette.find('.note-color-btn').each((idx, node) => {
-        $(node).data('_lite_tooltip', new TooltipUI($(node), { container }));
+  addSwatchTooltips(palette, container) {
+    if (container && getHost().wrap(container).length) {
+      palette.querySelectorAll<HTMLElement>('.note-color-btn').forEach((node) => {
+        getHost().setData(node, '_lite_tooltip', new TooltipUI(node, { container }));
       });
     } else {
       console.warn('Summernote: Tooltip container not found, skipping tooltip initialization for color buttons');
     }
   },
-  addDropdown: ($button, container) => $button.data('_lite_dropdown', new DropdownUI($button, { container })),
-  bindItems($dropdown, $links, { items, itemClick }) {
-    $links.forEach(($link, idx) => $link.data('item', items![idx]));
-    $dropdown.on('click', '> .note-dropdown-item', function(event) {
-      const $link = $(this);
-      const item = $link.data('item');
+  addDropdown: (button, container) => getHost().setData(button, '_lite_dropdown', new DropdownUI(button, { container })),
+  bindItems(dropdown, links, { items, itemClick }) {
+    links.forEach((link, idx) => getHost().setData(link, 'item', items![idx]));
+    getHost().delegate(dropdown, 'click', '> .note-dropdown-item', function(this: HTMLElement, event) {
+      const item = getHost().getData(this, 'item');
 
       if (item.click) {
-        item.click($link);
+        item.click(getHost().wrap(this));
       } else if (itemClick) {
-        itemClick(event, item, $link.data('value'));
+        itemClick(event, item, getHost().getData(this, 'value'));
       }
     });
   },
-  addModal: ($dialog, options) => $dialog.data('modal', new ModalUI($dialog, options)),
-  onModal: ($dialog, event, handler) => $dialog.one(event === 'shown' ? 'note.modal.show' : 'note.modal.hide', handler),
-  toggleModal: ($dialog, method) => $dialog.data('modal')[method](),
+  addModal: (dialog, options) => getHost().setData(dialog, 'modal', new ModalUI(dialog, options)),
+  onModal: (dialogs, event, handler) => $(dialogs).one(event === 'shown' ? 'note.modal.show' : 'note.modal.hide', handler),
+  toggleModal: (dialogs, method) => getHost().getData(dialogs[0], 'modal')[method](),
 });
 
 $.summernote = $.extend($.summernote, {
@@ -89,7 +97,7 @@ $.summernote = $.extend($.summernote, {
     return Object.assign({}, ui, createHelpers(ui), {
       removeLayout($note, layoutInfo) {
         ui.removeLayout($note, layoutInfo);
-        $note.off('summernote'); // remove summernote custom event
+        getHost().off($note, 'summernote'); // remove summernote custom event
       },
     } as Pick<UI, 'removeLayout'>);
   },

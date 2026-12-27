@@ -1,6 +1,7 @@
 import env from '../core/env';
 import cleanOffice, { cleanPage } from '../core/cleanPaste';
 import { findLineStart, watchLineEnd } from '../core/lineEnd';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -19,7 +20,7 @@ export default class Clipboard {
   }
 
   initialize() {
-    this.$editable.on('paste', this.pasteByEvent.bind(this));
+    getHost().on(this.$editable[0], 'paste', this.pasteByEvent.bind(this));
   }
 
   /**
@@ -67,7 +68,8 @@ export default class Clipboard {
         const copied = findLineStart(clipboardData.getData('text/html'));
         if (copied) {
           const removeLine = watchLineEnd(this.$editable[0], copied === 'paragraph');
-          this.$editable.off('input.lineEnd').one('input.lineEnd', () => {
+          getHost().off(this.$editable[0], 'input.lineEnd');
+          getHost().one(this.$editable[0], 'input.lineEnd', () => {
             removeLine();
             this.context.invoke('editor.setLastRange');
           });
@@ -83,7 +85,7 @@ export default class Clipboard {
 
     // Call editor.afterCommand after proceeding default event handler
     setTimeout(() => {
-      this.$editable.off('input.lineEnd'); // nothing was pasted
+      getHost().off(this.$editable[0], 'input.lineEnd'); // nothing was pasted
       this.context.invoke('editor.afterCommand');
     }, 10);
   }

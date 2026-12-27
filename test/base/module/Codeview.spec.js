@@ -136,6 +136,59 @@ describe('Codeview', () => {
     expect(codable.attr('aria-label')).toBeUndefined();
   });
 
+  it('should be as high as the contents, which are as high as it was after that', () => {
+    const { codable, editable } = context.layoutInfo;
+    editable.css({ boxSizing: 'border-box', padding: '10px', height: '150px' });
+    const height = editable.height();
+    context.invoke('codeview.activate');
+    expect(codable.height()).toBeCloseTo(height, 1);
+    context.invoke('codeview.deactivate');
+    expect(editable[0].style.height).toBe('auto');
+
+    context.options.height = 100;
+    context.invoke('codeview.activate');
+    codable.height(200);
+    context.invoke('codeview.deactivate');
+    expect(editable.height()).toBeCloseTo(200, 1);
+  });
+
+  it('should tell what is typed, also if a site triggers the event, until it is closed', () => {
+    const { codable } = context.layoutInfo;
+    const onChange = vi.fn();
+    const onBlur = vi.fn();
+    context.options.callbacks = { onChangeCodeview: onChange, onBlurCodeview: onBlur };
+    context.invoke('codeview.activate');
+    codable.val('<p>a</p>\r\n<p>b</p>').trigger('input').trigger('blur');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0]).toBe('<p>a</p>\n<p>b</p>');
+    expect(onChange.mock.calls[0][1]).toBe(codable);
+    expect(onBlur.mock.calls[0][0]).toBe('<p>a</p>\n<p>b</p>');
+    context.invoke('codeview.deactivate');
+    onChange.mockClear();
+    codable.trigger('input');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('should keep the editor of CodeMirror for sites and hand contents to it', () => {
+    let value = '';
+    const setSize = vi.fn();
+    const cmEditor = {
+      getDoc: () => ({ setValue: (html) => { value = html; } }),
+      getValue: () => value, on() {}, save() {}, setSize, toTextArea() {},
+    };
+    options.codemirror = { CodeMirrorConstructor: { fromTextArea: () => cmEditor } };
+    context = new Context($('<div></div>').appendTo('body'), options);
+    const { codable, editable } = context.layoutInfo;
+    const height = editable.outerHeight();
+    context.invoke('codeview.activate');
+    expect(codable.data('cmEditor')).toBe(cmEditor);
+    expect(setSize).toHaveBeenCalledWith(null, height);
+    context.code('<p>new</p>');
+    expect(value).toBe('<p>new</p>');
+    context.invoke('codeview.deactivate');
+    expect(editable.html()).toBe('<p>new</p>');
+  });
+
   it('should give the input of CodeMirror the name of the code view', () => {
     const $input = $('<textarea></textarea>');
     options.codemirror = {

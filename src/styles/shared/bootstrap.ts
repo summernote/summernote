@@ -1,4 +1,5 @@
 import $ from 'jquery';
+import { addClass, setAttribute } from '@/js/core/attributes';
 import createUI, { type StyleAdapter } from './createUI';
 
 export const TOOLTIP: BootstrapTooltipOptions = { trigger: 'hover', placement: 'bottom' };
@@ -21,7 +22,7 @@ export const bootstrap = {
       '<div class="popover-content note-children-container"></div>',
     '</div>',
   ].join(''),
-  placePopover: ($popover, direction) => $popover.addClass(direction),
+  placePopover: addClass,
 
   checkbox: (text) => ({
     label: ' class="form-check-label"',
@@ -32,16 +33,18 @@ export const bootstrap = {
   swatchTitle: 'title',
   swatchTooltips: false,
 
-  addTooltip: ($button, title, container) => {
-    $button.attr({ title, 'aria-label': title })
-      .tooltip({ container, ...TOOLTIP })
+  addTooltip: (button, title, container) => {
+    const $button = $(button);
+    setAttribute(button, 'title', title);
+    setAttribute(button, 'aria-label', title);
+    $button.tooltip({ container, ...TOOLTIP })
       .on('click', () => $button.tooltip('hide'));
   },
-  addSwatchTooltips: ($palette, container) => {
-    $palette.tooltip({ selector: '.note-color-btn', container, ...TOOLTIP });
+  addSwatchTooltips: (palette, container) => {
+    $(palette).tooltip({ selector: '.note-color-btn', container, ...TOOLTIP });
   },
-  onModal: ($dialog, event, handler) => $dialog.one(`${event}.bs.modal`, handler),
-  toggleModal: ($dialog, method) => $dialog.modal(method),
+  onModal: (dialogs, event, handler) => $(dialogs).one(`${event}.bs.modal`, handler),
+  toggleModal: (dialogs, method) => $(dialogs).modal(method),
 } satisfies Partial<StyleAdapter>;
 
 /** The button that closes a dialog in Bootstrap 3 and 4. */

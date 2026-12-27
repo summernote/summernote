@@ -1,4 +1,7 @@
-import $ from 'jquery';
+import { discard } from '../core/contents';
+import { hide, show } from '../core/css';
+import { createElementFrom } from '../core/markup';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, Settings } from '../types';
 export default class Placeholder {
@@ -16,7 +19,7 @@ export default class Placeholder {
 
     if (this.options.inheritPlaceholder === true) {
       // get placeholder value from the original element
-      this.options.placeholder = this.context.$note.attr('placeholder') || this.options.placeholder;
+      this.options.placeholder = this.context.$note[0].getAttribute('placeholder') || this.options.placeholder;
     }
 
     this.events = {
@@ -34,20 +37,24 @@ export default class Placeholder {
   }
 
   initialize(): void {
-    this.$placeholder = $('<div class="note-placeholder"></div>');
-    this.$placeholder.on('click', () => {
+    const placeholder = createElementFrom('<div class="note-placeholder"></div>');
+    this.$placeholder = getHost().wrap(placeholder);
+    getHost().on(placeholder, 'click', () => {
       this.context.invoke('focus');
-    }).html(this.options.placeholder!).prependTo(this.$editingArea);
+    });
+    // in this order, as scripts in the contents only run in the page
+    this.$editingArea[0].insertBefore(placeholder, this.$editingArea[0].firstChild);
+    getHost().setContents(placeholder, this.options.placeholder);
 
     this.update();
   }
 
   destroy(): void {
-    this.$placeholder.remove();
+    discard([this.$placeholder[0]]);
   }
 
   update(): void {
     const isShow = !this.context.invoke('codeview.isActivated') && this.context.invoke('editor.isEmpty');
-    this.$placeholder.toggle(isShow);
+    (isShow ? show : hide)(this.$placeholder[0]);
   }
 }
