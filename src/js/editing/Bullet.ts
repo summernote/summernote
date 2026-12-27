@@ -239,6 +239,18 @@ function leafAt({ node, offset }: BoundaryPoint, isBefore?: boolean): BoundaryPo
   return { node, offset };
 }
 
+/** The nearest end of the contents if the point is in the whitespace around them. */
+function besideBlank(point: BoundaryPoint): BoundaryPoint {
+  const previous = previousContent(point.node);
+  const next = followingSiblings(point.node).find((node) => !isBlank(node));
+  if (!isBlank(point.node) || !previous === !next) {
+    return point;
+  }
+  return previous
+    ? leafAt({ node: previous, offset: dom.nodeLength(previous) || 1 }, true)
+    : leafAt({ node: next!, offset: 0 });
+}
+
 interface SelectedBlocks {
   /** paragraphs and items in document order, without the ones that only have a selected one in them */
   blocks: HTMLElement[];
@@ -246,7 +258,11 @@ interface SelectedBlocks {
   restore(): void;
 }
 
-function selectedBlocks(editable?: HTMLElement): SelectedBlocks {
+/**
+ * @param {HTMLElement} [editable]
+ * @param {Boolean} [isLeaving] - whether contents may leave their item, without the whitespace around them
+ */
+function selectedBlocks(editable?: HTMLElement, isLeaving?: boolean): SelectedBlocks {
   let rng = range.create(editable!);
   if (rng.isCollapsed() && dom.isBodyContainer(rng.sc) && dom.isEmpty(rng.sc)) {
     (rng.sc as HTMLElement).innerHTML = dom.emptyPara;
@@ -277,7 +293,7 @@ function selectedBlocks(editable?: HTMLElement): SelectedBlocks {
 
   const inBlocks = leaves.map((leaf) => ({ leaf, block: blockOf(leaf) })).filter(({ block }) => block);
   const blocks = lists.unique(inBlocks.map(({ block }) => block!)) as HTMLElement[];
-  blocks.filter((block) => !block.firstChild).forEach((block) => block.appendChild(dom.create('BR')));
+  blocks.filter((block) => !(isLeaving && dom.isLi(block) ? contents(block) : block.childNodes).length).forEach((block) => block.appendChild(dom.create('BR')));
 
   // Whitespace between blocks may stay behind, so the selection cannot be tied
   // to it. An empty block had no child yet.
@@ -290,7 +306,9 @@ function selectedBlocks(editable?: HTMLElement): SelectedBlocks {
   } else if (last && last.leaf !== end.node && isBlank(end.node)) {
     end = { node: last.leaf, offset: dom.nodeLength(last.leaf) || 1 };
   }
-  const [from, to] = [start, end].map(({ node, offset }) => ({ node: node.firstChild || node, offset }));
+  // The whitespace is gone once the contents left, so each end also has a point in them.
+  const points = [start, end].map((point) => [point, besideBlank(point)]
+    .map(({ node, offset }) => ({ node: node.firstChild || node, offset })));
   const locate = ({ node, offset }: BoundaryPoint): BoundaryPoint => (
     dom.isText(node) ? { node, offset } : { node: node.parentNode!, offset: dom.position(node) + (offset ? 1 : 0) }
   );
@@ -298,7 +316,8 @@ function selectedBlocks(editable?: HTMLElement): SelectedBlocks {
   return {
     blocks,
     restore() {
-      if (from.node.isConnected && to.node.isConnected) {
+      const [from, to] = points.map((options) => options.find(({ node }) => node.isConnected));
+      if (from && to) {
         const [first, second] = [locate(from), locate(to)];
         range.create(first.node, first.offset, second.node, second.offset).select();
       }
@@ -362,7 +381,7 @@ export default class Bullet {
    * outdent
    */
   outdent(editable: HTMLElement) {
-    const { blocks, restore } = selectedBlocks(editable);
+    const { blocks, restore } = selectedBlocks(editable, true);
 
     const runs = lists.clusterBy(outermost(blocks.filter(dom.isLi)), (previous, item) => (
       item.previousElementSibling === previous && dom.isLi(item.parentNode!.parentNode)
@@ -379,7 +398,7 @@ export default class Bullet {
    * @param {String} listName - OL or UL
    */
   toggleList(listName: string, editable?: HTMLElement) {
-    const { blocks, restore } = selectedBlocks(editable);
+    const { blocks, restore } = selectedBlocks(editable, true);
     const items = blocks.filter((block) => dom.isLi(block));
     const paras = blocks.filter(dom.isPurePara);
     const otherLists = lists.unique(items.map((item) => item.parentNode as HTMLElement))
@@ -474,7 +493,8 @@ export default class Bullet {
         appendList(last, rest);
       }
       if (!tail.every(isBlank)) {
-        if (!isBlock(lists.last(contents(last))) && !isBlock(tail.filter((node) => !isBlank(node))[0])) {
+        const end = lists.last(contents(last));
+        if (!isBlock(end) && !dom.isBR(end) && !isBlock(tail.filter((node) => !isBlank(node))[0])) {
           last.appendChild(dom.create('BR'));
         }
         move(tail, last);
