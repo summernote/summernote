@@ -68,7 +68,7 @@ var html = $('#summernote').summernote('code');
 For more detail about the APIs, please refer to the [documentation](http://summernote.org/getting-started/#basic-api).
 
 > Warning - code injection
-> The code view removes scripts, event handlers and `javascript:` URLs when it is closed, unless `codeviewFilter` is `false` or your own `codeviewFilterRegex` allows `<script>`. Under the same condition, links to `javascript:` URLs are not created. That does not protect your site: `code()` returns the source as it was typed while the code view is open, and requests can be sent without the editor. Make sure to filter/[sanitize the HTML on the server](https://github.com/search?l=JavaScript&q=sanitize+html). Otherwise, an attacker can inject arbitrary JavaScript code into clients.
+> The code view removes scripts, event handlers and `javascript:` URLs when it is closed, unless `codeviewFilter` is `false` or your own `codeviewFilterRegex` allows `<script>`. Under the same condition, links to `javascript:` URLs are not created, except for the placeholders `javascript:;` and `javascript:void(0)`. That does not protect your site: `code()` returns the source as it was typed while the code view is open, and requests can be sent without the editor. Make sure to filter/[sanitize the HTML on the server](https://github.com/search?l=JavaScript&q=sanitize+html). Otherwise, an attacker can inject arbitrary JavaScript code into clients.
 
 ## Contributing guide
 

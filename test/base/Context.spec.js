@@ -61,6 +61,21 @@ describe('Context', () => {
     expect(context.isDisabled()).to.be.false;
   });
 
+  it('should leave the first contents to the editor module', () => {
+    let html;
+    const Editor = $.summernote.options.modules.editor;
+    class OwnEditor extends Editor {
+      initialize() {
+        html = this.$editable.html();
+        super.initialize();
+      }
+    }
+    const modules = $.extend({}, $.summernote.options.modules, { editor: OwnEditor });
+    context = new Context($('<div><p>hello</p></div>'), $.extend({}, $.summernote.options, { modules }));
+    expect(html).toBe('');
+    expect(context.code()).toBe('<p>hello</p>');
+  });
+
   it('should preserve disabled status after reset', () => {
     expect(context.isDisabled()).to.be.false;
     context.disable();

@@ -39,7 +39,6 @@ export default class Context {
    */
   initialize(): this {
     this.layoutInfo = this.ui.createLayout(this.$note);
-    this.layoutInfo.editable.html(dom.html(this.$note));
     this._initialize();
     this.$note.hide();
     return this;

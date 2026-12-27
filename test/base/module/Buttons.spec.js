@@ -46,6 +46,34 @@ describe('Buttons', () => {
     }
   });
 
+  describe('without tooltips', () => {
+    it('should name the font buttons with their value', () => {
+      $('body').empty();
+      const $note = $('<div><p style="font-family: Arial; font-size: 20px">hello</p></div>').appendTo('body');
+      context = new Context($note, $.extend({}, $.summernote.options, {
+        langInfo: $.summernote.lang['en-US'],
+        tooltip: false,
+        toolbar: [['font', ['fontname', 'fontsize', 'fontsizeunit']]],
+        fontNamesIgnoreCheck: ['Arial'],
+      }));
+      const $buttons = context.layoutInfo.toolbar.find('button');
+      expect($buttons.toArray().every((node) => node.getAttribute('aria-label'))).toBe(true);
+
+      range.createFromNode(context.layoutInfo.editable.find('p')[0].firstChild).normalize().select();
+      context.invoke('editor.setLastRange');
+      context.invoke('buttons.updateCurrentStyle');
+      expect($buttons.toArray().map((node) => node.getAttribute('aria-label')))
+        .toEqual(['Font Family Arial', 'Font Size 20', 'Font Size Unit px']);
+    });
+
+    it('should leave a visible text as the name', () => {
+      const buttons = context.modules.buttons;
+      buttons.options.tooltip = false;
+      const $button = buttons.button({ contents: '<span>100%</span>', tooltip: 'Resize full' }).render();
+      expect($button.attr('aria-label')).toBeUndefined();
+    });
+  });
+
   describe('color pickers', () => {
     it('should be named', () => {
       const names = $toolbar.find('.note-color-all input[type=color]').toArray().map((node) => node.getAttribute('aria-label'));

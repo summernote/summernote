@@ -83,6 +83,13 @@ describe('Accessible name of the editing area', () => {
     expect($editable.attr(name)).toBe('site');
   });
 
+  it('should replace an empty name', () => {
+    const $editable = create('<textarea id="note" aria-label="Body"></textarea>', {
+      callbacks: { onInit: ({ editable }) => editable.attr({ title: '', 'aria-label': ' ' }) },
+    });
+    expect($editable.attr('aria-label')).toBe('Body');
+  });
+
   it('should name each editor of a page', () => {
     $('body').html('<label for="a">A</label><textarea id="a"></textarea><label for="b">B</label><textarea id="b"></textarea>');
     $('textarea').summernote();

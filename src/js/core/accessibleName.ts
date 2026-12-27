@@ -1,6 +1,6 @@
 /** Returns whether the element has a name of its own, as a plugin or the site may give it. */
 export function isNamed($node: JQuery): boolean {
-  return $node.is('[aria-label], [aria-labelledby], [title]');
+  return ['aria-label', 'aria-labelledby', 'title'].some((name) => $node.attr(name)?.trim());
 }
 
 /** Returns the text of the labels, without the fields and editors that they wrap. */

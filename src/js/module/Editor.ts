@@ -556,10 +556,10 @@ export default class Editor {
       this.$editable.attr('data-gramm', 'false');
     }
 
-    // init content before set event. Do not read the note here: this also runs
-    // on reset, when a note that is not a textarea still has its old contents.
+    // init content before set event, but not on reset, which has cleared the
+    // editable: a note that is not a textarea still has its old contents
     if (!this.$editable.html()) {
-      this.$editable.html(dom.emptyPara);
+      this.$editable.html(dom.html(this.$note) || dom.emptyPara);
     }
 
     this.$editable.on(env.inputEventName, func.debounce(() => {
