@@ -74,6 +74,7 @@ describe('cleanPaste', () => {
     ['the more specific of several selectors', 'p, #x { color: red } .b { color: blue }', 'color: red;'],
     ['nested lists of selectors', ':is(p, :not(.x, .y)) { color: red }', 'color: red;'],
     ['a comma in an attribute', 'p:not([title="),("]), .y { color: red }', 'color: red;'],
+    ['nothing for an escaped comma', 'p { color: red } .x\\,p { color: blue }', 'color: red;'],
     ['the later rule', 'p { color: red } p { color: blue }', 'color: blue;'],
     ['an important rule', 'p { color: red !important } .b { color: blue }', 'color: red !important;'],
   ].forEach(([name, rules, style]) => {

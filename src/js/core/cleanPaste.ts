@@ -57,10 +57,12 @@ function styleSheets(source: Document): CSSStyleSheet[] {
     .filter((sheet): sheet is CSSStyleSheet => !!sheet);
 }
 
-/** Split at the commas that are not in brackets, as in :is(a, b). */
+/** Split at the commas that are not in brackets, as in :is(a, b), or escaped. */
 function splitSelectors(text: string): string[] {
   const count = (part: string, bracket: string) => part.split(bracket).length;
-  const isOpen = (part: string) => count(part, '(') !== count(part, ')') || count(part, '[') !== count(part, ']');
+  const isOpen = (part: string) => (
+    count(part, '(') !== count(part, ')') || count(part, '[') !== count(part, ']') || part.endsWith('\\')
+  );
   return text.split(',').reduce<string[]>((parts, part) => {
     const last = parts[parts.length - 1];
     return last && isOpen(last) ? [...parts.slice(0, -1), `${last},${part}`] : [...parts, part];
