@@ -76,7 +76,18 @@ Details:
 ### Existing users
 
 Only contents with the elements above change, and only where a command changes
-them anyway. `test/support/block-cases.js` has the results with the ones of
+them anyway. Tables and lists are one of them when the caret is not in a cell or
+an item, but between two:
+
+- Browsers can put it before a `<tr>` or `<td>`, or into the blanks of an indented
+  source. Commands that need a paragraph, such as Enter, go to the next cell of
+  the same row or to the next item, or to the last one if none follows. Up to
+  v0.10.1, Enter before the second row went to the last cell of the first one,
+  and in the blanks it split the table and put the halves into paragraphs.
+- In `<div><table>`, a caret in the blanks no longer splits the table with the
+  `<div>`.
+
+`test/support/block-cases.js` has the results with the ones of
 v0.10.1. Plugins that ask `$.summernote.dom.isInline()` or `isPara()` about these
 elements get the new answer.
 

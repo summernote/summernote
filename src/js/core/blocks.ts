@@ -54,6 +54,11 @@ export function isPicture(node: MaybeNode): boolean {
   return PICTURES.includes(nameOf(node));
 }
 
+/** Whether it holds only certain elements, such as a <tr> or a <ul>. */
+export function isStructure(node: MaybeNode): boolean {
+  return STRUCTURES.includes(nameOf(node));
+}
+
 /** Whether another block goes into the element instead of replacing it. */
 export function isPart(node: MaybeNode): boolean {
   return PARTS.includes(nameOf(node));

@@ -110,6 +110,62 @@ describe('base:core.blocks', () => {
       expect(markSelection(editable)).toBe('<table><tbody><tr><td>a|</td></tr></tbody></table><section>one</section>');
     });
 
+    describe('Enter at a caret between elements', () => {
+      const enter = (contents, node, offset) => {
+        const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+        const editable = context.layoutInfo.editable[0];
+        editable.innerHTML = contents;
+        editable.focus();
+        let container = editable;
+        node.forEach((idx) => (container = container.childNodes[idx]));
+        getSelection().collapse(container, offset);
+        context.invoke('editor.setLastRange', $.summernote.range.create(editable));
+        expect(dispatchKey(editable, 'keydown', 13).defaultPrevented).toBe(true);
+        return markSelection(editable);
+      };
+
+      it.each([
+        ['<div><section>x</section></div>', [0], 0, '<div><section><p><br></p><p>|x</p></section></div>'],
+        ['<div><section>x</section></div>', [0], 1, '<div><section><p>x</p><p>|<br></p></section></div>'],
+        ['<ul><li><section>x</section></li></ul>', [0, 0], 0, '<ul><li><section><p><br></p><p>|x</p></section></li></ul>'],
+        ['<dl><div><dt>x</dt></div></dl>', [0, 0], 0, '<dl><div><dt><p><br></p><p>|x</p></dt></div></dl>'],
+        ['<div><table><tbody><tr><td>x</td></tr></tbody></table></div>', [0], 0,
+          '<div><br></div><div>|<table><tbody><tr><td>x</td></tr></tbody></table></div>'],
+      ])('should do with %s from %j, %i', (contents, node, offset, expected) => {
+        expect(enter(contents, node, offset)).toBe(expected);
+      });
+
+      const spaced = '<table> <tbody> <tr> <td>a</td> <td>b</td> </tr> <tr> <td>c</td> </tr> </tbody> </table>';
+      const split = (text, result) => spaced.replace(`<td>${text}</td>`, `<td>${result}</td>`);
+      it.each([
+        [[0], 0, 'a', '<p><br></p><p>|a</p>'],
+        [[0, 1], 1, 'a', '<p><br></p><p>|a</p>'],
+        [[0, 1, 1], 0, 'a', '<p><br></p><p>|a</p>'],
+        [[0, 1, 1, 0], 1, 'a', '<p><br></p><p>|a</p>'],
+        [[0, 1, 1, 2], 1, 'b', '<p><br></p><p>|b</p>'],
+        [[0, 1, 1, 4], 1, 'b', '<p>b</p><p>|<br></p>'],
+        [[0, 1, 3], 0, 'c', '<p><br></p><p>|c</p>'],
+        [[0, 1, 4], 1, 'c', '<p>c</p><p>|<br></p>'],
+        [[0], 3, 'c', '<p>c</p><p>|<br></p>'],
+      ])('should go from the blanks of a table at %j, %i to %s', (node, offset, text, result) => {
+        expect(enter(spaced, node, offset)).toBe(split(text, result));
+        expect(enter(`<div>${spaced}</div>`, [0, ...node], offset)).toBe(`<div>${split(text, result)}</div>`);
+      });
+
+      it('should go from the blanks of a list to an item', () => {
+        expect(enter('<ul> <li>a</li> <li>b</li> </ul>', [0, 2], 1)).toBe('<ul> <li>a</li> <li><br></li><li>|b</li> </ul>');
+      });
+
+      it('should stay in an item when its list has only blanks before the caret', () => {
+        expect(enter('<ul><li> <ul> <li>c</li></ul></li></ul>', [0, 0], 0)).toBe('<ul><li><br></li><li>| <ul> <li>c</li></ul></li></ul>');
+      });
+
+      it('should go to the cell after the caret without blanks', () => {
+        expect(enter('<table><tbody><tr><td>a</td></tr><tr><td>b</td></tr></tbody></table>', [0, 0, 1], 0))
+          .toBe('<table><tbody><tr><td>a</td></tr><tr><td><p><br></p><p>|b</p></td></tr></tbody></table>');
+      });
+    });
+
     // <p><section> is two paragraphs with a section between them once it is parsed again
     it('should write markup that stays the same when it is loaded again', () => {
       const all = named('section', sectionCases).concat(named('figure', partCases), named('section', pasteCases), otherCases);

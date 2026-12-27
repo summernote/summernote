@@ -65,7 +65,13 @@ export default class Typing {
     rng = rng.wrapBodyInlineWithPara();
 
     // finding paragraph
-    const paraOrParent = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node) || isSection(node));
+    const paraOrParentOf = (node: Node) => dom.ancestor(node, (node) => dom.isPara(node) || dom.isCell(node) || isSection(node));
+    let paraOrParent = paraOrParentOf(rng.sc);
+    if (!dom.isPara(paraOrParent) && dom.isText(rng.sc)) {
+      // The caret was in a <div> or an item, next to a section or a table with this text.
+      rng = rng.wrapBodyInlineWithPara();
+      paraOrParent = paraOrParentOf(rng.sc);
+    }
     const splitRoot = dom.isPara(paraOrParent) ? paraOrParent : null;
 
     let nextPara: Node;
