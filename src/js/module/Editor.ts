@@ -556,8 +556,11 @@ export default class Editor {
       this.$editable.attr('data-gramm', 'false');
     }
 
-    // init content before set event
-    this.$editable.html(dom.html(this.$note) || dom.emptyPara);
+    // init content before set event. Do not read the note here: this also runs
+    // on reset, when a note that is not a textarea still has its old contents.
+    if (!this.$editable.html()) {
+      this.$editable.html(dom.emptyPara);
+    }
 
     this.$editable.on(env.inputEventName, func.debounce(() => {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
@@ -614,7 +617,7 @@ export default class Editor {
 
     const eventName = keyMap[keys.join('+')];
 
-    if (keyName === 'TAB' && !this.options.tabDisable) {
+    if (keyName === 'TAB' && this.options.tabDisable) {
       this.afterCommand();
     } else if (eventName) {
       if (this.context.invoke(eventName) !== false) {
@@ -645,7 +648,7 @@ export default class Editor {
       if (key.isMove(event.keyCode) ||
           key.isNavigation(event.keyCode) ||
           (event.ctrlKey || event.metaKey) ||
-          lists.contains([key.code.BACKSPACE, key.code.DELETE], event.keyCode)) {
+          lists.contains([key.code.BACKSPACE, key.code.DELETE, key.code.TAB], event.keyCode)) {
         return false;
       }
     }

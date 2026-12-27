@@ -22,4 +22,17 @@ describe('HelpDialog', () => {
     expect(footer).to.have.string('Summernote ' + version);
     context.destroy();
   });
+
+  it('should list the keys for Tab only if the editor handles them', () => {
+    const keys = (options) => {
+      const context = new Context($('<div></div>').appendTo('body'), $.extend({}, $.summernote.options, options));
+      const names = context.modules.helpDialog.$dialog.find('kbd').get().map((node) => node.textContent);
+      context.destroy();
+      return names;
+    };
+
+    expect(keys({ tabDisable: false })).toEqual(expect.arrayContaining(['ESC', 'TAB', 'SHIFT+TAB']));
+    expect(keys({ tabDisable: true })).toContain('ESC');
+    expect(keys({ tabDisable: true }).filter((name) => name.includes('TAB'))).toEqual([]);
+  });
 });

@@ -39,6 +39,7 @@ export default class Context {
    */
   initialize(): this {
     this.layoutInfo = this.ui.createLayout(this.$note);
+    this.layoutInfo.editable.html(dom.html(this.$note));
     this._initialize();
     this.$note.hide();
     return this;
@@ -54,7 +55,7 @@ export default class Context {
   }
 
   /**
-   * destory modules and other resources and initialize it again
+   * clear the contents, destroy modules and other resources and initialize them again
    */
   reset(): void {
     const disabled = this.isDisabled();

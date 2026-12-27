@@ -377,6 +377,11 @@ export interface Settings {
   minHeight?: number | null;
   maxHeight?: number | null;
   focus: boolean;
+  /**
+   * Leave Tab and Shift+Tab to the browser, which moves the focus out of the
+   * editor. With `false` their entries of `keyMap` run: by default they insert
+   * `tabSize` spaces and move between the cells of a table.
+   */
   tabDisable: boolean;
   tabSize: number;
   styleWithCSS: boolean;

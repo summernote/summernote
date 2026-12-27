@@ -95,6 +95,63 @@ describe('Keyboard shortcuts', () => {
     expect($editable.html()).toBe('<p>he</p><p>llo</p>');
   });
 
+  describe('TAB', () => {
+    const table = '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>';
+
+    function putCaret(selector, offset) {
+      select($editable.find(selector)[0].firstChild, offset);
+      context.invoke('editor.setLastRange');
+    }
+
+    it('should be left to the browser by default', () => {
+      createEditor();
+      putCaret('p', 5);
+
+      expect(press('TAB').defaultPrevented, 'default action of TAB is prevented').toBe(false);
+      expect(press('TAB', { shiftKey: true }).defaultPrevented, 'default action of SHIFT+TAB is prevented').toBe(false);
+      expect($editable.html()).toBe('<p>hello</p>');
+    });
+
+    it('should be left to the browser with tabDisable, even with a keymap entry of the site', () => {
+      const keyMap = { 'TAB': 'indent', 'SHIFT+TAB': 'outdent' };
+      createEditor({ tabDisable: true, keyMap: { pc: keyMap, mac: keyMap } });
+      putCaret('p', 5);
+
+      expect(press('TAB').defaultPrevented, 'default action of TAB is prevented').toBe(false);
+      expect(press('TAB', { shiftKey: true }).defaultPrevented, 'default action of SHIFT+TAB is prevented').toBe(false);
+      expect($editable.html()).toBe('<p>hello</p>');
+    });
+
+    it('should be left to the browser at maxTextLength', () => {
+      createEditor({ tabDisable: true, maxTextLength: 5 });
+      putCaret('p', 5);
+
+      expect(press('TAB').defaultPrevented, 'default action of TAB is prevented').toBe(false);
+      expect(press('TAB', { shiftKey: true }).defaultPrevented, 'default action of SHIFT+TAB is prevented').toBe(false);
+    });
+
+    it('should insert spaces without tabDisable', () => {
+      createEditor({ tabDisable: false });
+      putCaret('p', 5);
+
+      expect(press('TAB').defaultPrevented, 'default action of TAB is prevented').toBe(true);
+      expect($editable.html()).toBe('<p>hello&nbsp;&nbsp;&nbsp;&nbsp;</p>');
+    });
+
+    it('should move between the cells of a table without tabDisable', () => {
+      createEditor({ tabDisable: false });
+      $editable.html(table);
+      putCaret('td', 0);
+      const cell = () => $(window.getSelection().anchorNode).closest('td').text();
+
+      expect(press('TAB').defaultPrevented, 'default action of TAB is prevented').toBe(true);
+      expect(cell()).toBe('b');
+      expect(press('TAB', { shiftKey: true }).defaultPrevented, 'default action of SHIFT+TAB is prevented').toBe(true);
+      expect(cell()).toBe('a');
+      expect($editable.html()).toBe(table);
+    });
+  });
+
   it('should not run a shortcut prevented by the keydown callback', () => {
     const onKeydown = vi.fn((event) => event.preventDefault());
     createEditor({ callbacks: { onKeydown } });
