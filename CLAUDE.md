@@ -12,6 +12,7 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
 | `pnpm test test/base/core/dom.spec.js` | while editing: one spec, in headless Chromium |
 | `pnpm verify` | before every push: lint, type check and all unit tests, about 15s |
 | `pnpm verify:full` | after touching typing, paste, shortcuts, toolbar, dialogs, styles, or the build: adds build, package check and e2e |
+| `pnpm test:jquery4`, `pnpm test:e2e:jquery4` | after changing how jQuery is used: the same tests with jQuery 4, without Bootstrap 3 and 4, which refuse it |
 | `pnpm dev` | to look at it: open `/examples/summernote-bs5.html` on the printed port |
 
 `pnpm test:e2e` tests `dist/`, not `src/`, so run `pnpm build` first.
@@ -45,7 +46,9 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
   The string form reaches every method of every module, so renaming or removing
   a module method is a breaking change even if nothing in `src` calls it.
 - `$.summernote.*`: `options`, `lang`, `plugins`, `ui`, `dom`, `range`, `lists`,
-  `version`, `interface`.
+  `version`, `interface`. `test/contract/surface` lists every name that a site
+  can reach, and the tests fail when one is gone or new. To accept a change, run
+  `pnpm test test/contract -u` and commit the lists.
 - Callbacks and events. `triggerEvent('image.upload')` calls
   `callbacks.onImageUpload` and triggers `summernote.image.upload`.
 - Plugins: `$.summernote.plugins[name]` is a constructor taking `context`, with
@@ -55,8 +58,9 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
 - Files in `dist/`: `summernote.js` (Bootstrap 3), `summernote-bs4.js`,
   `summernote-bs5.js`, `summernote-lite.js`, each with `.min.js` and `.css`, in
   UMD format.
-- jQuery 3 support. New code also avoids what jQuery 4 removed: `$.now`,
-  `$.trim`, `$.isFunction` and similar.
+- jQuery 3 support, and jQuery 4 with the Bootstrap 5 and Lite styles. New code
+  also avoids what jQuery 4 removed: `$.now`, `$.trim`, `$.isFunction` and
+  similar.
 
 The HTML structure the editing code assumes is described in
 [Document Structure](.github/CONTRIBUTING.md#document-structure).
