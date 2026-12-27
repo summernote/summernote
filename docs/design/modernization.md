@@ -116,28 +116,35 @@ with the namespace `change`, not an event with a dot in its name. So
   `$note.on('summernote.change', ...)`, which listens to `summernote` and looks
   for a namespace that a native event does not have.
 
-Code without jQuery cannot listen, and the modules cannot simply switch to
-`dispatchEvent()`. While both kinds of listeners exist, a bridge has to connect
-them. It is not written yet. What it has to do:
+Code without jQuery could not listen. `src/js/jquery/events.ts` connects them now.
+`triggerEvent()` calls the callback, then `$note.trigger()` as before, and then
+dispatches a `CustomEvent` with the same name on the note. Neither kind of
+listener hears the other event, for the reasons above, so there is nothing to
+filter. The rules, which `test/contract/events.spec.js` checks:
 
-- One `triggerEvent()` reaches the listeners of both kinds, each exactly once.
-  A handler that is attached once is never called twice, also if the event
-  bubbles, if two editors are on a page, or if one is destroyed and created
-  again.
-- Handlers of jQuery get what they get now: the event and then the arguments, in
-  the same order, with jQuery objects where they are today. Namespaces such as
+- One `triggerEvent()` reaches the listeners of both kinds, each exactly once,
+  also if the event bubbles, if two editors are on a page, or if one is destroyed
+  and created again.
+- Handlers of jQuery get what they got before: the event and then the arguments,
+  in the same order, with jQuery objects where they were. Namespaces such as
   `.on('summernote.change.myplugin')` and `.off('.myplugin')` keep working, and
   so do `events` of modules and plugins.
-- Native listeners get the arguments in `event.detail`.
-- The native event has the name `summernote.change`, bubbles as the one of jQuery
-  does, and can be cancelled. `preventDefault()` in a listener of either kind is
-  visible to the other kind and to the code that triggered the event.
-- The callback in `options.callbacks` is still called once, before both, and
-  without an event.
-- An event that a site triggers itself is carried over in the same way or not at
-  all, but never back and forth.
-- Without a listener of the native kind, nothing about the order or the timing
-  of handlers changes.
+- Native listeners get the arguments in `event.detail`, an array.
+- The native event bubbles as the one of jQuery does, and can be cancelled.
+  `triggerEvent()` returns `false` if a listener of either kind prevented the
+  default, like `dispatchEvent()`. It returned nothing before. A native listener
+  sees in `defaultPrevented` what jQuery did. The handlers of jQuery have run by
+  then, so only an event that one kept shows what a native listener did.
+- `stopPropagation()` stops only listeners of the same kind.
+- The callback in `options.callbacks` is called once, before both, and without an
+  event.
+- An event that a site triggers itself is not carried over.
+- `destroy()` leaves native listeners alone, as there is no way to list them. In
+  the Lite style it removes all handlers of `summernote.*` that were bound to the
+  note with jQuery, as before. The Bootstrap styles leave those as well.
+
+The `events` of modules are still bound with jQuery, on purpose: sites call
+`$note.trigger('summernote.change')`, and a textarea takes the contents then.
 
 ### Order
 
@@ -150,7 +157,7 @@ them. It is not written yet. What it has to do:
    paste and shortcuts in place first. Done, see "Editing in place".
 4. Take jQuery out of the core and of `src/js/editing`. Done, together with
    [one definition of blocks](block-rules.md).
-5. Bridge the events, then take jQuery out of the modules and `Context`.
+5. Bridge the events, which is done, then take jQuery out of the modules and `Context`.
 6. Take it out of the UI of the styles. Bootstrap 3 and 4 need it themselves.
 
 ### Risks

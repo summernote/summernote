@@ -2,6 +2,7 @@ import $ from 'jquery';
 import func from './core/func';
 import lists from './core/lists';
 import dom from './jquery/dom';
+import { triggerEvent } from './jquery/events';
 import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from './types';
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;
@@ -161,16 +162,18 @@ export default class Context {
     this.triggerEvent('disable', true);
   }
 
-  triggerEvent(namespace: string, ...args: unknown[]): void;
-  triggerEvent() {
-    const namespace: string = lists.head(arguments);
-    const args = lists.tail(lists.from(arguments));
-
+  /**
+   * Calls the callback `onImageUpload` for `image.upload`, and then the listeners
+   * of `summernote.image.upload`, bound with jQuery or with addEventListener().
+   *
+   * @return {Boolean} false if a listener prevented the default
+   */
+  triggerEvent(namespace: string, ...args: unknown[]): boolean {
     const callback = this.options.callbacks[func.namespaceToCamel(namespace, 'on') as `on${string}`];
     if (callback) {
       callback.apply(this.$note[0], args);
     }
-    this.$note.trigger('summernote.' + namespace, args);
+    return triggerEvent(this.$note, 'summernote.' + namespace, args);
   }
 
   initializeModule(key: string): void {
