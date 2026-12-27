@@ -254,7 +254,7 @@ exports[`Markup of lite > should render an editor with { airMode: false } 1`] = 
         <br>
   <output aria-live="polite" class="note-status-output" role="status">
   <div class="note-statusbar" role="status">
-    <div aria-label="resize" class="note-resizebar">
+    <div aria-label="Resize" class="note-resizebar">
       <div class="note-icon-bar">
       <div class="note-icon-bar">
       <div class="note-icon-bar">
@@ -563,7 +563,7 @@ exports[`Markup of lite > should render dropdown 1`] = `
   <a aria-label="a" class="note-dropdown-item" data-value="a" href="#" role="listitem">
     <b>
       a
-  <a aria-label="b" class="note-dropdown-item" data-value="b" href="#" role="listitem">
+  <a aria-label="b" class="note-dropdown-item" data-option="o" data-value="b" href="#" role="listitem">
     <b>
       B
   <a aria-label="" class="note-dropdown-item" data-value="" href="#" role="listitem">
@@ -971,7 +971,7 @@ exports[`Markup of lite > should render the layout 1`] = `
 # statusbar
 <output aria-live="polite" class="note-status-output custom" role="status">
 <div class="note-statusbar custom" role="status">
-  <div aria-label="resize" class="note-resizebar">
+  <div aria-label="Resize" class="note-resizebar">
     <div class="note-icon-bar">
     <div class="note-icon-bar">
     <div class="note-icon-bar">

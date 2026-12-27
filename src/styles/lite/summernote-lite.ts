@@ -82,7 +82,7 @@ const statusbar = renderer.create(
   [
     '<output class="note-status-output" role="status" aria-live="polite"></output>',
     '<div class="note-statusbar" role="status">',
-    '<div class="note-resizebar" aria-label="resize">',
+    '<div class="note-resizebar" aria-label="Resize">',
     '<div class="note-icon-bar"></div>',
     '<div class="note-icon-bar"></div>',
     '<div class="note-icon-bar"></div>',
@@ -145,9 +145,11 @@ const dropdown = renderer.create<DropdownOptions>('<div class="note-dropdown-men
     ? options.items.map(function(item) {
       const value = typeof item === 'string' ? item : item.value || '';
       const content = options.template ? options.template(item) : item;
+      const option = typeof item === 'object' ? item.option : undefined;
       const $temp = $(
         '<a class="note-dropdown-item" href="#" data-value="' +
             value +
+            (option !== undefined ? '" data-option="' + option : '') +
             '" role="listitem" aria-label="' +
             value +
             '"></a>',
