@@ -7,9 +7,36 @@
 - `tabDisable` does what its name says. It worked the other way round: with `true`, Tab ran the key map, and with `false` it left the editor. The default changes from `false` to `true`, so nothing changes if you do not set it. If you set it, use the opposite value to keep what you have: `false` inserts spaces, and moves between the cells of a table.
 - Links to `javascript:` and `vbscript:` URLs are no longer created by the link dialog, `createLink()` and AutoLink. `codeviewFilter: false` allows them, as it does in the code view.
 - `reset()` clears an editor made from a `<div>`, as it did for a `<textarea>`. It used to bring the original contents back.
+- Formatting no longer depends on the browser, so the markup is the same in all of them. It follows what Chromium wrote, except:
+  - Bold and the other toggles turn off only if all of the selection has them. The toolbar follows the same rule.
+  - A heading or paragraph format gives one block for each paragraph, instead of one with `<br>`. In list items and table cells, the block goes inside.
+  - Alignment is a `text-align` on the block itself, without a `<div>` or an `align` attribute.
+  - Underline and strikethrough go inside of elements with a font size of their own.
+  - A color with transparency is a style instead of an invalid `<font color>`. Unlinking a styled link leaves a `<span>` instead of a `<font>`.
+- `change` fires once for a color, a block format and unlink. It fired twice.
+- HTML from Word, Excel, Outlook, Google Docs and Google Sheets is cleaned when it is pasted: structure, links, colors and alignment stay, fonts, sizes and cell widths go. If the application offers a picture as well, the HTML is used. `cleanPaste: false` leaves pasting to the browser, as before.
+- Undo has a separate step for `code(html)`, the code view, AutoLink, AutoReplace, a hint and resizing an image. AutoReplace now fires `change`, and all of these fire `before.command`.
+- Undo replaces only the nodes that changed, instead of all of them.
+- Turning off a list affects only the selected items. A new list next to one of the other kind no longer joins it. With `tabDisable: false`, Tab and Shift+Tab at the start of a list item change its level instead of inserting spaces.
+- Dragging over cells of a table selects the cells instead of their text. The popover of a table has two more buttons: if you set `popover.table`, add `['merge', ['mergeCells', 'splitCell']]` to get them.
+- The lite build grows from 44 KB to 63 KB (gzip).
+- The code points of some icons in the font changed. Use the `note-icon-*` classes instead of the code points.
 - The editing area is named for screen readers after the label of its `<textarea>`, or "Rich Text Editor". Set `aria-label` on the source element to choose a name. In tests, a search by label can now find the editor as well as the `<textarea>`.
 
+## New feature
+- #4759: Select cells of a table with the mouse, merge and split them (@hackerwins)
+- Clean what is pasted from Word, Excel and Google Docs with the option `cleanPaste` (@hackerwins)
+
+## Improvement
+- Store undo steps as differences, which takes far less memory in long documents (@hackerwins)
+- Let the caret leave a table at the start or end of the document (@hackerwins)
+
 ## Bug Fix
+- #4766: Paste the bullets of Word as a list (@hackerwins)
+- #4640, #4668, #4784: Fix errors, invalid HTML and lost carets when editing nested lists (@hackerwins)
+- #4761: Nest list items with Tab, if `tabDisable` is `false` (@hackerwins)
+- #4713, #4733, #4790, #4807: Fix lost formats, split links and leftover styles when formatting and joining text (@hackerwins)
+- #1759: Fix an error of AutoLink when the text changed since the key was pressed (@hackerwins)
 - Name the code view, the color pickers, and the toolbar buttons without tooltips for screen readers (@hackerwins)
 - Let Tab leave the editor when `maxTextLength` is reached (@hackerwins)
 
