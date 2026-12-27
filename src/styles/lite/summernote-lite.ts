@@ -412,6 +412,9 @@ const palette = renderer.create<PaletteOptions>('<div class="note-color-palette"
   }
   $node.html(contents.join(''));
 
+  if (options.tooltip === false) {
+    return;
+  }
   $node.find('.note-color-btn').each(function() {
     if (options.container && $(options.container as JQuery).length) {
       $(this).data(

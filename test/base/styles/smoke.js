@@ -130,6 +130,27 @@ export default function describeStyle(name, classNames) {
       expect($button.find('.child'), 'children next to contents').toHaveLength(1);
     });
 
+    describe('tooltip of a color', () => {
+      const TOOLTIP = '.tooltip, .note-tooltip';
+
+      function hover($node) {
+        $node[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      }
+
+      it('should show the name', async() => {
+        $note.summernote();
+        hover($note.next().find('.note-color-btn[data-value="#FF0000"]').first());
+        await vi.waitFor(() => expect($(TOOLTIP).text().trim()).toBe('Red'));
+      });
+
+      it('should not show without the option', async() => {
+        $note.summernote({ tooltip: false });
+        hover($note.next().find('.note-color-btn').first());
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect($(TOOLTIP)).toHaveLength(0);
+      });
+    });
+
     it('should restore the DOM by destroy', () => {
       $note.summernote();
       $note.summernote('code', '<p>changed</p>');
