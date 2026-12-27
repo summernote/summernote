@@ -1101,6 +1101,14 @@ export default {
       }
 
       const nativeRng = selection.getRangeAt(0);
+      // After a paste into a new font, WebKit can put the range on the document.
+      // The anchor is still in the pasted text but its offset may count the text before it.
+      const anchor = selection.anchorNode;
+      if (nativeRng.startContainer === document && selection.isCollapsed && dom.isText(anchor)) {
+        const offset = Math.min(selection.anchorOffset, anchor.length);
+        return new WrappedRange(anchor, offset, anchor, offset);
+      }
+
       sc = nativeRng.startContainer;
       so = nativeRng.startOffset;
       ec = nativeRng.endContainer;
