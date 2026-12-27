@@ -253,6 +253,24 @@ test.describe('Tab', () => {
   });
 });
 
+test('reset clears the contents and what undo would bring back', async({ editor, page }) => {
+  await editor.open({ html: '<p>one</p>' });
+  await editor.focus();
+  await editor.type(' two');
+  await page.evaluate(() => window.$('#summernote').summernote('reset'));
+  await editor.expectHtml('<p><br></p>');
+
+  await editor.focus();
+  await editor.undo();
+  await editor.expectHtml('<p><br></p>');
+  await editor.focus();
+  await editor.type('three');
+  await editor.expectHtml('<p>three</p>');
+
+  await page.evaluate(() => window.$('#summernote').summernote('destroy'));
+  expect(await editor.note.innerHTML()).toBe('<p>three</p>');
+});
+
 test.describe('AutoLink', () => {
   test('links an address on Space', async({ editor }) => {
     await editor.open();
