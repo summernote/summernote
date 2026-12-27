@@ -227,3 +227,15 @@ describe('Statusbar', () => {
     expect(count()).toEqual(before);
   });
 });
+
+describe('Dropzone', () => {
+  [false, true].forEach((disableDragAndDrop) => {
+    it(`should be there once after a reset (disableDragAndDrop: ${disableDragAndDrop})`, () => {
+      const context = create({ disableDragAndDrop });
+      context.reset();
+      context.reset();
+      expect(context.layoutInfo.editor.find('.note-dropzone').length).toBe(1);
+      context.destroy();
+    });
+  });
+});
