@@ -91,7 +91,6 @@ export default {
   browserVersion,
   isSupportTouch,
   isFontInstalled: createIsFontInstalledFunc(),
-  isW3CRangeSupport: !!document.createRange,
   inputEventName,
   genericFontFamilies,
   validFontName,

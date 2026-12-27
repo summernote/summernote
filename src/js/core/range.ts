@@ -1,4 +1,3 @@
-import env from './env';
 import func from './func';
 import lists from './lists';
 import dom from './dom';
@@ -17,128 +16,6 @@ export interface BoundaryPoints {
 export interface Bookmark {
   s: { path: number[]; offset: number };
   e: { path: number[]; offset: number };
-}
-
-/** The range of old IE, which the types of the DOM no longer have. */
-interface TextRange {
-  text: string;
-  collapse(toStart?: boolean): void;
-  compareEndPoints(how: string, sourceRange: TextRange): number;
-  duplicate(): TextRange;
-  moveStart(unit: string, count?: number): number;
-  moveToElementText(element: Node): void;
-  parentElement(): Element;
-  select(): void;
-  setEndPoint(how: string, sourceRange: TextRange): void;
-}
-
-type TextRangeBody = HTMLElement & { createTextRange(): TextRange };
-type TextRangeDocument = Document & { selection: { createRange(): TextRange } };
-
-/** `node` is never set, but `createFromSelection` reads it. */
-type TextRangePoint = { cont: Node; offset: number; node?: Node };
-
-/**
- * return boundaryPoint from TextRange, inspired by Andy Na's HuskyRange.js
- *
- * @param {TextRange} textRange
- * @param {Boolean} isStart
- * @return {BoundaryPoint}
- *
- * @see http://msdn.microsoft.com/en-us/library/ie/ms535872(v=vs.85).aspx
- */
-function textRangeToPoint(textRange: TextRange, isStart: boolean): TextRangePoint {
-  let container: Node = textRange.parentElement();
-  let offset;
-
-  const tester = (document.body as TextRangeBody).createTextRange();
-  let prevContainer: Node | undefined;
-  const childNodes: Node[] = lists.from(container.childNodes);
-  for (offset = 0; offset < childNodes.length; offset++) {
-    if (dom.isText(childNodes[offset])) {
-      continue;
-    }
-    tester.moveToElementText(childNodes[offset]);
-    if (tester.compareEndPoints('StartToStart', textRange) >= 0) {
-      break;
-    }
-    prevContainer = childNodes[offset];
-  }
-
-  if (offset !== 0 && dom.isText(childNodes[offset - 1])) {
-    const textRangeStart = (document.body as TextRangeBody).createTextRange();
-    let curTextNode: Node | null = null;
-    textRangeStart.moveToElementText(prevContainer || container);
-    textRangeStart.collapse(!prevContainer);
-    curTextNode = prevContainer ? prevContainer.nextSibling : container.firstChild;
-
-    const pointTester = textRange.duplicate();
-    pointTester.setEndPoint('StartToStart', textRangeStart);
-    let textCount = pointTester.text.replace(/[\r\n]/g, '').length;
-
-    while (textCount > curTextNode!.nodeValue!.length && curTextNode!.nextSibling) {
-      textCount -= curTextNode!.nodeValue!.length;
-      curTextNode = curTextNode!.nextSibling;
-    }
-
-    // [workaround] enforce IE to re-reference curTextNode, hack
-    const dummy = curTextNode!.nodeValue; // eslint-disable-line
-
-    if (isStart && curTextNode!.nextSibling && dom.isText(curTextNode!.nextSibling) &&
-      textCount === curTextNode!.nodeValue!.length) {
-      textCount -= curTextNode!.nodeValue!.length;
-      curTextNode = curTextNode!.nextSibling;
-    }
-
-    container = curTextNode!;
-    offset = textCount;
-  }
-
-  return {
-    cont: container,
-    offset: offset,
-  };
-}
-
-/**
- * return TextRange from boundary point (inspired by google closure-library)
- * @param {BoundaryPoint} point
- * @return {TextRange}
- */
-function pointToTextRange(point: BoundaryPoint): TextRange {
-  const textRangeInfo = function(container: Node, offset: number): { node: Node; collapseToStart: boolean; offset: number } {
-    let node: Node, isCollapseToStart: boolean;
-
-    if (dom.isText(container)) {
-      const prevTextNodes: Node[] = dom.listPrev(container, func.not(dom.isText));
-      const prevContainer = lists.last(prevTextNodes)!.previousSibling;
-      node = prevContainer || container.parentNode!;
-      offset += lists.sum(lists.tail(prevTextNodes), dom.nodeLength);
-      isCollapseToStart = !prevContainer;
-    } else {
-      node = container.childNodes[offset] || container;
-      if (dom.isText(node)) {
-        return textRangeInfo(node, 0);
-      }
-
-      offset = 0;
-      isCollapseToStart = false;
-    }
-
-    return {
-      node: node,
-      collapseToStart: isCollapseToStart,
-      offset: offset,
-    };
-  };
-
-  const textRange = (document.body as TextRangeBody).createTextRange();
-  const info = textRangeInfo(point.node, point.offset);
-
-  textRange.moveToElementText(info.node);
-  textRange.collapse(info.collapseToStart);
-  textRange.moveStart('character', info.offset);
-  return textRange;
 }
 
 /** The node before it on the line, also if it is the first one in an inline element. */
@@ -293,26 +170,12 @@ class WrappedRange {
 
   // nativeRange: get nativeRange from sc, so, ec, eo
   nativeRange(): Range {
-    if (env.isW3CRangeSupport) {
-      const w3cRange = document.createRange();
-      // the nodes may have become shorter since the range was made
-      w3cRange.setStart(this.sc, Math.min(this.so, dom.nodeLength(this.sc)));
-      w3cRange.setEnd(this.ec, Math.min(this.eo, dom.nodeLength(this.ec)));
+    const nativeRng = document.createRange();
+    // the nodes may have become shorter since the range was made
+    nativeRng.setStart(this.sc, Math.min(this.so, dom.nodeLength(this.sc)));
+    nativeRng.setEnd(this.ec, Math.min(this.eo, dom.nodeLength(this.ec)));
 
-      return w3cRange;
-    } else {
-      const textRange = pointToTextRange({
-        node: this.sc,
-        offset: this.so,
-      });
-
-      textRange.setEndPoint('EndToEnd', pointToTextRange({
-        node: this.ec,
-        offset: this.eo,
-      }));
-
-      return textRange as unknown as Range;
-    }
+    return nativeRng;
   }
 
   getPoints(): BoundaryPoints {
@@ -343,15 +206,11 @@ class WrappedRange {
    */
   select() {
     const nativeRng = this.nativeRange();
-    if (env.isW3CRangeSupport) {
-      const selection = document.getSelection()!;
-      if (selection.rangeCount > 0) {
-        selection.removeAllRanges();
-      }
-      selection.addRange(nativeRng);
-    } else {
-      (nativeRng as unknown as TextRange).select();
+    const selection = document.getSelection()!;
+    if (selection.rangeCount > 0) {
+      selection.removeAllRanges();
     }
+    selection.addRange(nativeRng);
 
     return this;
   }
@@ -870,8 +729,7 @@ class WrappedRange {
    * @return {String}
    */
   toString(): string {
-    const nativeRng = this.nativeRange();
-    return env.isW3CRangeSupport ? nativeRng.toString() : (nativeRng as unknown as TextRange).text;
+    return this.nativeRange().toString();
   }
 
   /**
@@ -1089,46 +947,17 @@ export default {
   },
 
   createFromSelection: function(): WrappedRange | null {
-    let sc: Node, so: number, ec: Node, eo: number;
-    if (env.isW3CRangeSupport) {
-      const selection = document.getSelection();
-      if (!selection || selection.rangeCount === 0) {
-        return null;
-      } else if (dom.isBody(selection.anchorNode)) {
-        // Firefox: returns entire body as range on initialization.
-        // We won't never need it.
-        return null;
-      }
-
-      const nativeRng = selection.getRangeAt(0);
-      sc = nativeRng.startContainer;
-      so = nativeRng.startOffset;
-      ec = nativeRng.endContainer;
-      eo = nativeRng.endOffset;
-    } else { // IE8: TextRange
-      const textRange = (document as TextRangeDocument).selection.createRange();
-      const textRangeEnd = textRange.duplicate();
-      textRangeEnd.collapse(false);
-      const textRangeStart = textRange;
-      textRangeStart.collapse(true);
-
-      let startPoint = textRangeToPoint(textRangeStart, true);
-      let endPoint = textRangeToPoint(textRangeEnd, false);
-
-      // same visible point case: range was collapsed.
-      if (dom.isText(startPoint.node) && dom.isLeftEdgePoint(startPoint as BoundaryPoint) &&
-        (dom as unknown as { isTextNode: NodePredicate }).isTextNode(endPoint.node!) && dom.isRightEdgePoint(endPoint as BoundaryPoint) &&
-        endPoint.node!.nextSibling === startPoint.node) {
-        startPoint = endPoint;
-      }
-
-      sc = startPoint.cont;
-      so = startPoint.offset;
-      ec = endPoint.cont;
-      eo = endPoint.offset;
+    const selection = document.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      return null;
+    } else if (dom.isBody(selection.anchorNode)) {
+      // Firefox: returns entire body as range on initialization.
+      // We won't never need it.
+      return null;
     }
 
-    return new WrappedRange(sc, so, ec, eo);
+    const { startContainer, startOffset, endContainer, endOffset } = selection.getRangeAt(0);
+    return new WrappedRange(startContainer, startOffset, endContainer, endOffset);
   },
 
   /**
