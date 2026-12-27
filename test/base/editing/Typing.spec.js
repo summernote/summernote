@@ -6,7 +6,8 @@
 /* jshint unused: false */
 /* jshint -W101 */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { markSelection, selectMarks } from '/test/util';
 import $ from 'jquery';
 import range from '@/js/core/range';
 import Typing from '@/js/editing/Typing';
@@ -92,6 +93,77 @@ describe('base:editing.Style', () => {
           typing(2).insertParagraph($editable, range.create($editable.find('p')[0], 0));
 
           check('<p><br></p><p>a</p>');
+        });
+      });
+
+      describe('in lists', () => {
+        let $editable;
+
+        /** Press Enter at the | in the markup, which is where the result has it again. */
+        function enter(html) {
+          $editable = $('<div class="note-editable"></div>').html(html).appendTo('body');
+          selectMarks($editable[0]);
+          typing(2).insertParagraph($editable[0]);
+          return markSelection($editable[0]);
+        }
+
+        afterEach(() => $editable.remove());
+
+        [
+          {
+            name: 'move an empty nested item one level up',
+            html: '<ul><li>a<ul><li>b</li><li>|<br></li></ul></li><li>c</li></ul>',
+            expected: '<ul><li>a<ul><li>b</li></ul></li><li>|<br></li><li>c</li></ul>',
+          },
+          {
+            name: 'keep the level of the items behind it',
+            html: '<ul><li>a<ul><li>b</li><li>|<br></li><li>c</li></ul></li></ul>',
+            expected: '<ul><li>a<ul><li>b</li></ul></li><li>|<br><ul><li>c</li></ul></li></ul>',
+          },
+          {
+            name: 'leave the list on an empty item of the first level',
+            html: '<ul><li>a</li><li>|<br></li><li>b</li></ul>',
+            expected: '<ul><li>a</li></ul><p>|<br></p><ul><li>b</li></ul>',
+          },
+          {
+            name: 'leave the list on an empty item without a <br>',
+            html: '<ul><li>a</li><li>|</li></ul>',
+            expected: '<ul><li>a</li></ul><p>|<br></p>',
+          },
+          {
+            name: 'leave the list on an empty paragraph in an item',
+            html: '<ul><li><p>a</p></li><li><p>|<br></p></li></ul>',
+            expected: '<ul><li><p>a</p></li></ul><p>|<br></p>',
+          },
+          {
+            name: 'make an item of an empty paragraph at the end of one',
+            html: '<ul><li><p>a</p><p>|<br></p></li></ul>',
+            expected: '<ul><li><p>a</p></li><li><p>|<br></p></li></ul>',
+          },
+          {
+            name: 'not take an item for empty because of its last element',
+            html: '<ul><li>a<b>|<br></b></li></ul>',
+            expected: '<ul><li>a</li><li><b>|<br></b></li></ul>',
+          },
+          {
+            name: 'take the sublist along at the end of an inline element',
+            html: '<ul><li><b>a|</b><ul><li>b</li></ul></li></ul>',
+            expected: '<ul><li><b>a</b></li><li><b>|<br></b><ul><li>b</li></ul></li></ul>',
+          },
+          {
+            name: 'split the text in a cell, not the item around the table',
+            html: '<ul><li><table><tbody><tr><td>a|</td></tr></tbody></table></li></ul>',
+            expected: '<ul><li><table><tbody><tr><td><p>a</p><p>|<br></p></td></tr></tbody></table></li></ul>',
+          },
+          {
+            name: 'leave a list alone that follows text without a paragraph',
+            html: 'a|<ul><li>b</li></ul>',
+            expected: '<p>a</p><p>|<br></p><ul><li>b</li></ul>',
+          },
+        ].forEach(({ name, html, expected }) => {
+          it(`should ${name}`, () => {
+            expect(enter(html)).toBe(expected);
+          });
         });
       });
     });

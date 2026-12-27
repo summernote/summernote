@@ -1,10 +1,16 @@
 import $ from 'jquery';
 import dom from '../core/dom';
+import lists from '../core/lists';
 import range from '../core/range';
 import Bullet from '../editing/Bullet';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { Settings } from '../types';
+
+function isBehind(node: Node, rng: WrappedRange): boolean {
+  return dom.position(node) >= rng.so && node.parentNode === rng.sc ||
+    !!(rng.sc.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING && !rng.sc.contains(node));
+}
 
 /**
  * @class editing.Typing
@@ -64,11 +70,10 @@ export default class Typing {
     let nextPara: Node;
     // on paragraph: split paragraph
     if (splitRoot) {
-      // if it is an empty line with li
-      if (dom.isLi(splitRoot) && (dom.isEmpty(splitRoot) || dom.deepestChildIsEmpty(splitRoot))) {
-        // toggle UL/OL and escape
-        this.bullet.toggleList(splitRoot.parentNode!.nodeName);
-        return;
+      // on an empty line of a list: leave the item
+      const left = this.bullet.leaveItem(splitRoot);
+      if (left) {
+        nextPara = left;
       } else {
         // Browsers keep a <br> after inline elements to hold an empty line open. It
         // shows nothing once there is text, but would become a line of its own.
@@ -102,7 +107,14 @@ export default class Typing {
             parent!.insertBefore(nextPara, next); // There's no split if we were at the end of the blockquote
           }
         } else {
+          // The sublist of an item goes to the new one as a whole, or the split
+          // at the end of the text would be in its first item.
+          const sublist = dom.isLi(splitRoot) &&
+            lists.from(splitRoot.childNodes).find((node) => dom.isList(node) && isBehind(node, rng!));
+          const tail = sublist ? dom.listNext(sublist) : [];
+          tail.forEach((node) => splitRoot.removeChild(node));
           nextPara = dom.splitTree(splitRoot, rng.getStartPoint())!;
+          dom.appendChildNodes(nextPara, tail);
 
           // not a blockquote, just insert the paragraph
           let emptyAnchors = dom.listDescendant(splitRoot, dom.isEmptyAnchor);

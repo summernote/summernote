@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { select } from '/test/util';
+import { markSelection, select, selectMarks } from '/test/util';
 import $ from 'jquery';
 import Bullet from '@/js/editing/Bullet';
 
@@ -46,6 +46,122 @@ describe('Bullet', () => {
     it('should move several items with whitespace between them', () => {
       expect(indent('<ul>\n<li>one</li>\n<li>two</li>\n<li>three</li>\n</ul>', 'two', 'three'))
         .toBe('<ul>\n<li>one<ul><li>two</li><li>three</li></ul></li>\n\n\n</ul>');
+    });
+  });
+
+  /** Run the command on the selection between the | in the markup, which the result has as well. */
+  function run(command, html) {
+    $editable = $('<div class="note-editable" contenteditable="true"></div>').html(html).appendTo('body');
+    selectMarks($editable[0]);
+    new Bullet()[command]($editable[0]);
+    return markSelection($editable[0]);
+  }
+
+  const ul = 'insertUnorderedList';
+  const ol = 'insertOrderedList';
+
+  [
+    // off
+    [ul, 'turn off the first item', '<ul><li>|a</li><li>b</li></ul>', '<p>|a</p><ul><li>b</li></ul>'],
+    [ul, 'turn off an item in the middle', '<ul><li>a</li><li>|b</li><li>c</li></ul>', '<ul><li>a</li></ul><p>|b</p><ul><li>c</li></ul>'],
+    [
+      ul, 'turn off a nested item',
+      '<ul><li>a<ul><li>b|</li></ul></li></ul><p>c</p>',
+      '<ul><li>a</li></ul><p>b|</p><p>c</p>',
+    ],
+    [
+      ul, 'turn off a nested item between others',
+      '<ul><li>a<ul><li>b</li><li>c|</li><li>d</li></ul></li><li>e</li></ul>',
+      '<ul><li>a<ul><li>b</li></ul></li></ul><p>c|</p><ul><li>d</li><li>e</li></ul>',
+    ],
+    [
+      ul, 'turn off an item, but not its sublist',
+      '<ul><li>a|<ul><li>b</li></ul></li><li>c</li></ul>',
+      '<p>a|</p><ul><li>b</li><li>c</li></ul>',
+    ],
+    [
+      ul, 'turn off a whole nested list',
+      '<ul><li>|a<ul><li>b</li><li>c</li></ul></li><li>d|</li></ul>',
+      '<p>|a</p><p>b</p><p>c</p><p>d|</p>',
+    ],
+    [
+      ul, 'turn off the selected items on several levels only',
+      '<ul><li>a<ul><li>b</li><li>|c</li></ul></li><li>d|</li><li>e</li></ul>',
+      '<ul><li>a<ul><li>b</li></ul></li></ul><p>|c</p><p>d|</p><ul><li>e</li></ul>',
+    ],
+    [ul, 'turn off an empty item', '<ul><li>a</li><li>|<br></li></ul>', '<ul><li>a</li></ul><p>|<br></p>'],
+    [ul, 'keep the paragraphs of an item', '<ul><li><p>|a</p><p>b|</p></li></ul>', '<p>|a</p><p>b|</p>'],
+    [ul, 'keep the attributes of an item', '<ul><li class="x" style="color: red;">|a</li></ul>', '<p class="x" style="color: red;">|a</p>'],
+    [ul, 'turn off a list in a cell', '<table><tbody><tr><td><ul><li>|a</li></ul></td></tr></tbody></table>', '<table><tbody><tr><td><p>|a</p></td></tr></tbody></table>'],
+    [ul, 'turn off a list right in a list', '<ul><li>|a</li><ul><li>b|</li></ul></ul>', '<p>|a</p><p>b|</p>'],
+    [ul, 'leave no list without items', '<ul>\n<li>|a</li>\n</ul>', '<p>|a</p>'],
+    [ul, 'turn off an item without a list', '<li>|a</li>', '<p>|a</p>'],
+    [
+      ul, 'keep the text after a sublist in its place',
+      '<ul><li>a<ul><li>|b</li></ul>c</li></ul>',
+      '<ul><li>a</li></ul><p>|b<br>c</p>',
+    ],
+
+    // other kind
+    [ol, 'change the kind of a list', '<ul><li>|a</li><li>b</li></ul>', '<ol><li>|a</li><li>b</li></ol>'],
+    [ol, 'change the kind of a nested list only', '<ul><li>a<ul><li>|b</li></ul></li></ul>', '<ul><li>a<ol><li>|b</li></ol></li></ul>'],
+    [
+      ol, 'change the kind of the lists on several levels',
+      '<ul><li>|a<ul><li>b|</li></ul></li></ul>',
+      '<ol><li>|a<ol><li>b|</li></ol></li></ol>',
+    ],
+    [ol, 'change the kind of a list with paragraphs in it', '<ul><li><p>|a</p></li><li><p>b|</p></li></ul>', '<ol><li><p>|a</p></li><li><p>b|</p></li></ol>'],
+    [
+      ol, 'keep the attributes of a list, but not its marker',
+      '<ul class="x" type="disc" style="color: red; list-style-type: disc;"><li style="list-style-type: disc;">|a</li></ul>',
+      '<ol class="x" style="color: red;"><li>|a</li></ol>',
+    ],
+
+    // on
+    [ul, 'make an item of a paragraph', '<p>|a</p><p>b</p>', '<ul><li>|a</li></ul><p>b</p>'],
+    [ul, 'keep the attributes of a paragraph', '<p id="i" class="x" style="text-align: center;">|a</p>', '<ul><li id="i" class="x" style="text-align: center;">|a</li></ul>'],
+    [ul, 'make a list of paragraphs in a <div>', '<div><p>|a</p><p>b|</p></div>', '<div><ul><li>|a</li><li>b|</li></ul></div>'],
+    [ul, 'make a list of text next to a paragraph in a <div>', '<div>|a<p>b|</p></div>', '<div><ul><li>|a</li><li>b|</li></ul></div>'],
+    [ul, 'add a paragraph to the lists around it', '<ul><li>a</li></ul><p>|b</p><ul><li>c</li></ul>', '<ul><li>a</li><li>|b</li><li>c</li></ul>'],
+    [ul, 'not add a paragraph to a list of the other kind', '<ol><li>a</li></ol><p>|b</p>', '<ol><li>a</li></ol><ul><li>|b</li></ul>'],
+    [ul, 'make one list of a paragraph and an item', '<p>|a</p><ul><li>b|</li></ul>', '<ul><li>|a</li><li>b|</li></ul>'],
+    [ul, 'make one list of a paragraph and an item of the other kind', '<ol><li>|a</li></ol><p>b|</p>', '<ul><li>|a</li><li>b|</li></ul>'],
+    [ul, 'keep the order around a line', '<p>|a</p><hr><p>b|</p>', '<ul><li>|a</li></ul><hr><ul><li>b|</li></ul>'],
+    [
+      ul, 'make a list in each cell',
+      '<table><tbody><tr><td>|a</td><td>b|</td></tr></tbody></table>',
+      '<table><tbody><tr><td><ul><li>|a</li></ul></td><td><ul><li>b|</li></ul></td></tr></tbody></table>',
+    ],
+    [ul, 'leave out the next line, at the start of which a triple click ends', '<p>|a</p><p>|b</p>', '<ul><li>|a</li></ul><p>|b</p>'],
+    [ul, 'make a list of text without a paragraph next to a list', 'a|<ul><li>b</li></ul>', '<ul><li>a|</li><li>b</li></ul>'],
+    [ul, 'make an item in an empty editor', '|', '<ul><li>|<br></li></ul>'],
+
+    // indent
+    ['indent', 'move an item with its sublist once', '<ul><li>a</li><li>|b<ul><li>c|</li></ul></li></ul>', '<ul><li>a<ul><li>|b<ul><li>c|</li></ul></li></ul></li></ul>'],
+    [
+      'indent', 'not move the parent of the selected items',
+      '<ul><li>a<ul><li>b</li><li>|c</li></ul></li><li>d|</li></ul>',
+      '<ul><li>a<ul><li>b<ul><li>|c</li></ul></li><li>d|</li></ul></li></ul>',
+    ],
+    ['indent', 'move an item with paragraphs in it', '<ul><li><p>a</p></li><li><p>|b</p></li></ul>', '<ul><li><p>a</p><ul><li><p>|b</p></li></ul></li></ul>'],
+    ['indent', 'move an item behind a list right in the list', '<ul><li>a</li><ul><li>b</li></ul><li>|c</li></ul>', '<ul><li>a<ul><li>b</li><li>|c</li></ul></li></ul>'],
+    ['indent', 'indent paragraphs and items', '<ul><li>a</li><li>|b</li></ul><p>c|</p>', '<ul><li>a<ul><li>|b</li></ul></li></ul><p style="margin-left: 25px;">c|</p>'],
+
+    // outdent
+    ['outdent', 'keep the order of nested items', '<ul><li>a<ul><li>|b</li><li>c|</li><li>d</li></ul></li></ul>', '<ul><li>a</li><li>|b</li><li>c|<ul><li>d</li></ul></li></ul>'],
+    ['outdent', 'take an item with a sublist out of the list', '<ul><li>|a<ul><li>b</li></ul></li></ul>', '<p>|a</p><ul><li>b</li></ul>'],
+    ['outdent', 'move the selected items on several levels', '<ul><li>a<ul><li>|b</li></ul></li><li>c|</li></ul>', '<ul><li>a</li><li>|b</li></ul><p>c|</p>'],
+    [
+      'outdent', 'add the items behind it to its own sublist',
+      '<ol><li>a<ol><li>|b<ol><li>c</li></ol></li><li>d</li></ol></li></ol>',
+      '<ol><li>a</li><li>|b<ol><li>c</li><li>d</li></ol></li></ol>',
+    ],
+    ['outdent', 'keep the text after a sublist in its place', '<ul><li>a<ul><li>|b</li></ul>c</li></ul>', '<ul><li>a</li><li>|b<br>c</li></ul>'],
+  ].forEach(([command, name, html, expected]) => {
+    it(`${command} should ${name}`, () => {
+      expect(run(command, html)).toBe(expected);
+      // what a parser changes was not valid
+      expect($('<div></div>').html($editable.html()).html()).toBe($editable.html());
     });
   });
 });
