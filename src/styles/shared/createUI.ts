@@ -226,7 +226,8 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
 
     toggleBtn($btn, isEnable) {
       $btn.toggleClass('disabled', !isEnable);
-      $btn.attr('disabled', !isEnable as unknown as string);
+      // jQuery 4 would write "true" for a boolean
+      $btn.attr('disabled', isEnable ? null : 'disabled');
       $btn.closest('.note-toolbar').each((idx, toolbar) => updateTabStop($(toolbar)));
     },
 
