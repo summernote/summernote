@@ -74,4 +74,18 @@ describe('AutoLink', () => {
     expect($editable.find('a')).toHaveLength(1);
     expect($editable.find('a').text()).toBe('www.summernote.org/?a=1&copy=2');
   });
+
+  it('should not link a script', () => {
+    ['javascript://%0aalert(1)', 'JavaScript://%0aalert(1)', 'vbscript://%0aalert(1)'].forEach((text) => {
+      typeAfter(text, 'SPACE');
+      expect($editable.html()).toBe(`<p>${text}</p>`);
+    });
+  });
+
+  it('should link a script if the filter of the code view lets it through', () => {
+    [{ codeviewFilter: false }, { codeviewFilterRegex: /<object>/g }].forEach((options) => {
+      typeAfter('javascript://%0aalert(1)', 'SPACE', { options });
+      expect($editable.find('a').attr('href')).toBe('javascript://%0aalert(1)');
+    });
+  });
 });

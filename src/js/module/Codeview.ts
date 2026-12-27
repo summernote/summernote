@@ -1,6 +1,6 @@
 import dom from '../core/dom';
 import key from '../core/key';
-import disarm from '../core/disarm';
+import disarm, { isScriptAllowed } from '../core/disarm';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -129,8 +129,7 @@ export default class CodeView {
       });
     }
 
-    // A site can allow scripts with its own regex.
-    if (['<script src="a.js"></script>', '<script>a()</script>'].some((script) => /<script/i.test(filter(script)))) {
+    if (isScriptAllowed(this.options)) {
       return value;
     }
     return disarm(value, (name, src, tag) => {

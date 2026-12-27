@@ -97,3 +97,37 @@ test('adds a row to a pasted table without running its attributes', async({ edit
   expect(await isExecuted(page)).toBe(false);
   await expect(editor.editable.locator('img')).toHaveCount(0);
 });
+
+test('makes no link to a script in the link dialog', async({ editor, page }) => {
+  await editor.open({ html: '<p>text</p>', options: { height: 200 }, record: ['onChange'] });
+  await editor.focus();
+  await editor.selectLeft(4);
+  const link = async(url) => {
+    await editor.button('link').click();
+    const dialog = page.locator('.link-dialog');
+    await dialog.locator('.note-link-url').fill(url);
+    await dialog.locator('.note-link-btn').click();
+    await expect(dialog).toBeHidden();
+  };
+
+  await link('JavaScript:window.executed=true');
+  await editor.expectHtml('<p>text</p>');
+  expect(await editor.calls('onChange')).toEqual([]);
+
+  // The text is still selected, so the next try links it.
+  await link('https://example.com/');
+  await expect(editor.editable.locator('a')).toHaveAttribute('href', 'https://example.com/');
+  await expect(editor.editable.locator('a')).toHaveText('text');
+  await editor.undo();
+  await editor.expectHtml('<p>text</p>');
+});
+
+test('leaves a typed script url as text', async({ editor }) => {
+  await editor.open({ options: { height: 200 } });
+  await editor.focus();
+  await editor.type('javascript://%0awindow.executed=true www.example.com ');
+
+  await expect(editor.editable.locator('a')).toHaveCount(1);
+  await expect(editor.editable.locator('a')).toHaveAttribute('href', 'http://www.example.com');
+  await expect(editor.editable).toContainText('javascript://%0awindow.executed=true www.example.com');
+});

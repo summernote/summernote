@@ -5,6 +5,7 @@ import func from '../core/func';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import range from '../core/range';
+import { isForbiddenLink } from '../core/disarm';
 import { readFileAsDataURL, createImage } from '../core/async';
 import History from '../editing/History';
 import Style from '../editing/Style';
@@ -312,14 +313,8 @@ export default class Editor {
       });
     });
 
-    /**
-     * create link (command)
-     *
-     * @param {Object} linkInfo
-     */
-    this.createLink = this.wrapCommand((linkInfo) => {
+    const insertLink = this.wrapCommand((linkInfo: LinkOptions, linkUrl: string) => {
       const rel: string[] = [];
-      let linkUrl = linkInfo.url;
       const linkText = linkInfo.text;
       const isNewWindow = linkInfo.isNewWindow;
       if (this.options.linkAddNoReferrer) {
@@ -334,17 +329,6 @@ export default class Editor {
         return;
       }
       const isTextChanged = rng.toString() !== linkText;
-
-      // handle spaced urls from input
-      if (typeof linkUrl === 'string') {
-        linkUrl = linkUrl.trim();
-      }
-
-      if (this.options.onCreateLink) {
-        linkUrl = this.options.onCreateLink(linkUrl);
-      } else {
-        linkUrl = this.checkLinkUrl(linkUrl);
-      }
 
       let anchors: Node[] = [];
       if (isTextChanged) {
@@ -377,6 +361,31 @@ export default class Editor {
         );
       }
     });
+
+    /**
+     * create link (command), but none that runs a script
+     *
+     * @param {Object} linkInfo
+     */
+    this.createLink = (linkInfo) => {
+      let linkUrl = linkInfo.url;
+
+      // handle spaced urls from input
+      if (typeof linkUrl === 'string') {
+        linkUrl = linkUrl.trim();
+      }
+
+      if (this.options.onCreateLink) {
+        linkUrl = this.options.onCreateLink(linkUrl);
+      } else {
+        linkUrl = this.checkLinkUrl(linkUrl);
+      }
+
+      // before the command starts, as that would add an undo step
+      if (!isForbiddenLink(linkUrl, this.options)) {
+        insertLink.call(this, linkInfo, linkUrl);
+      }
+    };
 
     /**
      * setting color
