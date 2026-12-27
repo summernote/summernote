@@ -1,4 +1,3 @@
-import $ from 'jquery';
 import lists from '../core/lists';
 import key from '../core/key';
 import { isForbiddenLink } from '../core/disarm';
@@ -58,9 +57,11 @@ export default class AutoLink {
       const urlText = this.options.showDomainOnlyForAutolink ?
         keyword.replace(/^(?:https?:\/\/)?(?:tel?:?)?(?:mailto?:?)?(?:xmpp?:?)?(?:www\.)?/i, '').split('/')[0]
         : keyword;
-      const node = $('<a></a>').text(urlText).attr('href', link)[0];
+      const node = document.createElement('a');
+      node.textContent = urlText;
+      node.setAttribute('href', link);
       if (this.context.options.linkTargetBlank) {
-        $(node).attr('target', '_blank');
+        node.setAttribute('target', '_blank');
       }
 
       this.context.invoke('editor.beforeCommand');

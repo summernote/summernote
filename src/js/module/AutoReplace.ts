@@ -1,4 +1,3 @@
-import $ from 'jquery';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import key from '../core/key';
@@ -62,14 +61,14 @@ export default class AutoReplace {
     const keyword = word.toString();
     this.options.match!(keyword, (match) => {
       if (match && this.isActive && word.toString() === keyword) {
-        let node: Node | '' | undefined = '';
+        let node: Node | undefined;
 
         if (typeof match === 'string') {
           node = dom.createText(match);
-        } else if (match instanceof $) {
-          node = (match as JQuery)[0];
         } else if (match instanceof Node) {
           node = match;
+        } else {
+          node = match[0]; // of a jQuery object
         }
 
         if (!node) return;

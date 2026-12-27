@@ -1,8 +1,8 @@
-import $ from 'jquery';
 import { isSection } from '../core/blocks';
 import dom from '../core/dom';
 import key from '../core/key';
 import lists from '../core/lists';
+import { createElementFrom } from '../core/markup';
 import range from '../core/range';
 import type Context from '../Context';
 import type { EventHandler } from '../types';
@@ -189,7 +189,7 @@ export default class TableCaret {
 
   private leave(edge: Node, isForward: boolean) {
     this.editor.history.openStep(); // which the text typed in the paragraph belongs to
-    const para = $(dom.emptyPara)[0];
+    const para = createElementFrom(dom.emptyPara);
     this.editable.insertBefore(para, isForward ? edge.nextSibling : edge);
     this.para = para;
     this.editor.setLastRange(range.create(para, 0).select());

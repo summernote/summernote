@@ -343,6 +343,44 @@ describe('Callbacks and events', () => {
     });
   });
 
+  // .trigger() reaches only what was bound with jQuery, so these listeners of the
+  // editor have to stay that way.
+  describe('triggered by a site with jQuery', () => {
+    it('should reach the editable', async() => {
+      const callbacks = { onChange: vi.fn(), onKeydown: vi.fn(), onFocus: vi.fn(), onPaste: vi.fn() };
+      $note.summernote({ callbacks });
+      $editable = $note.next().find('.note-editable');
+      $editable.html('<p>set</p>').trigger('input');
+      await vi.waitFor(() => expect(callbacks.onChange).toHaveBeenCalledTimes(1));
+      expect(callbacks.onChange.mock.lastCall[0]).toBe('<p>set</p>');
+      $editable.trigger($.Event('keydown', { keyCode: 65 }));
+      expect(callbacks.onKeydown).toHaveBeenCalledTimes(1);
+
+      $editable.trigger('focus');
+      callbacks.onFocus.mockClear();
+      $editable[0].focus(); // which does nothing, as it has the focus
+      expect(callbacks.onFocus).not.toHaveBeenCalled();
+      $editable.trigger('focus');
+      expect(callbacks.onFocus).toHaveBeenCalledTimes(1);
+    });
+
+    it('should reach the code view', () => {
+      const onChangeCodeview = vi.fn();
+      $note.summernote({ callbacks: { onChangeCodeview } }).summernote('codeview.activate');
+      $note.next().find('.note-codable').val('<p>set</p>').trigger('input');
+      expect(onChangeCodeview.mock.lastCall[0]).toBe('<p>set</p>');
+    });
+
+    it('should reach the window', () => {
+      $note.summernote().summernote('fullscreen.toggle');
+      $editable = $note.next().find('.note-editable');
+      const { height } = $editable[0].style;
+      $editable[0].style.height = '1px';
+      $(window).trigger('resize');
+      expect($editable[0].style.height).toBe(height);
+    });
+  });
+
   // The name has a dot, which is a namespace to jQuery and part of the name here.
   describe('bound with addEventListener', () => {
     const removals = [];

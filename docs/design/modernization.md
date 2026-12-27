@@ -1,8 +1,8 @@
 # Modernization
 
 Status: In progress. Editing without `execCommand` is done, and `src/js/core` and
-`src/js/editing` work without jQuery. The modules, `Context` and the styles still
-use it.
+`src/js/editing` work without jQuery, and so do six modules. The other modules,
+`Context` and the styles still use it.
 
 ## Problem
 
@@ -36,7 +36,8 @@ Replace the parts in place, behind the current API, and release as we go.
 1. **jQuery-free core.** Move `src/js/core`, then `src/js/editing`, then the
    modules to plain DOM APIs. Imports only go one way (core, editing, module),
    so each layer can be finished before the next. The first two are done, and
-   ESLint keeps them so. The modules, `Context` and the UI are not.
+   ESLint keeps them so. The modules are done in part, see "The modules".
+   `Context` and the UI are not.
 2. **jQuery adapter.** `$().summernote()` stays as a thin layer over the core. It
    keeps passing jQuery objects where callbacks, events and plugins get them
    today. See "The adapter".
@@ -84,6 +85,7 @@ get what they need from outside.
 | `async.ts` | `insertImage()` returns a promise of jQuery, with `.fail()` and `.done()` |
 | `accessibleName.ts` | Names the editing area after `$note` |
 | `disarm.ts` | Gives `core/disarm.ts` the parser of `.html()`. The check has to read markup like what renders it, so this stays while anything here or on a site uses `.html()` |
+| `events.ts` | Triggers an event for listeners of jQuery and of the browser, see "Events" |
 | `release.ts` | Drops handlers and data of nodes that are removed for good, as `.remove()` does and the browser does not |
 
 What to know when more code moves:
@@ -146,6 +148,31 @@ filter. The rules, which `test/contract/events.spec.js` checks:
 The `events` of modules are still bound with jQuery, on purpose: sites call
 `$note.trigger('summernote.change')`, and a textarea takes the contents then.
 
+### The modules
+
+`AutoLink`, `AutoReplace`, `AutoSync`, `CellSelection`, `Clipboard` and
+`TableCaret` do not import jQuery, and ESLint keeps them so. They still get jQuery
+objects from `layoutInfo` and events of jQuery from `Context`, and `Clipboard` and
+`CellSelection` bind to the editable with them.
+
+The others keep it for what sites can see, so replacing calls inside of them would
+be a risk without getting rid of the import:
+
+| What | Where | Why it stays |
+| --- | --- | --- |
+| Listeners on the note, the editable, the code view and the window | `Context`, `Editor`, `Codeview`, `Fullscreen`, `Toolbar` | Sites call `.trigger('input')` on the editable or `$(window).trigger('resize')`. `addEventListener()` does not hear that. `test/contract/events.spec.js` checks it, and fails for `Fullscreen` with a native listener |
+| `.trigger('focus')` | `Editor`, `Codeview` | It calls the handlers of jQuery even if the element has the focus already, so `summernote.focus` is triggered. `focus()` does nothing then |
+| Fields with jQuery objects | `$dropzone`, `$handle`, `$placeholder`, `$window`, `$document` | Reachable by `context.modules`, and jQuery is what creates them |
+| `.data()` | `cmEditor` on the code view, `target` and `ratio` for images | Sites read `$('.note-codable').data('cmEditor')`. The image popover and `resizeTo()` take jQuery objects |
+| Arguments of callbacks | `Editor`: `media.delete`, `onApplyCustomStyle`, `insertImage()` | They are jQuery objects, also empty ones |
+| Calls on nothing | `Editor`: `resize()`, `floatMe()`, `removeMedia()` | Without a target, jQuery does nothing where the DOM throws. `attr('href', undefined)` leaves the link alone if `onCreateLink` returns nothing |
+| `.height()`, `.width()` | `Statusbar`, `Dropzone`, `Codeview`, `Fullscreen` | They leave out padding and borders, and measure hidden elements |
+| `$.extend(true, ...)`, `.data('value')` | `Context` | How options are copied and `"5"` becomes `5` for a button |
+
+So the next step is not one module after the other. It is to create these objects
+in the adapter and hand them in, once the UI of the styles does not return jQuery
+objects any more. The dialogs and popovers wait for the same.
+
 ### Order
 
 1. Fix the packaging (file names and module format) and support jQuery 4 next
@@ -157,7 +184,8 @@ The `events` of modules are still bound with jQuery, on purpose: sites call
    paste and shortcuts in place first. Done, see "Editing in place".
 4. Take jQuery out of the core and of `src/js/editing`. Done, together with
    [one definition of blocks](block-rules.md).
-5. Bridge the events, which is done, then take jQuery out of the modules and `Context`.
+5. Bridge the events, which is done, and take jQuery out of the modules that only
+   use it inside, see "The modules". The others and `Context` follow step 6.
 6. Take it out of the UI of the styles. Bootstrap 3 and 4 need it themselves.
 
 ### Risks
