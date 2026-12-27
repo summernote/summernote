@@ -9,6 +9,7 @@ import { isForbiddenLink } from '../core/disarm';
 import { readFileAsDataURL, createImage } from '../core/async';
 import History from '../editing/History';
 import Style from '../editing/Style';
+import * as format from '../editing/Format';
 import Typing from '../editing/Typing';
 import Table from '../editing/Table';
 import Bullet from '../editing/Bullet';
@@ -37,7 +38,29 @@ export interface LinkInfo {
   isNewWindow?: boolean;
 }
 
+type FormatCommand = format.ToggleName | `justify${'Left' | 'Center' | 'Right' | 'Full'}` |
+  'removeFormat' | 'foreColor' | 'backColor' | 'formatBlock' | 'unlink';
+
 type HeadingCommand = `formatH${1 | 2 | 3 | 4 | 5 | 6}`;
+
+/** What browsers say about these commands in their input events. */
+const INPUT_TYPES: Record<FormatCommand, string> = {
+  bold: 'formatBold',
+  italic: 'formatItalic',
+  underline: 'formatUnderline',
+  strikethrough: 'formatStrikeThrough',
+  superscript: 'formatSuperscript',
+  subscript: 'formatSubscript',
+  justifyLeft: 'formatJustifyLeft',
+  justifyCenter: 'formatJustifyCenter',
+  justifyRight: 'formatJustifyRight',
+  justifyFull: 'formatJustifyFull',
+  removeFormat: 'formatRemove',
+  foreColor: 'formatFontColor',
+  backColor: 'formatBackColor',
+  formatBlock: '',
+  unlink: '',
+};
 
 const KEY_BOGUS = 'bogus';
 const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -59,6 +82,10 @@ export default class Editor {
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
   filler?: Node | null;
+  /** Removes the styles that the browser adds to text it moves to another block. */
+  cleanJoin?: (() => void) | null;
+  /** Whether an input event comes from a command that triggers change itself. */
+  isChangeTriggered?: boolean;
 
   style: Style;
   table: Table;
@@ -145,7 +172,7 @@ export default class Editor {
     this.context.memo('help.insertHorizontalRule', this.lang.help.insertHorizontalRule);
     this.context.memo('help.fontName', (this.lang.help as { fontName?: string }).fontName);
 
-    // native commands(with execCommand), generate function for execCommand
+    // the commands that browsers have as well
     const commands = [
       'bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript',
       'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull',
@@ -156,9 +183,9 @@ export default class Editor {
       (this as Editor)[commands[idx]] = ((sCmd) => {
         return (value?: string) => {
           this.beforeCommand();
-          document.execCommand(sCmd, false, value);
+          this.applyFormat(sCmd, value, false);
           this.setLastRange(); // the command may have replaced its nodes
-          this.afterCommand(true);
+          this.afterCommand(true); // as the input event leads to change
         };
       })(commands[idx]);
       this.context.memo('help.' + commands[idx], (this.lang.help as Partial<Record<string, string>>)[commands[idx]]);
@@ -382,11 +409,7 @@ export default class Editor {
         const anchor = rng.insertNode($('<A></A>').text(linkText)[0]);
         anchors.push(anchor);
       } else {
-        anchors = this.style.styleNodes(rng, {
-          nodeName: 'A',
-          expandClosestSibling: true,
-          onlyPartialContains: true,
-        });
+        anchors = format.wrapWithLink(rng);
       }
 
       $.each(anchors as HTMLElement[], (idx, anchor) => {
@@ -444,8 +467,8 @@ export default class Editor {
       const foreColor = colorInfo.foreColor;
       const backColor = colorInfo.backColor;
 
-      if (foreColor) { document.execCommand('foreColor', false, foreColor); }
-      if (backColor) { document.execCommand('backColor', false, backColor); }
+      if (foreColor) { this.applyFormat('foreColor', foreColor); }
+      if (backColor) { this.applyFormat('backColor', backColor); }
     });
 
     /**
@@ -454,7 +477,7 @@ export default class Editor {
      * @param {String} colorCode foreground color code
      */
     this.foreColor = this.wrapCommand((colorInfo) => {
-      document.execCommand('foreColor', false, colorInfo);
+      this.applyFormat('foreColor', colorInfo);
     });
 
     /**
@@ -585,10 +608,15 @@ export default class Editor {
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
-    }).on('beforeinput', () => {
+    }).on('beforeinput', (event) => {
       this.history.openStep();
       this.filler = this.getFillerRange()?.sc ?? null;
+      const input = event.originalEvent as InputEvent | undefined;
+      const target = input && !input.isComposing && input.getTargetRanges?.()[0];
+      this.cleanJoin = target ? format.watchJoin(target) : null;
     }).on('input', (event) => {
+      this.cleanJoin?.();
+      this.cleanJoin = null;
       if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
         this.removeFiller();
       }
@@ -613,9 +641,14 @@ export default class Editor {
       this.$editable.html(dom.html(this.$note) || dom.emptyPara);
     }
 
-    this.$editable.on(env.inputEventName, func.debounce(() => {
+    const triggerChange = func.debounce(() => {
       this.context.triggerEvent('change', this.history.html(), this.$editable);
-    }, 10));
+    }, 10);
+    this.$editable.on(env.inputEventName, () => {
+      if (!this.isChangeTriggered) {
+        triggerChange();
+      }
+    });
 
     this.$editable.on('focusin', (event) => {
       this.context.triggerEvent('focusin', event);
@@ -1141,8 +1174,7 @@ export default class Editor {
   }
 
   onFormatBlock(tagName: string, $target?: JQuery) {
-    // [workaround] for MSIE, IE need `<`
-    document.execCommand('FormatBlock', false, env.isMSIE ? '<' + tagName + '>' : tagName);
+    this.applyFormat('formatBlock', tagName);
 
     // support custom class
     if ($target && $target.length) {
@@ -1168,27 +1200,95 @@ export default class Editor {
     this.formatBlock('P');
   }
 
+  /**
+   * Run a command on the selection, like document.execCommand
+   *
+   * @param isChangeTriggered - whether the caller triggers change
+   */
+  applyFormat(command: FormatCommand, value?: string, isChangeTriggered = true) {
+    const rng = range.create();
+    if (!rng || !this.editable.contains(rng.sc) || !this.editable.contains(rng.ec)) {
+      return;
+    }
+
+    const isWithCSS = this.options.styleWithCSS;
+    let result: WrappedRange | null;
+    switch (command) {
+      case 'formatBlock':
+        result = format.formatBlock(rng, value!);
+        break;
+      case 'justifyLeft':
+      case 'justifyCenter':
+      case 'justifyRight':
+      case 'justifyFull':
+        result = format.justify(rng, command.slice(7).toLowerCase().replace('full', 'justify') as format.Align);
+        break;
+      default:
+        if (rng.isCollapsed()) {
+          // The browser keeps the format for the text typed next. It also does
+          // so while an input method composes, which we could not do from here.
+          this.isChangeTriggered = isChangeTriggered;
+          document.execCommand(command, false, value);
+          this.isChangeTriggered = false;
+          return;
+        }
+        if (command === 'removeFormat') {
+          result = format.removeFormat(rng);
+        } else if (command === 'foreColor' || command === 'backColor') {
+          result = format.setColor(rng, command, value!, isWithCSS);
+        } else {
+          result = format.toggle(rng, command as format.ToggleName, isWithCSS);
+        }
+    }
+
+    if (result) {
+      format.mergeTexts(result, this.editable).select();
+      this.triggerInput(command, isChangeTriggered);
+    }
+  }
+
+  /**
+   * Tell the page about a command, as a browser does
+   */
+  triggerInput(command: FormatCommand, isChangeTriggered: boolean) {
+    this.isChangeTriggered = isChangeTriggered;
+    this.editable.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: INPUT_TYPES[command] }));
+    this.isChangeTriggered = false;
+  }
+
+  /**
+   * Insert the filler at the caret, in the format of the text to come
+   */
+  insertFiller(rng: WrappedRange): WrappedRange {
+    const pending = format.getPending(rng);
+    const filler = dom.createText(dom.ZERO_WIDTH_NBSP_CHAR);
+    rng = rng.wrapBodyInlineWithPara();
+    const anchor = dom.ancestor(rng.sc, dom.isAnchor);
+    if (anchor && dom.isRightEdgePointOf(rng.getStartPoint(), anchor)) {
+      dom.insertAfter(filler, anchor); // what is typed behind a link is not part of it
+    } else {
+      rng.nativeRange().insertNode(filler);
+    }
+
+    return pending.reduce((result, [command, value]) => (
+      (command === 'foreColor' || command === 'backColor'
+        ? format.setColor(result, command, value!, this.options.styleWithCSS)
+        : format.toggle(result, command, this.options.styleWithCSS)) || result
+    ), range.createFromNode(filler));
+  }
+
   fontStyling(target: string, value: string | number) {
     let rng = this.getLastRange();
 
     if ((rng as unknown) !== '') {
-      rng = rng.splitText(); // here, as the range has to be selected again
-      const spans = this.style.styleNodes(rng) as HTMLElement[];
       this.$editor.find('.note-status-output').html('');
-      $(spans).css(target, value);
-
-      // [workaround] added styled bogus span for style
-      //  - also bogus character needed for cursor position
-      if (rng.isCollapsed()) {
-        const firstSpan = lists.head(spans);
-        if (firstSpan && !dom.nodeLength(firstSpan)) {
-          firstSpan.innerHTML = dom.ZERO_WIDTH_NBSP_CHAR;
-          range.createFromNode(firstSpan.firstChild!).select();
-          this.setLastRange();
-          this.$editable.data(KEY_BOGUS, firstSpan);
-        }
-      } else {
-        this.setLastRange(rng.select());
+      const isCollapsed = rng.isCollapsed();
+      // [workaround] a bogus character holds the font until text is typed
+      rng = isCollapsed ? this.insertFiller(rng) : rng;
+      rng = format.mergeTexts(format.setStyle(rng, target, String(value)) || rng, this.editable).select();
+      this.setLastRange(rng);
+      if (isCollapsed) {
+        this.$editable.data(KEY_BOGUS, rng.sc.parentNode);
       }
     } else {
       const noteStatusOutput = Date.now();
@@ -1211,7 +1311,8 @@ export default class Editor {
       this.setLastRange();
 
       this.beforeCommand();
-      document.execCommand('unlink');
+      this.setLastRange(format.unlink(anchor).select());
+      this.triggerInput('unlink', true);
       this.afterCommand();
     }
   }

@@ -2,8 +2,10 @@ import $ from 'jquery';
 import func from '../core/func';
 import lists from '../core/lists';
 import dom from '../core/dom';
+import { isOn as isFormatOn } from './Format';
 import type { NonEmptyArray } from '../core/lists';
 import type { WrappedRange } from '../core/range';
+import type { ToggleName } from './Format';
 
 /**
  * The style of a node, and with `Style.current()` also that of the selection:
@@ -159,17 +161,17 @@ export default class Style {
     const $cont = $((!dom.isElement(rng.sc) ? rng.sc.parentNode : rng.sc) as HTMLElement);
     let styleInfo = this.fromNode($cont);
 
-    // document.queryCommandState for toggle state
+    // At a caret, only the browser knows what the text typed next will be.
+    const isOn = (name: ToggleName) => rng.isCollapsed() ? document.queryCommandState(name) : isFormatOn(rng, name);
     // [workaround] prevent Firefox nsresult: "0x80004005 (NS_ERROR_FAILURE)"
     try {
       styleInfo = $.extend(styleInfo, {
-        'font-bold': document.queryCommandState('bold') ? 'bold' : 'normal',
-        'font-italic': document.queryCommandState('italic') ? 'italic' : 'normal',
-        'font-underline': document.queryCommandState('underline') ? 'underline' : 'normal',
-        'font-subscript': document.queryCommandState('subscript') ? 'subscript' : 'normal',
-        'font-superscript': document.queryCommandState('superscript') ? 'superscript' : 'normal',
-        'font-strikethrough': document.queryCommandState('strikethrough') ? 'strikethrough' : 'normal',
-        'font-family': document.queryCommandValue('fontname') || styleInfo['font-family'],
+        'font-bold': isOn('bold') ? 'bold' : 'normal',
+        'font-italic': isOn('italic') ? 'italic' : 'normal',
+        'font-underline': isOn('underline') ? 'underline' : 'normal',
+        'font-subscript': isOn('subscript') ? 'subscript' : 'normal',
+        'font-superscript': isOn('superscript') ? 'superscript' : 'normal',
+        'font-strikethrough': isOn('strikethrough') ? 'strikethrough' : 'normal',
       });
     } catch (e) {
       // eslint-disable-next-line
