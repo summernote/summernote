@@ -169,6 +169,47 @@ for (const style of Object.keys(styles)) {
       await expect(editor.editable.locator('p')).toHaveCSS('text-align', 'center');
     });
 
+    test('presses the buttons in a menu once with Space', async({ editor, page }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      await editor.focus();
+      await page.evaluate(() => {
+        window.clicks = [];
+        document.addEventListener('click', ({ target }) => {
+          if (target.closest('.note-align, .note-palette')) {
+            window.clicks.push(target.className);
+          }
+        }, true);
+      });
+      await editor.button('align-left').first().focus();
+      await editor.press('Enter', 'ArrowRight', 'Space');
+      await expect(editor.editable.locator('p')).toHaveCSS('text-align', 'center');
+      expect(await page.evaluate(() => window.clicks.length)).toBe(1);
+    });
+
+    test('closes the colors after a pick with the keyboard, not with the mouse', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      await editor.focus();
+      await editor.selectLeft(5);
+      const toggle = editor.toolbar.locator('.note-color .dropdown-toggle');
+      const menu = editor.toolbar.locator('.note-color .note-dropdown-menu');
+
+      await toggle.click();
+      await menu.locator('[data-value="#FF0000"]').first().click();
+      await expect(editor.editable.locator('[style*="rgb(255, 0, 0)"]')).toHaveText('hello');
+      await expect(menu).toBeVisible();
+      await toggle.click();
+      await expect(menu).toBeHidden();
+
+      for (const [key, color] of [['Enter', 'rgb(66, 66, 66)'], ['Space', 'rgb(99, 99, 99)']]) {
+        await toggle.focus();
+        await editor.press('Enter', 'ArrowRight', 'ArrowRight', ...(key === 'Space' ? ['ArrowRight'] : []), key);
+        await expect(editor.editable.locator(`[style*="${color}"]`)).toHaveText('hello');
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(editor.editable).toBeFocused();
+      }
+    });
+
     test('tells the current value in a menu', async({ editor }) => {
       await editor.open({
         style, html: '<p style="font-family: Arial">hello</p>',

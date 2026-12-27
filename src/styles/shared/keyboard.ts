@@ -67,8 +67,13 @@ function handleKey($toolbar: JQuery, $target: JQuery, key: string): boolean {
       leave($toggle);
       return key === 'Escape'; // Tab goes on from the button
     }
-    if (key === ' ' && $target.is('a')) {
+    if (key === 'Enter' || key === ' ') {
       $target[0].click();
+      // The palettes stay open for the mouse. Without it, there is no way back
+      // to one from the text, which has the focus after a pick.
+      if (isOpen($toggle) && !$menu[0].contains(document.activeElement)) {
+        $toggle[0].click();
+      }
       return true;
     }
     return move(itemsOf($menu), $target[0], key);
