@@ -231,6 +231,15 @@ describe('base:core.range', () => {
     });
   });
 
+  describe('nativeRange', () => {
+    it('should end at the end of nodes that became shorter', () => {
+      const text = $('<p>text</p>')[0].firstChild;
+      const rng = range.create(text, 4, text, 4);
+      text.data = 'a';
+      expect([rng.nativeRange().startOffset, rng.nativeRange().endOffset]).toEqual([1, 1]);
+    });
+  });
+
   describe('insertNode', () => {
     it('should split paragraph when inserting a block element', () => {
       var $cont = $('<div class="note-editable"><p><b>bold</b></p></div>');

@@ -287,8 +287,9 @@ class WrappedRange {
   nativeRange(): Range {
     if (env.isW3CRangeSupport) {
       const w3cRange = document.createRange();
-      w3cRange.setStart(this.sc, this.so);
-      w3cRange.setEnd(this.ec, (this.ec as Text).data ? Math.min(this.eo, (this.ec as Text).data.length) : this.eo);
+      // the nodes may have become shorter since the range was made
+      w3cRange.setStart(this.sc, Math.min(this.so, dom.nodeLength(this.sc)));
+      w3cRange.setEnd(this.ec, Math.min(this.eo, dom.nodeLength(this.ec)));
 
       return w3cRange;
     } else {
