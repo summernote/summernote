@@ -1,6 +1,7 @@
 import $ from 'jquery';
 import env from './core/env';
 import lists from './core/lists';
+import { nameEditable } from './core/accessibleName';
 import Context from './Context';
 import type { Settings } from './types';
 
@@ -29,6 +30,8 @@ $.fn.extend({
         const context = new Context($note, options);
         $note.data('summernote', context);
         $note.data('summernote').triggerEvent('init', context.layoutInfo);
+        // After the plugins and onInit, which may name it themselves.
+        nameEditable(context.layoutInfo.editable, $note, options.langInfo.options.editor!);
       }
     });
 

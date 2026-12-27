@@ -84,6 +84,7 @@
         help: '帮助',
         fullscreen: '全屏',
         codeview: '源代码',
+        editor: '富文本编辑器',
       },
       modal: {
         close: '关闭',

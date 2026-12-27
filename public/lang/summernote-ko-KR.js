@@ -85,6 +85,7 @@
         help: '도움말',
         fullscreen: '전체 화면',
         codeview: '코드 보기',
+        editor: '리치 텍스트 편집기',
       },
       modal: {
         close: '닫기',

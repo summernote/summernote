@@ -14,6 +14,26 @@ for (const style of Object.keys(styles)) {
       ))).toEqual(['loaded']);
     });
 
+    test('names the editing area and the code view', async({ editor, page }) => {
+      const textbox = (name) => page.getByRole('textbox', { name, exact: true });
+      await editor.open({ style, html: '<p>hello</p>' });
+      await expect(textbox('Rich Text Editor')).toHaveText('hello');
+
+      await editor.button('code').click();
+      await expect(textbox('Code View')).toHaveValue('<p>hello</p>');
+      await expect(textbox('Rich Text Editor')).toBeHidden();
+
+      for (const airMode of [false, true]) {
+        await page.evaluate((airMode) => {
+          window.$('#summernote').summernote('destroy');
+          window.$('#summernote, label').remove();
+          window.$('<label>Body <textarea id="summernote">text</textarea></label>').appendTo('body');
+          window.$('#summernote').summernote({ airMode });
+        }, airMode);
+        await expect(textbox('Body')).toHaveText('text');
+      }
+    });
+
     test('takes typed text', async({ editor }) => {
       await editor.open({ style });
       await editor.focus();

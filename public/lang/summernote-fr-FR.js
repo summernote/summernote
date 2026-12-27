@@ -84,6 +84,7 @@
         help: 'Aide',
         fullscreen: 'Plein écran',
         codeview: 'Afficher le code HTML',
+        editor: 'Éditeur de texte enrichi',
       },
       modal: {
         close: 'Fermer',

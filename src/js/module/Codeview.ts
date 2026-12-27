@@ -1,6 +1,8 @@
+import $ from 'jquery';
 import dom from '../core/dom';
 import key from '../core/key';
 import disarm from '../core/disarm';
+import { isNamed } from '../core/accessibleName';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -8,6 +10,7 @@ import type { Settings } from '../types';
 export interface CodeMirrorEditor {
   getDoc(): { setValue(content: string): void };
   getValue(): string;
+  getInputField?(): HTMLElement;
   save(): void;
   setSize(width: number | string | null, height: number | string | null | undefined): void;
   toTextArea(): void;
@@ -75,6 +78,10 @@ export default class CodeView {
   }
 
   initialize() {
+    if (!isNamed(this.$codable)) {
+      this.$codable.attr('aria-label', this.options.langInfo.options.codeview);
+    }
+
     this.$codable.on('keyup', (event) => {
       if (event.keyCode === key.code.ESCAPE) {
         this.deactivate();
@@ -159,6 +166,14 @@ export default class CodeView {
     // activate CodeMirror as codable
     if (CodeMirror) {
       const cmEditor = CodeMirror.fromTextArea(this.$codable[0] as HTMLTextAreaElement, this.options.codemirror);
+
+      // CodeMirror hides the textarea and takes the input in an element of its own.
+      const $input = $(cmEditor.getInputField?.() || []);
+      if (!isNamed($input)) {
+        ['aria-label', 'aria-labelledby', 'title'].forEach((name) => {
+          $input.attr(name, this.$codable.attr(name) || null);
+        });
+      }
 
       // CodeMirror TernServer
       if (this.options.codemirror.tern) {

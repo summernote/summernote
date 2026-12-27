@@ -54,6 +54,16 @@ export default function describeStyle(name, classNames) {
       expect(regionsOf($note.next())).toEqual(['editing-area']);
     });
 
+    it('should name the editing area and the code view', () => {
+      [{}, { airMode: true }].forEach((options) => {
+        $note.attr('aria-label', 'Body').summernote(options);
+        const $editor = $note.next();
+        expect($editor.find('.note-editable').attr('aria-label')).toBe('Body');
+        expect($editor.find('.note-codable').attr('aria-label')).toBe('Code View');
+        $note.summernote('destroy');
+      });
+    });
+
     it('should run a command by the toolbar button', () => {
       $note.summernote();
       const $editor = $note.next();

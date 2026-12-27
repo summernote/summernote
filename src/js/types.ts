@@ -99,6 +99,7 @@ export interface LangInfo {
     help: string;
     fullscreen: string;
     codeview: string;
+    editor?: string;
   };
   paragraph: {
     paragraph: string;
