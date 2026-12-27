@@ -430,6 +430,13 @@ export interface Settings {
   maximumImageFileSize: number | null;
   acceptImageFileTypes: string;
   allowClipboardImagePasting: boolean;
+  /**
+   * Whether to clean HTML that is pasted from Word, Excel, Outlook or Google
+   * Docs, and to keep the style sheets of other pages out of the document. If
+   * false, it is left to the browser. The filter of the code view has no part in
+   * this: `codeviewFilter` is about HTML that the user writes.
+   */
+  cleanPaste: boolean;
 
   callbacks: Partial<Callbacks>;
 

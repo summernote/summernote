@@ -7,7 +7,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
 import Context from '@/js/Context';
+import env from '@/js/core/env';
 import '@/styles/lite/summernote-lite';
+import * as clipboard from '../../support/clipboard';
 
 describe('Clipboard', () => {
   const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAYAAAAGCAYAAADgzO9IAAAAF0lEQVQYGWP8////fwYsgAmLGFiIHhIAT+oECGHuN2UAAAAASUVORK5CYII=';
@@ -26,9 +28,10 @@ describe('Clipboard', () => {
     return new File([bytes], 'pixel.png', { type: 'image/png' });
   }
 
-  function paste({ text, file }) {
+  function paste({ text, html, file }) {
     const clipboardData = new DataTransfer();
     if (text) { clipboardData.setData('text/plain', text); }
+    if (html) { clipboardData.setData('text/html', html); }
     if (file) { clipboardData.items.add(file); }
 
     const event = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
@@ -98,5 +101,86 @@ describe('Clipboard', () => {
 
     expect(onImageUpload).not.toHaveBeenCalled();
     expect(event.defaultPrevented, 'default paste is prevented').toBe(false);
+  });
+
+  const word = (body) => `<html xmlns:o="urn:schemas-microsoft-com:office:office"><body>${body}</body></html>`;
+
+  it('should paste the HTML of Word cleaned, as one step to undo', async() => {
+    const onChange = vi.fn();
+    createEditor({ callbacks: { onChange } });
+
+    const event = paste({ text: 'text', html: clipboard.wordWindows });
+    // the timer of a paste by the browser
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    expect(event.defaultPrevented, 'default paste is prevented').toBe(true);
+    expect($editable.html()).toContain(clipboard.wordCleaned);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello</p>');
+    context.invoke('editor.redo');
+    expect($editable.html()).toContain(clipboard.wordCleaned);
+  });
+
+  it('should prefer the HTML of an application to its picture', () => {
+    const onImageUpload = vi.fn();
+    createEditor({ callbacks: { onImageUpload } });
+
+    paste({ html: clipboard.excel, file: createImageFile() });
+
+    expect(onImageUpload).not.toHaveBeenCalled();
+    expect($editable.find('td')).toHaveLength(3);
+  });
+
+  it('should paste the image if the HTML of an application is only its name', () => {
+    const onImageUpload = vi.fn();
+    createEditor({ callbacks: { onImageUpload } });
+
+    paste({ html: word('<p class=MsoNormal><img src="file:///C:/image.png"><o:p></o:p></p>'), file: createImageFile() });
+
+    expect(onImageUpload).toHaveBeenCalledTimes(1);
+    expect($editable.html()).toBe('<p>hello</p>');
+  });
+
+  it('should paste an image of a page as before', () => {
+    const onImageUpload = vi.fn();
+    createEditor({ callbacks: { onImageUpload } });
+
+    paste({ html: '<meta charset="utf-8"><img src="https://example.com/a.png">', file: createImageFile() });
+
+    expect(onImageUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it('should leave the paste to onPaste if that prevents the default', () => {
+    const onPaste = vi.fn((event) => event.preventDefault());
+    createEditor({ callbacks: { onPaste } });
+
+    paste({ html: clipboard.wordWindows });
+
+    expect(onPaste).toHaveBeenCalledTimes(1);
+    expect($editable.html()).toBe('<p>hello</p>');
+  });
+
+  it('should leave all HTML to the browser without cleanPaste', () => {
+    createEditor({ cleanPaste: false });
+
+    expect(paste({ html: clipboard.wordWindows }).defaultPrevented).toBe(false);
+    expect(paste({ html: '<style>p { color: red }</style><p>a</p>' }).defaultPrevented).toBe(false);
+  });
+
+  it('should leave the HTML of pages to the browser, except for style sheets in Firefox', () => {
+    createEditor({ codeviewFilter: false });
+
+    expect(paste({ html: clipboard.webPage }).defaultPrevented).toBe(false);
+    expect(paste({ html: '<style>p { color: red }</style><p>a</p>' }).defaultPrevented).toBe(env.isFF);
+  });
+
+  it('should not paste more than maxTextLength', () => {
+    createEditor({ maxTextLength: 20 });
+
+    expect(paste({ html: clipboard.wordWindows }).defaultPrevented).toBe(true);
+    expect($editable.html()).toBe('<p>hello</p>');
+    paste({ html: word('<p>123456789012345</p>') });
+    expect($editable.text()).toHaveLength(20);
   });
 });

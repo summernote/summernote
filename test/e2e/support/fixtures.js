@@ -108,6 +108,46 @@ class EditorPage {
     await this.page.evaluate(() => window.$('#source').remove());
   }
 
+  /** Put data on the clipboard like an application, not like a page that is copied from. */
+  async setClipboard({ html, text }) {
+    await this.page.evaluate(([html, text]) => {
+      window.$('<textarea id="source">source</textarea>').appendTo('body').on('copy', (event) => {
+        event.originalEvent.clipboardData.setData('text/html', html);
+        event.originalEvent.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+      });
+    }, [html, text]);
+    await this.page.locator('#source').click();
+    await this.press('ControlOrMeta+A', 'ControlOrMeta+C');
+    await this.page.evaluate(() => window.$('#source').remove());
+  }
+
+  /** Set the contents, with the caret at "|" or a selection from "[" to "]". */
+  async select(html) {
+    await this.page.evaluate((html) => {
+      const editable = window.$('.note-editable').html(html).trigger('focus')[0];
+      const take = (mark) => {
+        const walker = document.createTreeWalker(editable, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const offset = walker.currentNode.data.indexOf(mark);
+          if (offset >= 0) {
+            const text = walker.currentNode;
+            text.deleteData(offset, 1);
+            if (text.length) {
+              return [text, offset];
+            }
+            const position = [text.parentNode, Array.from(text.parentNode.childNodes).indexOf(text)];
+            text.remove();
+            return position;
+          }
+        }
+      };
+      const start = take('|') || take('[');
+      const end = take(']') || start;
+      window.getSelection().setBaseAndExtent(...start, ...end);
+    }, html);
+  }
+
   async paste() {
     await this.press('ControlOrMeta+V');
   }

@@ -29,7 +29,7 @@ const ALLOWED_URLS: Record<string, Record<string, RegExp>> = {
 // e.g. <form> or <o:p>, leave their children behind.
 const REMOVED_WITH_CONTENTS = [
   'applet', 'audio', 'canvas', 'embed', 'iframe', 'input', 'math', 'noembed', 'noframes', 'noscript', 'object',
-  'script', 'select', 'style', 'svg', 'template', 'textarea', 'title', 'video', 'xmp',
+  'script', 'select', 'style', 'svg', 'template', 'textarea', 'title', 'video', 'xml', 'xmp',
 ].join(',');
 
 function isAllowedUrl(url: string, pattern: RegExp) {
