@@ -54,15 +54,21 @@ register('bs5', {
   },
   addDropdown: ($button) => $button.removeAttr('data-toggle').attr('data-bs-toggle', 'dropdown'),
 
+  // Bootstrap triggers an event with jQuery and then natively, or only natively
+  // if it does not see this jQuery. The first is in time for the page, whose own
+  // handlers may count on ours to be done.
   onModal($dialog, event, handler) {
-    if (nativeOf('Modal')) {
-      // jQuery may not see the event, whose name is a type and a namespace to it
-      $dialog.each((idx, node) => {
-        node.addEventListener(`${event}.bs.modal`, (event) => handler.call(node, $.Event(event as unknown as string)), { once: true });
-      });
-    } else {
-      bootstrap.onModal($dialog, event, handler);
-    }
+    const name = `${event}.bs.modal`;
+
+    $dialog.each((idx, node) => {
+      const run = (event: Event | JQuery.TriggeredEvent) => {
+        $(node).off(name, run);
+        node.removeEventListener(name, run);
+        handler.call(node, event instanceof Event ? $.Event(event as unknown as string) : event);
+      };
+      $(node).on(name, run);
+      node.addEventListener(name, run);
+    });
   },
   toggleModal($dialog, method) {
     const Modal = nativeOf('Modal');
