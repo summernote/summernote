@@ -3,7 +3,9 @@ name: npm-publish
 on:
   workflow_dispatch:
   release:
-    types: [created]
+    # not `created`: it does not fire for a release that starts as a draft, as
+    # with `gh release create` and an attached file
+    types: [published]
 
 permissions:
   contents: read
@@ -13,6 +15,8 @@ permissions:
 
 jobs:
   build:
+    # npm would give a pre-release to everyone who installs without a version
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
 
     steps:
