@@ -73,5 +73,137 @@ for (const style of Object.keys(styles)) {
       await expect(page.locator('#bar > .note-toolbar')).toBeVisible();
       expect(await parts()).toEqual(expected);
     });
+
+    test('has one tab stop in the toolbar and arrows between its buttons', async({ editor, page }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      await page.evaluate(() => window.$('<input id="before">').prependTo('body'));
+      const toolbar = page.getByRole('toolbar');
+      const first = editor.button('magic');
+      const last = editor.button('question');
+
+      await page.locator('#before').focus();
+      await editor.press('Tab');
+      await expect(first).toBeFocused();
+      await editor.press('ArrowLeft');
+      await expect(last).toBeFocused();
+      await editor.press('ArrowRight', 'ArrowRight');
+      await expect(editor.button('bold')).toBeFocused();
+      await editor.press('End');
+      await expect(last).toBeFocused();
+      await editor.press('Home', 'ArrowRight');
+      await expect(toolbar.locator('button[tabindex="0"]')).toHaveCount(1);
+      await editor.press('Tab');
+      await expect(editor.editable).toBeFocused();
+      await editor.press('Shift+Tab');
+      await expect(editor.button('bold')).toBeFocused();
+      await editor.press('Shift+Tab');
+      await expect(page.locator('#before')).toBeFocused();
+    });
+
+    test('formats the selection with the keyboard in the toolbar', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      const bold = editor.button('bold');
+      await expect(bold).toHaveAttribute('aria-pressed', 'false');
+      await editor.focus();
+      await editor.selectLeft(5);
+      await editor.press('Shift+Tab', 'ArrowRight', 'Enter');
+      await editor.expectHtml('<p><b>hello</b></p>');
+      await expect(bold).toHaveAttribute('aria-pressed', 'true');
+      await expect(editor.editable).toBeFocused();
+      expect(await editor.selectedText()).toBe('hello');
+    });
+
+    test('opens a menu with the keyboard, picks from it and leaves it', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      const toggle = editor.button('magic');
+      const menu = editor.toolbar.getByRole('menu', { name: 'Style' });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      for (const open of ['Enter', 'Space', 'ArrowDown']) {
+        await toggle.focus();
+        await editor.press(open);
+        await expect(menu).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(menu.getByRole('menuitem').first()).toBeFocused();
+        await editor.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toBeFocused();
+      }
+
+      await editor.press('Enter', 'ArrowDown', 'Tab');
+      await expect(menu).toBeHidden();
+      await expect(editor.editable).toBeFocused();
+
+      for (const [pick, tag] of [['Enter', 'h1'], ['Space', 'h2']]) {
+        await toggle.focus();
+        await editor.press('Enter');
+        const item = menu.locator(`[data-value="${tag}"]`);
+        for (let i = 0; i < 20 && !await item.evaluate((node) => node === document.activeElement); i++) {
+          await editor.press('ArrowDown');
+        }
+        await editor.press(pick);
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(editor.editable.locator(tag)).toHaveText('hello');
+      }
+    });
+
+    test('picks a color and an alignment with the keyboard', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      await editor.focus();
+      await editor.selectLeft(5);
+      const color = editor.toolbar.locator('.note-color .dropdown-toggle');
+      for (const open of ['Enter', 'ArrowDown']) {
+        await color.focus();
+        await editor.press(open);
+        await expect(editor.toolbar.locator('.note-color-reset').first()).toBeFocused();
+        await editor.press('Escape');
+        await expect(color).toBeFocused();
+      }
+      await editor.press('Enter', 'ArrowRight', 'ArrowRight', 'Enter');
+      await expect(editor.editable.locator('[style*="background-color: rgb(66, 66, 66)"]')).toHaveText('hello');
+
+      await editor.button('align-left').first().focus();
+      await editor.press('Enter', 'ArrowRight', 'Enter');
+      await expect(editor.editable.locator('p')).toHaveCSS('text-align', 'center');
+    });
+
+    test('tells the current value in a menu', async({ editor }) => {
+      await editor.open({
+        style, html: '<p style="font-family: Arial">hello</p>',
+        options: { toolbar: [['font', ['fontname']]], fontNames: ['Arial', 'Verdana'], fontNamesIgnoreCheck: ['Arial', 'Verdana'] },
+      });
+      await editor.focus();
+      await editor.press('ArrowLeft');
+      await editor.toolbar.getByRole('button', { name: /Font Family/ }).click();
+      const menu = editor.toolbar.getByRole('menu', { name: 'Font Family' });
+      await expect(menu.getByRole('menuitemradio', { name: 'Arial', checked: true })).toBeVisible();
+      await expect(menu.getByRole('menuitemradio', { name: 'Verdana', checked: false })).toBeVisible();
+    });
+
+    test('keeps a tab stop in the code view and gives one to a plugin', async({ editor, page }) => {
+      await editor.open({ style });
+      await page.evaluate(() => {
+        window.$('#summernote').summernote('destroy');
+        window.$('#summernote').summernote({
+          toolbar: [['mine', ['raw', 'made']], ['view', ['codeview']]],
+          buttons: {
+            raw: () => window.$('<button type="button" class="raw">raw</button>'),
+            made: () => window.$.summernote.ui.button({ contents: 'made', className: 'made' }).render(),
+          },
+        });
+      });
+      const stop = editor.toolbar.locator('button[tabindex="0"]');
+      await expect(stop).toHaveText('raw');
+      await stop.focus();
+      await editor.press('ArrowRight');
+      await expect(editor.toolbar.locator('.made')).toBeFocused();
+
+      await editor.press('ArrowRight', 'Enter');
+      await expect(editor.codable).toBeVisible();
+      await expect(stop).toHaveClass(/btn-codeview/);
+      await expect(stop).toHaveAttribute('aria-pressed', 'true');
+    });
   });
 }
