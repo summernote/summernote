@@ -536,6 +536,10 @@ export default class Editor {
           this.preventDefaultEditableShortCuts(event);
         }
       }
+      if (event.keyCode === key.code.BACKSPACE && !event.isDefaultPrevented() && this.joinItem(event)) {
+        event.preventDefault();
+        this.hasKeyShortCut = true;
+      }
       // here, as the key map ends some keys that type with afterCommand()
       const isShortCut = event.metaKey || (event.ctrlKey && !event.altKey);
       if (!event.isDefaultPrevented() && !isShortCut && !keepsFiller(event)) {
@@ -979,12 +983,27 @@ export default class Editor {
   }
 
   /**
+   * Handle Backspace at the start of a list item, unless the browser has to.
+   */
+  joinItem(event: JQuery.TriggeredEvent): boolean {
+    const isComposing = (event.originalEvent as KeyboardEvent | undefined)?.isComposing;
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+    const join = !isComposing && !hasModifier && this.bullet.getJoin(range.create(this.editable));
+    if (join) {
+      this.wrapCommand(join).call(this);
+    }
+    return !!join;
+  }
+
+  /**
    * handle tab key
    */
   tab(): false | void {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng);
+    } else if (this.bullet.isAtItemStart(rng)) {
+      this.indent();
     } else {
       if (this.options.tabSize === 0) {
         return false;
@@ -1005,6 +1024,8 @@ export default class Editor {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng, true);
+    } else if (this.bullet.isAtItemStart(rng)) {
+      this.outdent();
     } else {
       if (this.options.tabSize === 0) {
         return false;

@@ -214,6 +214,14 @@ describe('base:core.range', () => {
       expect(rng.so).to.equal(0);
       expect(rng.isCollapsed()).to.true;
     });
+
+    it('should stay at the start of a line that starts in an inline element', () => {
+      const $cont = $('<div class="note-editable"><p>one<br><b>two</b></p></div>');
+      const text = $cont.find('b')[0].firstChild;
+
+      const rng = range.create(text, 0).normalize();
+      expect([rng.sc, rng.so]).to.deep.equal([text, 0]);
+    });
   });
 
   describe('create', () => {
@@ -437,6 +445,30 @@ describe('base:core.range', () => {
       rng.wrapBodyInlineWithPara();
 
       expect($cont.html()).to.equalsIgnoreCase('<p><b>b</b><i>i</i></p>');
+    });
+
+    it('should leave the blocks next to the text alone', () => {
+      const $cont = $('<div class="note-editable"><p>a</p>text<b>bold</b><ul><li>b</li></ul></div>');
+
+      range.create($cont.find('b')[0].firstChild, 1).wrapBodyInlineWithPara();
+
+      expect($cont.html()).to.equal('<p>a</p><p>text<b>bold</b></p><ul><li>b</li></ul>');
+    });
+
+    it('should not wrap the text of a paragraph when the range is on the editable', () => {
+      const $cont = $('<div class="note-editable"><p>text</p></div>');
+
+      range.create($cont[0], 0).wrapBodyInlineWithPara();
+
+      expect($cont.html()).to.equal('<p>text</p>');
+    });
+
+    it('should wrap the text in a cell of a table that is in a <div>', () => {
+      const $cont = $('<div class="note-editable"><div><table><tbody><tr><td>text</td></tr></tbody></table></div></div>');
+
+      range.create($cont.find('td')[0].firstChild, 1).wrapBodyInlineWithPara();
+
+      expect($cont.find('td').html()).to.equal('<p>text</p>');
     });
   });
 
