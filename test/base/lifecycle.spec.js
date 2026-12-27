@@ -320,3 +320,96 @@ describe('A change that is still to be told', () => {
     context.destroy();
   });
 });
+
+describe('Several resets', () => {
+  let listeners;
+
+  // jQuery adds one listener for all of its handlers, so count both
+  beforeEach(() => {
+    listeners = [];
+    [document, window].forEach((target) => {
+      const { addEventListener, removeEventListener } = target;
+      const find = (type, handler, options) => listeners.findIndex((listener) => (
+        listener.target === target && listener.type === type && listener.handler === handler &&
+        listener.isCapture === !!(options?.capture ?? options)
+      ));
+      vi.spyOn(target, 'addEventListener').mockImplementation((type, handler, options) => {
+        if (find(type, handler, options) < 0) {
+          listeners.push({ target, type, handler, isCapture: !!(options?.capture ?? options) });
+        }
+        addEventListener.call(target, type, handler, options);
+      });
+      vi.spyOn(target, 'removeEventListener').mockImplementation((type, handler, options) => {
+        const index = find(type, handler, options);
+        if (index >= 0) {
+          listeners.splice(index, 1);
+        }
+        removeEventListener.call(target, type, handler, options);
+      });
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function count($note) {
+    return {
+      note: countHandlers($note[0]),
+      document: countHandlers(document),
+      window: countHandlers(window),
+      native: listeners.length,
+      body: document.body.childElementCount,
+    };
+  }
+
+  function countAll(context) {
+    const { editor, editingArea, editable, codable, toolbar, statusbar } = context.layoutInfo;
+    return {
+      ...count(context.$note),
+      nodes: editor.find('*').length,
+      children: editor.children().length,
+      area: editingArea.children().length,
+      // jQuery adds handlers of its own once a focus or a blur is triggered
+      handlers: [editor, editingArea, editable, codable, toolbar, statusbar].map(($node) => (
+        $node.length ? countHandlers($node[0]) - countHandlers($node[0], 'focus') - countHandlers($node[0], 'blur') : 0
+      )),
+    };
+  }
+
+  function use(context) {
+    const { statusbar } = context.layoutInfo;
+    context.invoke('codeview.toggle');
+    context.invoke('codeview.toggle');
+    context.invoke('fullscreen.toggle');
+    if (statusbar.length) {
+      mouse('mousedown', statusbar[0]);
+    }
+  }
+
+  const hint = [{ match: /\B@(\w*)$/, search: (keyword, callback) => callback(['a']) }];
+  [
+    { name: 'the defaults', options: {} },
+    { name: 'a textarea', options: {}, markup: '<textarea></textarea>' },
+    { name: 'air mode', options: { airMode: true, overrideContextMenu: true } },
+    { name: 'more modules', options: { followingToolbar: true, placeholder: 'write', hint, dialogsInBody: true } },
+    { name: 'fewer modules', options: { toolbar: [], disableResizeEditor: true, disableDragAndDrop: true } },
+  ].forEach(({ name, options, markup = '<div><p><br></p></div>' }) => {
+    it(`should leave nothing behind with ${name}`, () => {
+      const $note = $(markup).appendTo('body');
+      const start = count($note);
+      const context = new Context($note, $.extend({}, $.summernote.options, options));
+      const created = countAll(context);
+
+      for (let i = 0; i < 3; i++) {
+        use(context);
+        context.reset();
+        expect(countAll(context), `after reset ${i + 1}`).toEqual(created);
+      }
+
+      use(context);
+      context.destroy();
+      expect(count($note), 'after destroy').toEqual(start);
+    });
+  });
+});
