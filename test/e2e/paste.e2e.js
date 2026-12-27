@@ -126,6 +126,113 @@ test('pastes what was copied in the editor as it is', async({ editor, page }) =>
   await expect(editor.editable.locator('.MsoNormal')).toHaveCSS('font-family', 'Arial');
 });
 
+test.describe('a line that is copied up to the start of the next one', () => {
+  const lines = '<p>Line 1</p><p>[Line 2</p><p>]Line 3</p>';
+  const copy = async(editor, html) => {
+    await editor.select(html);
+    await editor.press('ControlOrMeta+C');
+  };
+
+  test('is pasted without an empty line after a triple click', async({ editor }) => {
+    await editor.open({ html: '<p>Line 1</p><p>Line 2</p><p>Line 3</p>' });
+    await editor.editable.locator('p').nth(1).click({ clickCount: 3 });
+    await editor.press('ControlOrMeta+C');
+    await editor.editable.locator('p').first().click();
+    await editor.press('End');
+    await pasteAndType(editor);
+
+    await editor.expectHtml('<p>Line 1Line 2Z</p><p>Line 2</p><p>Line 3</p>');
+  });
+
+  [
+    ['<p>x|</p><p>y</p>', '<p>xLine 2Z</p><p>y</p>'],
+    ['<p>x|</p><p><br></p><p>y</p>', '<p>xLine 2Z</p><p><br></p><p>y</p>'],
+    ['<h2>x|</h2>', '<h2>xLine 2Z</h2>'],
+    ['<ul><li>x|</li><li>y</li></ul>', '<ul><li>xLine 2Z</li><li>y</li></ul>'],
+    ['<ul><li>x|<ul><li>n</li></ul></li></ul>', '<ul><li>xLine 2Z<ul><li>n</li></ul></li></ul>'],
+    ['<table><tbody><tr><td>x|</td><td>y</td></tr></tbody></table>', '<table><tbody><tr><td>xLine 2Z</td><td>y</td></tr></tbody></table>'],
+    ['<p>|<br></p><p>y</p>', '<p>Line 2Z</p><p>y</p>'],
+    ['<p>[ab]</p><p>y</p>', '<p>Line 2Z</p><p>y</p>'],
+    ['<p>x<br>|<br></p>', '<p>x<br>Line 2Z</p>'],
+  ].forEach(([before, after]) => {
+    test(`is pasted into ${before}`, async({ editor }) => {
+      await editor.open();
+      await copy(editor, lines);
+      await editor.select(before);
+      await pasteAndType(editor);
+
+      await editor.expectHtml(after);
+    });
+  });
+
+  test('stays a line of its own at the start of another', async({ editor }) => {
+    await editor.open();
+    await copy(editor, lines);
+    await editor.select('<p>|x</p>');
+    await editor.paste();
+
+    await editor.expectHtml('<p>Line 2</p><p>x</p>');
+  });
+
+  [
+    ['before an empty line', '<p>[Line 2</p><p>]<br></p>', /^<p>xLine 2Z<\/p>$/],
+    ['with a heading', '<h1>[A</h1><p>]Line 3</p>', /^<p>x<\/p><h1>AZ<\/h1>$/],
+    ['with two paragraphs', '<p>[A</p><p>B</p><p>]Line 3</p>', /^<p>x(?:<\/p><p>)?A<\/p><p>BZ<\/p>$/],
+    ['with an empty line in the middle', '<p>[A</p><p><br></p><p>B</p><p>]Line 3</p>', /^<p>x(?:<\/p><p>)?A<\/p><p><br><\/p><p>BZ<\/p>$/],
+    ['with an empty line at the end', '<p>[A</p><p><br></p><p>]Line 3</p>', /^<p>x(?:<\/p><p>)?A<\/p>(?:<p><br><\/p>)?<p>Z<\/p>$/],
+  ].forEach(([name, html, expected]) => {
+    test(`keeps what was selected ${name}`, async({ editor }) => {
+      await editor.open();
+      await copy(editor, html);
+      await editor.select('<p>x|</p>');
+      await pasteAndType(editor);
+
+      await expect.poll(() => editor.html()).toMatch(expected);
+    });
+  });
+
+  test('is undone and done again at once', async({ editor, page }) => {
+    await editor.open({ html: '<p>Line 1</p><p>Line 2</p><p>Line 3</p>', record: ['onChange', 'onPaste'] });
+    await editor.select(lines);
+    await editor.press('ControlOrMeta+C');
+    await editor.editable.locator('p').first().click();
+    await editor.press('End');
+    await editor.paste();
+    const after = '<p>Line 1Line 2</p><p>Line 2</p><p>Line 3</p>';
+    await editor.expectHtml(after);
+    await expect.poll(async() => (await editor.calls('onChange')).at(-1)).toEqual([after]);
+    expect(await page.evaluate(() => window.calls.onPaste.length)).toBe(1);
+
+    await editor.undo();
+    await editor.expectHtml('<p>Line 1</p><p>Line 2</p><p>Line 3</p>');
+    await editor.redo();
+    await editor.expectHtml(after);
+  });
+
+  test('is not pasted if there is no room for it', async({ editor }) => {
+    await editor.open({ options: { maxTextLength: 20 } });
+    await copy(editor, lines);
+    await editor.select('<p>0123456789abcdef|</p>');
+    await editor.paste();
+    await editor.page.waitForTimeout(50);
+
+    expect(await editor.html()).toBe('<p>0123456789abcdef</p>');
+  });
+
+  test('is cut as before, and pasted at the end of a line', async({ editor }) => {
+    await editor.open();
+    await editor.select(lines);
+    await editor.press('ControlOrMeta+X');
+    // WebKit leaves a line break at the end
+    await expect.poll(() => editor.html()).toMatch(/^<p>Line 1<\/p><p>Line 3(?:<br>)?<\/p>$/);
+    await editor.editable.locator('p').first().click();
+    await editor.press('End');
+    await pasteAndType(editor);
+
+    await expect.poll(() => editor.html()).toMatch(/^<p>Line 1Line 2Z<\/p><p>Line 3(?:<br>)?<\/p>$/);
+  });
+});
+
 [['a page', clipboard.hostile], ['Word', clipboard.hostileWord]].forEach(([name, html]) => {
   test(`pastes what claims to be from ${name} without its scripts and styles`, async({ editor, page }) => {
     await editor.open();

@@ -1,5 +1,6 @@
 import env from '../core/env';
 import cleanOffice, { cleanPage } from '../core/cleanPaste';
+import { findLineStart, watchLineEnd } from '../core/lineEnd';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -63,6 +64,14 @@ export default class Clipboard {
         event.preventDefault();
       } else if (!isPrevented && !hasImage) {
         this.context.invoke('cellSelection.replace');
+        const copied = findLineStart(clipboardData.getData('text/html'));
+        if (copied) {
+          const removeLine = watchLineEnd(this.$editable[0], copied === 'paragraph');
+          this.$editable.off('input.lineEnd').one('input.lineEnd', () => {
+            removeLine();
+            this.context.invoke('editor.setLastRange');
+          });
+        }
       }
     } else if ((window as IEWindow).clipboardData) {
       // for IE
@@ -74,6 +83,7 @@ export default class Clipboard {
 
     // Call editor.afterCommand after proceeding default event handler
     setTimeout(() => {
+      this.$editable.off('input.lineEnd'); // nothing was pasted
       this.context.invoke('editor.afterCommand');
     }, 10);
   }
