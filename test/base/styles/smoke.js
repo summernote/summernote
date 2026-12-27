@@ -64,6 +64,13 @@ export default function describeStyle(name, classNames) {
       });
     });
 
+    it('should name the toolbar buttons without tooltips', () => {
+      $note.summernote({ tooltip: false });
+      const $button = $note.next().find('.note-btn-bold');
+      expect($button.attr('aria-label')).toMatch(/^Bold/);
+      expect($button.attr('title')).toBeUndefined();
+    });
+
     it('should run a command by the toolbar button', () => {
       $note.summernote();
       const $editor = $note.next();

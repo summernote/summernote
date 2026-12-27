@@ -34,6 +34,13 @@ for (const style of Object.keys(styles)) {
       }
     });
 
+    test('names the toolbar buttons without tooltips', async({ editor }) => {
+      await editor.open({ style, options: { tooltip: false } });
+
+      await expect(editor.toolbar.getByRole('button', { name: /^Bold/ })).toBeVisible();
+      await expect(editor.toolbar.getByRole('button', { name: /^Picture/ })).toBeVisible();
+    });
+
     test('takes typed text', async({ editor }) => {
       await editor.open({ style });
       await editor.focus();
