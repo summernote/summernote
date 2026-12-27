@@ -1,7 +1,7 @@
-import $ from 'jquery';
 import dom from '../core/dom';
 import range from '../core/range';
 import lists from '../core/lists';
+import { discard } from '../core/contents';
 import type { WrappedRange } from '../core/range';
 import type { Settings } from '../types';
 
@@ -356,9 +356,8 @@ export default class Table {
   addRow(rng: WrappedRange, position?: string) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
 
-    const currentTr = $(cell).closest('tr');
     const vTable = new TableResultAction(cell, TableResultAction.where.Row,
-      TableResultAction.requestAction.Add, $(currentTr).closest('table')[0], position === 'top');
+      TableResultAction.requestAction.Add, cell.closest('table')!, position === 'top');
     const actions = vTable.getActionList();
     const baseRow = vTable.getBaseRow();
     const newRow = createLike('tr', baseRow);
@@ -376,9 +375,9 @@ export default class Table {
     }
 
     if (position === 'top') {
-      $(baseRow).before(newRow);
+      baseRow.before(newRow);
     } else {
-      $(baseRow).after(newRow);
+      baseRow.after(newRow);
     }
   }
 
@@ -391,10 +390,9 @@ export default class Table {
    */
   addCol(rng: WrappedRange, position?: string) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
-    const row = $(cell).closest('tr');
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Column,
-      TableResultAction.requestAction.Add, $(row).closest('table')[0], position !== 'right');
+      TableResultAction.requestAction.Add, cell.closest('table')!, position !== 'right');
     const actions = vTable.getActionList();
 
     for (let actionIndex = 0; actionIndex < actions.length; actionIndex++) {
@@ -404,9 +402,9 @@ export default class Table {
           {
             const newTd = createCell(currentCell.baseCell, 'colspan');
             if (position === 'right') {
-              $(currentCell.baseCell).after(newTd);
+              currentCell.baseCell.after(newTd);
             } else {
-              $(currentCell.baseCell).before(newTd);
+              currentCell.baseCell.before(newTd);
             }
           }
           break;
@@ -425,10 +423,10 @@ export default class Table {
    */
   deleteRow(rng: WrappedRange) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
-    const row = $(cell).closest('tr');
+    const row = cell.closest('tr')!;
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Row,
-      TableResultAction.requestAction.Delete, $(row).closest('table')[0]);
+      TableResultAction.requestAction.Delete, cell.closest('table')!);
     const actions = vTable.getActionList();
 
     for (let actionIndex = 0; actionIndex < actions.length; actionIndex++) {
@@ -442,8 +440,8 @@ export default class Table {
           continue;
         case TableResultAction.resultAction.AddCell:
           {
-            const nextRow = row.next('tr')[0];
-            if (!nextRow) { continue; }
+            const nextRow = row.nextElementSibling;
+            if (!nextRow || nextRow.nodeName !== 'TR') { continue; }
             nextRow.insertBefore(baseCell, nextRowCell || null);
             if (baseCell.rowSpan) { setSpan(baseCell, 'rowSpan', baseCell.rowSpan - 1); }
             if (baseCell === cell) { baseCell.innerHTML = ''; }
@@ -457,7 +455,7 @@ export default class Table {
           continue;
       }
     }
-    row.remove();
+    discard([row]);
   }
 
   /**
@@ -468,10 +466,9 @@ export default class Table {
    */
   deleteCol(rng: WrappedRange) {
     const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
-    const row = $(cell).closest('tr');
 
     const vTable = new TableResultAction(cell, TableResultAction.where.Column,
-      TableResultAction.requestAction.Delete, $(row).closest('table')[0]);
+      TableResultAction.requestAction.Delete, cell.closest('table')!);
     const actions = vTable.getActionList();
 
     for (let actionIndex = 0; actionIndex < actions.length; actionIndex++) {
@@ -516,12 +513,14 @@ export default class Table {
       trs.push('<tr>' + tdHTML + '</tr>');
     }
     trHTML = trs.join('');
-    const $table = $('<table>' + trHTML + '</table>');
+    const table = dom.create('table');
+    table.innerHTML = trHTML;
     if (options && options.tableClassName) {
-      $table.addClass(options.tableClassName);
+      const names = ([] as string[]).concat(options.tableClassName).join(' ');
+      table.classList.add(...names.split(/\s+/).filter(Boolean));
     }
 
-    return $table[0];
+    return table;
   }
 
   /**
@@ -531,8 +530,10 @@ export default class Table {
    * @return {Node}
    */
   deleteTable(rng: WrappedRange) {
-    const cell = dom.ancestor(rng.commonAncestor(), dom.isCell)!;
-    $(cell).closest('table').remove();
+    const table = dom.ancestor(rng.commonAncestor(), dom.isCell)?.closest('table');
+    if (table) {
+      discard([table]);
+    }
   }
 
   /** Whether an element has no text and no other content. */

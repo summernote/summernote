@@ -35,6 +35,7 @@ describe('cleanPaste', () => {
       ['a list that starts at a deep level', item('l0 level3 lfo1', '·', 'a') + item('l0 level1 lfo1', '·', 'b'), '<ul><li>a</li></ul><ul><li>b</li></ul>'],
       ['a list that skips a level', item('l0 level1 lfo1', '·', 'a') + item('l0 level3 lfo1', '§', 'b'), '<ul><li>a<ul><li>b</li></ul></li></ul>'],
       ['bullets after numbers', item('l0 level1 lfo1', '1.', 'a') + item('l1 level1 lfo2', '·', 'b'), '<ol><li>a</li></ol><ul><li>b</li></ul>'],
+      ['the lines of other blocks', '<section>a<figure><figcaption>b</figcaption>c</figure></section><dl><dt>d</dt><dd>e</dd></dl>', '<p>a</p><p>b</p><p>c</p><p>d</p><p>e</p>'],
       ['a numbered heading', '<h1 style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">1.<span>&nbsp;&nbsp; </span></span>Title</h1>', '<h1>1. Title</h1>'],
       ['the hidden text and the comments of a document', '<p>a<span style="display:none">b</span><span style="mso-special-character:comment"><a>[AB1]</a></span></p><p>c</p>' +
         '<div style="mso-element:comment-list"><p>comment</p></div>', '<p>a</p><p>c</p>'],

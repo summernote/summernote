@@ -1,8 +1,8 @@
 import $ from 'jquery';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import key from '../core/key';
-import disarm, { isScriptAllowed } from '../core/disarm';
-import { isNamed } from '../core/accessibleName';
+import disarm, { isScriptAllowed } from '../jquery/disarm';
+import { isNamed } from '../jquery/accessibleName';
 import type Context from '../Context';
 import type { Settings } from '../types';
 

@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import func from './core/func';
 import lists from './core/lists';
-import dom from './core/dom';
+import dom from './jquery/dom';
 import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from './types';
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;

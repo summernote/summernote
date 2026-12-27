@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import disarm from '@/js/core/disarm';
+import disarm from '@/js/jquery/disarm';
 
-describe('base:core.disarm', () => {
+describe('base:jquery.disarm', () => {
   const IMAGE = '<img src=x onerror=X=1>';
   const clean = (markup) => disarm(markup, () => false);
   const parse = (markup) => {

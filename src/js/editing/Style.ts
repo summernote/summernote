@@ -1,7 +1,7 @@
-import $ from 'jquery';
 import func from '../core/func';
 import lists from '../core/lists';
 import dom from '../core/dom';
+import { getStyle, setStyle } from '../core/css';
 import { isOn as isFormatOn } from './Format';
 import type { NonEmptyArray } from '../core/lists';
 import type { WrappedRange } from '../core/range';
@@ -45,38 +45,18 @@ export interface StyleNodesOptions {
 
 export default class Style {
   /**
-   * @method jQueryCSS
-   *
-   * [workaround] for old jQuery
-   * passing an array of style properties to .css()
-   * will result in an object of property-value pairs.
-   * (compability with version < 1.9)
-   *
-   * @private
-   * @param  {jQuery} $obj
-   * @param  {Array} propertyNames - An array of one or more CSS properties.
-   * @return {Object}
-   */
-  jQueryCSS<Name extends string>($obj: JQuery, propertyNames: Name[]): Record<Name, string> {
-    const result = {} as Record<Name, string>;
-    $.each(propertyNames, (idx, propertyName) => {
-      result[propertyName] = $obj.css(propertyName);
-    });
-    return result;
-  }
-
-  /**
    * returns style object from node
    *
-   * @param {jQuery} $node
+   * @param {HTMLElement} node
    * @return {Object}
    */
-  fromNode($node: JQuery): StyleInfo {
+  fromNode(node: HTMLElement): StyleInfo {
     const properties = ['font-family', 'font-size', 'text-align', 'list-style-type', 'line-height'];
-    const styleInfo = (this.jQueryCSS($node, properties) || {}) as unknown as StyleInfo;
+    const styleInfo = {} as StyleInfo & Record<string, unknown>;
+    properties.forEach((name) => { styleInfo[name] = getStyle(node, name); });
 
     // a keyword such as `large` or a calc() has no size and unit to read
-    const inlineSize = $node[0].style.fontSize;
+    const inlineSize = node.style.fontSize;
     const fontSize = /^[\d.]+[a-z%]+$/.test(inlineSize) ? inlineSize : (styleInfo['font-size'] as unknown as string);
 
     // Three decimals keep a size such as 0.875rem, and hide that browsers give
@@ -93,11 +73,11 @@ export default class Style {
    * @param {WrappedRange} rng
    * @param {Object} styleInfo
    */
-  stylePara(rng: WrappedRange, styleInfo: JQuery.PlainObject<string | number>) {
-    $.each(rng.nodes(dom.isPara, {
+  stylePara(rng: WrappedRange, styleInfo: Record<string, string | number>) {
+    rng.nodes(dom.isPara, {
       includeAncestor: true,
-    }), (idx, para) => {
-      $(para as HTMLElement).css(styleInfo);
+    }).forEach((para) => {
+      Object.keys(styleInfo).forEach((name) => setStyle(para as HTMLElement, name, styleInfo[name]));
     });
   }
 
@@ -142,7 +122,7 @@ export default class Style {
         const siblings = dom.withClosestSiblings(node, pred) as NonEmptyArray<HTMLElement>;
         const head = lists.head(siblings);
         const tails = lists.tail(siblings);
-        $.each(tails, (idx, elem) => {
+        tails.forEach((elem) => {
           dom.appendChildNodes(head, lists.from(elem.childNodes));
           dom.remove(elem);
         });
@@ -160,14 +140,14 @@ export default class Style {
    * @return {Object} - object contains style properties.
    */
   current(rng: WrappedRange): StyleInfo {
-    const $cont = $((!dom.isElement(rng.sc) ? rng.sc.parentNode : rng.sc) as HTMLElement);
-    let styleInfo = this.fromNode($cont);
+    const container = (!dom.isElement(rng.sc) ? rng.sc.parentNode : rng.sc) as HTMLElement;
+    const styleInfo = this.fromNode(container);
 
     // At a caret, only the browser knows what the text typed next will be.
     const isOn = (name: ToggleName) => rng.isCollapsed() ? document.queryCommandState(name) : isFormatOn(rng, name);
     // [workaround] prevent Firefox nsresult: "0x80004005 (NS_ERROR_FAILURE)"
     try {
-      styleInfo = $.extend(styleInfo, {
+      Object.assign(styleInfo, {
         'font-bold': isOn('bold') ? 'bold' : 'normal',
         'font-italic': isOn('italic') ? 'italic' : 'normal',
         'font-underline': isOn('underline') ? 'underline' : 'normal',
@@ -193,7 +173,7 @@ export default class Style {
       styleInfo['line-height'] = para.style.lineHeight;
     } else {
       // both computed, so in px: the font size in styleInfo may have another unit
-      const lineHeight = parseFloat(styleInfo['line-height']) / parseFloat($cont.css('font-size'));
+      const lineHeight = parseFloat(styleInfo['line-height']) / parseFloat(getStyle(container, 'font-size'));
       styleInfo['line-height'] = lineHeight.toFixed(1);
     }
 

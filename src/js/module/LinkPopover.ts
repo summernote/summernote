@@ -1,6 +1,6 @@
 import $ from 'jquery';
 import lists from '../core/lists';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';

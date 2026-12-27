@@ -35,6 +35,8 @@
       }
     },
     // Layers: core <- editing <- module, and no style imports from src/js.
+    // What needs jQuery to work on the core is in src/js/jquery, between the
+    // core and the modules.
     // Only the last matching override applies to a file, so each layer
     // repeats the restrictions of the ones above it.
     {
@@ -46,11 +48,21 @@
       }
     },
     {
+      "files": ["src/js/jquery/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
+          {"group": ["**/editing", "**/module"], "message": "src/js/jquery must not import src/js/editing or src/js/module."}
+        ]}]
+      }
+    },
+    {
       "files": ["src/js/editing/**/*.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["**/module"], "message": "src/js/editing must not import src/js/module."}
+          {"group": ["**/module"], "message": "src/js/editing must not import src/js/module."},
+          {"group": ["jquery"], "message": "src/js/editing works without jQuery. See docs/design/modernization.md."}
         ]}]
       }
     },
@@ -59,8 +71,20 @@
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["**/editing", "**/module"], "message": "src/js/core must not import src/js/editing or src/js/module."}
+          {"group": ["**/editing", "**/module"], "message": "src/js/core must not import src/js/editing or src/js/module."},
+          {"group": ["jquery"], "message": "src/js/core works without jQuery. See docs/design/modernization.md."}
         ]}]
+      }
+    },
+    {
+      "files": ["src/js/core/**/*.ts", "src/js/editing/**/*.ts"],
+      "rules": {
+        // these also find the types
+        "no-restricted-globals": ["error", "$", "jQuery", "JQuery", "JQueryStatic", "JQueryEventObject"],
+        "no-restricted-properties": ["error",
+          {"object": "window", "property": "$"},
+          {"object": "window", "property": "jQuery"}
+        ]
       }
     }
   ],

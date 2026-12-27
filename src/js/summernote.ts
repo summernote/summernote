@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import env from './core/env';
 import lists from './core/lists';
-import { nameEditable } from './core/accessibleName';
+import { nameEditable } from './jquery/accessibleName';
 import Context from './Context';
 import type { Settings } from './types';
 

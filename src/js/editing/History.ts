@@ -1,8 +1,8 @@
-import $ from 'jquery';
 import type Context from '../Context';
 import type { Bookmark } from '../core/range';
 import range from '../core/range';
 import dom from '../core/dom';
+import { discard, setContents } from '../core/contents';
 
 interface Snapshot {
   contents: string;
@@ -108,7 +108,7 @@ function patch(root: HTMLElement, from: string, to: string): boolean {
     return false;
   }
   holder.childNodes.forEach((node) => parent.insertBefore(document.importNode(node, true), nodes[last] || null));
-  $(nodes.slice(first, last) as HTMLElement[]).remove();
+  discard(nodes.slice(first, last));
   return true;
 }
 
@@ -116,7 +116,6 @@ export default class History {
   stack: Step[];
   stackOffset: number;
   context: Context;
-  $editable: JQuery;
   editable: HTMLElement;
   /** The contents of the record at stackOffset. */
   contents: string;
@@ -133,8 +132,7 @@ export default class History {
     this.stack = [];
     this.stackOffset = -1;
     this.context = context;
-    this.$editable = context.layoutInfo.editable;
-    this.editable = this.$editable[0];
+    this.editable = context.layoutInfo.editable[0];
     this.contents = '';
     this.recorded = '';
     this.isStepOpen = false;
@@ -158,7 +156,7 @@ export default class History {
       this.current = null;
     }
     if (this.current === null) {
-      this.current = this.$editable.html();
+      this.current = this.editable.innerHTML;
     }
     return this.current;
   }
@@ -183,7 +181,7 @@ export default class History {
       const contents = this.html();
       if (contents !== snapshot.contents &&
           !(patch(this.editable, contents, snapshot.contents) && this.html() === snapshot.contents)) {
-        this.$editable.html(snapshot.contents);
+        setContents(this.editable, snapshot.contents);
       }
       this.editable.normalize(); // as the bookmark counts the nodes
     }
@@ -253,7 +251,7 @@ export default class History {
     this.stackOffset = -1;
 
     // Clear the editable area.
-    this.$editable.html('');
+    setContents(this.editable, '');
 
     // Record our first snapshot (of nothing).
     this.recordUndo();

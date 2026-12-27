@@ -2,10 +2,10 @@ import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
 import lists from '../core/lists';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import range from '../core/range';
 import { isForbiddenLink } from '../core/disarm';
-import { readFileAsDataURL, createImage } from '../core/async';
+import { readFileAsDataURL, createImage } from '../jquery/async';
 import History from '../editing/History';
 import Style from '../editing/Style';
 import * as format from '../editing/Format';
@@ -935,7 +935,7 @@ export default class Editor {
     if (rng) {
       rng = rng.normalize();
     }
-    return rng ? this.style.current(rng) : this.style.fromNode(this.$editable);
+    return rng ? this.style.current(rng) : this.style.fromNode(this.editable);
   }
 
   /**
@@ -945,7 +945,7 @@ export default class Editor {
    * @return {Object}
    */
   styleFromNode($node: JQuery) {
-    return this.style.fromNode($node);
+    return this.style.fromNode($node[0]);
   }
 
   /**

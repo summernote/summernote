@@ -1,13 +1,14 @@
 # Modernization
 
-Status: In progress. The editing part of the design is done, the jQuery part is
-not started.
+Status: In progress. Editing without `execCommand` is done, and `src/js/core` and
+`src/js/editing` work without jQuery. The modules, `Context` and the styles still
+use it.
 
 ## Problem
 
 Summernote is built on two things that are going away.
 
-- **jQuery.** Every layer uses it, including `src/js/core`, so the editor cannot
+- **jQuery.** Every layer used it, including `src/js/core`, so the editor cannot
   be used without it. Some calls no longer exist in jQuery 4.
 - **`document.execCommand`.** It is deprecated and its output differs between
   browsers. Bold, italic, alignment, colors, block format and unlink used it.
@@ -34,10 +35,11 @@ Replace the parts in place, behind the current API, and release as we go.
 
 1. **jQuery-free core.** Move `src/js/core`, then `src/js/editing`, then the
    modules to plain DOM APIs. Imports only go one way (core, editing, module),
-   so each layer can be finished before the next.
+   so each layer can be finished before the next. The first two are done, and
+   ESLint keeps them so. The modules, `Context` and the UI are not.
 2. **jQuery adapter.** `$().summernote()` stays as a thin layer over the core. It
    keeps passing jQuery objects where callbacks, events and plugins get them
-   today.
+   today. See "The adapter".
 3. **TypeScript.** Done for all of `src` at once, as types only: without them,
    every file has the same code as before. Tests, languages and plugins stay
    JavaScript, and the published bundles do not change.
@@ -70,6 +72,73 @@ These still use `execCommand`, each for a reason:
   the DOM under the composition.
 - `insertText`, which types like the user does.
 
+### The adapter
+
+`src/js/jquery` holds what the public API needs jQuery for. It imports only the
+core. The core and `src/js/editing` never import it or name a type of jQuery, and
+get what they need from outside.
+
+| File | What it is for |
+| --- | --- |
+| `dom.ts` | `$.summernote.dom`: the core helpers, and `value`, `html`, `attachEvents`, `detachEvents` and `posFromPlaceholder`, which take jQuery objects or measure with it |
+| `async.ts` | `insertImage()` returns a promise of jQuery, with `.fail()` and `.done()` |
+| `accessibleName.ts` | Names the editing area after `$note` |
+| `disarm.ts` | Gives `core/disarm.ts` the parser of `.html()`. The check has to read markup like what renders it, so this stays while anything here or on a site uses `.html()` |
+| `release.ts` | Drops handlers and data of nodes that are removed for good, as `.remove()` does and the browser does not |
+
+What to know when more code moves:
+
+- `$.summernote.dom` is the object of the core, not a copy. Sites change it, for
+  example `$.summernote.dom.emptyPara = '<div><br></div>'`, and commands have to
+  notice.
+- `dom.isEditable`, `dom.isControlSizing` and `range.scrollIntoView` take jQuery
+  objects too. They unwrap them without needing jQuery.
+- `.html('<tr>')` keeps the row, but `innerHTML` of a `<div>` drops it. Use
+  `parseMarkup()`, which parses in a `<template>`.
+- `.html()` runs the scripts of an element that is in the page. `innerHTML` and
+  `parseMarkup()` do not, which is safer. Undo did it in rare cases up to
+  v0.10.1. `codeview` and `editor.code` still use `.html()`.
+- `.css()` adds `px` to numbers and works on detached nodes. `core/css.ts` does
+  both.
+
+The adapter stays as long as `$(el).summernote()` does: there is no plan to
+remove either. A build without jQuery would be another entry next to it, and
+only then can what is in the adapter be left out of a bundle.
+
+### Events
+
+`Context.triggerEvent('change')` calls `callbacks.onChange` and then
+`$note.trigger('summernote.change')`. To jQuery that is the event `summernote`
+with the namespace `change`, not an event with a dot in its name. So
+
+- it never reaches `note.addEventListener('summernote.change', ...)`, and
+- a native event named `summernote.change` never reaches
+  `$note.on('summernote.change', ...)`, which listens to `summernote` and looks
+  for a namespace that a native event does not have.
+
+Code without jQuery cannot listen, and the modules cannot simply switch to
+`dispatchEvent()`. While both kinds of listeners exist, a bridge has to connect
+them. It is not written yet. What it has to do:
+
+- One `triggerEvent()` reaches the listeners of both kinds, each exactly once.
+  A handler that is attached once is never called twice, also if the event
+  bubbles, if two editors are on a page, or if one is destroyed and created
+  again.
+- Handlers of jQuery get what they get now: the event and then the arguments, in
+  the same order, with jQuery objects where they are today. Namespaces such as
+  `.on('summernote.change.myplugin')` and `.off('.myplugin')` keep working, and
+  so do `events` of modules and plugins.
+- Native listeners get the arguments in `event.detail`.
+- The native event has the name `summernote.change`, bubbles as the one of jQuery
+  does, and can be cancelled. `preventDefault()` in a listener of either kind is
+  visible to the other kind and to the code that triggered the event.
+- The callback in `options.callbacks` is still called once, before both, and
+  without an event.
+- An event that a site triggers itself is carried over in the same way or not at
+  all, but never back and forth.
+- Without a listener of the native kind, nothing about the order or the timing
+  of handlers changes.
+
 ### Order
 
 1. Fix the packaging (file names and module format) and support jQuery 4 next
@@ -79,7 +148,10 @@ These still use `execCommand`, each for a reason:
    the source in the code view.
 3. Edit without the help of the browser, with browser tests for real typing,
    paste and shortcuts in place first. Done, see "Editing in place".
-4. Take jQuery out of the core.
+4. Take jQuery out of the core and of `src/js/editing`. Done, together with
+   [one definition of blocks](block-rules.md).
+5. Bridge the events, then take jQuery out of the modules and `Context`.
+6. Take it out of the UI of the styles. Bootstrap 3 and 4 need it themselves.
 
 ### Risks
 
@@ -94,7 +166,7 @@ These still use `execCommand`, each for a reason:
 
 | Alternative | Why not |
 | --- | --- |
-| Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized. In a trial, a stock ProseMirror schema changed or lost 74 of 81 fragments of HTML; one that tolerates unknown HTML lost 2. Plugins that change the DOM would break, and a build has 117 KB instead of 44 KB (gzip). Most of the open editing issues could be fixed in place |
+| Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized. In a trial, a stock ProseMirror schema changed or lost 74 of 81 fragments of HTML; one that tolerates unknown HTML lost 2. Plugins that change the DOM would break, and a build had 117 KB instead of 44 KB (gzip). Editing in place has since brought ours to 62-65 KB. Most of the open editing issues could be fixed in place |
 | ProseMirror as a separate build | Two engines to maintain. Worth another look if collaborative editing becomes a goal |
 | New package written from scratch | Two code bases to maintain, and current users get nothing until it is complete |
 | Convert to TypeScript file by file | Types are only reliable once the files below them have some, and two languages side by side need rules for both. Few pull requests were open when everything was converted |

@@ -1,4 +1,3 @@
-import $ from 'jquery';
 import type { Settings } from '../types';
 
 // No shorter names: "on", "once" and "only" are options of custom elements.
@@ -25,8 +24,16 @@ const ATTRIBUTE = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=
 // of elements whose contents are text, in each other
 const MAX_DEPTH = 10;
 
+/** What reads the markup in the end. A check that reads it in another way misses scripts. */
+export interface MarkupParser {
+  /** What it does to the markup before the browser parses that. */
+  prefilter(markup: string): string;
+  /** Parse without the prefilter. The document is one where nothing runs. */
+  parse(markup: string, inert: Document): Node[];
+}
+
 /** Whether to remove an element for another reason, given its start tag */
-type IsForbidden = (name: string, src: string | undefined, tag: string) => boolean;
+export type IsForbidden = (name: string, src: string | undefined, tag: string) => boolean;
 
 function decode(text: string) {
   if (!text.includes('&')) {
@@ -104,25 +111,8 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
   return true;
 }
 
-/**
- * What .html() of jQuery does to markup. Before 1.12 and 2.2 that has no name:
- * <i/> becomes <i></i>. Here without its expression, which is slow for open tags.
- */
-function prefilter(markup: string): string {
-  if ($.htmlPrefilter) {
-    return $.htmlPrefilter(markup);
-  }
-  const parts = markup.split('>');
-  return parts.map((part, idx) => {
-    const tag = idx < parts.length - 1 && part.slice(-1) === '/' &&
-      /<(?!area|br|col|embed|hr|img|input|link|meta|param)([\w:-]+)/i.exec(part);
-    return tag ? `${part.slice(0, -1)}></${tag[1]}` : part;
-  }).join('>');
-}
-
 /** Whether that is still so after other parsers have read and written it. */
-function isStable(markup: string, isForbidden: IsForbidden) {
-  // before jQuery 3.5, .html() changes the markup first
+function isStable(markup: string, isForbidden: IsForbidden, { prefilter }: MarkupParser) {
   const markups = [markup, prefilter(markup)];
   if (RAW_TAG.test(markup)) {
     // Not every browser escapes the "<" of an attribute.
@@ -141,14 +131,13 @@ function forEachElement(root: ParentNode, callback: (node: Element, name: string
   });
 }
 
-function parse(markup: string) {
+function parse(markup: string, parser: MarkupParser) {
   // <table> closes a <p>, but only in a page with a doctype.
   const doctype = document.compatMode === 'BackCompat' ? '' : '<!DOCTYPE html>';
   const inert = new DOMParser().parseFromString(doctype, 'text/html');
   const contents = inert.createElement('div');
   try {
-    // like .html() does, which keeps e.g. a <tr> without a table
-    $.parseHTML(markup, inert, true).forEach((node) => contents.appendChild(node));
+    parser.parse(markup, inert).forEach((node) => contents.appendChild(node));
   } catch (e) {
     // jQuery cannot unwrap e.g. "<td></table>"
     contents.innerHTML = markup;
@@ -179,7 +168,7 @@ function write(contents: HTMLElement, marker: string) {
     .split(`noembed ${marker}`).join('noscript');
 }
 
-function clean(contents: HTMLElement, isForbidden: IsForbidden, depth: number) {
+function clean(contents: HTMLElement, isForbidden: IsForbidden, parser: MarkupParser, depth: number) {
   const { getAttribute, getAttributeNames, remove, removeAttribute, replaceWith } = Element.prototype;
   const { cloneNode } = Node.prototype;
 
@@ -193,7 +182,7 @@ function clean(contents: HTMLElement, isForbidden: IsForbidden, depth: number) {
         replaceWith.call(node, ...Array.from(Reflect.get(Node.prototype, 'childNodes', node) as NodeList));
       }
     } else if (RAW.test(tagName) && !node.firstElementChild && node.textContent!.includes('<')) {
-      node.textContent = depth < MAX_DEPTH ? disarm(node.textContent!, isForbidden, depth + 1) : '';
+      node.textContent = depth < MAX_DEPTH ? disarm(node.textContent!, isForbidden, parser, depth + 1) : '';
     } else if (/^(?:pre|listing)$/.test(tagName) && /^\n/.test(node.textContent!)) {
       node.prepend('\n'); // The parser skips the first one.
     }
@@ -244,21 +233,22 @@ function removeMarkupInData(contents: HTMLElement) {
  * text can become tags. So this checks all that could be a tag, not only what is
  * one here.
  *
+ * @param parser - what renders the result here
  * @return the same markup if it is harmless, or else what is left of it, written
  *   by the browser
  */
-export default function disarm(markup: string, isForbidden: IsForbidden, depth = 0): string {
-  if (isStable(markup, isForbidden)) {
+export default function disarm(markup: string, isForbidden: IsForbidden, parser: MarkupParser, depth = 0): string {
+  if (isStable(markup, isForbidden, parser)) {
     return markup;
   }
 
   // <noembed> is parsed everywhere like <noscript> is where scripts run.
   const marker = createMarker(markup);
-  const contents = parse(markup.replace(/<(\/?)noscript(?![^\s/>])/gi, `<$1noembed ${marker}`));
-  clean(contents, isForbidden, depth);
+  const contents = parse(markup.replace(/<(\/?)noscript(?![^\s/>])/gi, `<$1noembed ${marker}`), parser);
+  clean(contents, isForbidden, parser, depth);
   let result = write(contents, marker);
 
-  if (!isStable(result, isForbidden)) {
+  if (!isStable(result, isForbidden, parser)) {
     // Without these, every parser finds the same tags.
     removeMarkupInRaw(contents);
     result = write(contents, marker);
@@ -266,7 +256,7 @@ export default function disarm(markup: string, isForbidden: IsForbidden, depth =
 
   // What is left can only be in an attribute, a comment or a text. It could get
   // out by an element whose contents are text, or by the prefilter.
-  const filtered = prefilter(result);
+  const filtered = parser.prefilter(result);
   if (
     (RAW_TAG.test(result) && !isHarmless(result, isForbidden)) ||
     (filtered !== result && !isHarmless(filtered, isForbidden))
