@@ -154,6 +154,9 @@ const popover = renderer.create<PopoverOptions>(
     const direction = typeof options.direction !== 'undefined' ? options.direction : 'bottom';
 
     $node.addClass(direction);
+    if (direction) {
+      $node.addClass('bs-popover-' + direction);
+    }
 
     if (options.hideArrow) {
       $node.find('.arrow').hide();

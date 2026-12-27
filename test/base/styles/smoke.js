@@ -168,6 +168,17 @@ export default function describeStyle(name, classNames) {
       });
     });
 
+    it('should draw the arrow of a popover', () => {
+      $note.summernote();
+      const $popover = $('.note-link-popover').css('display', 'block');
+      const $arrow = $popover.children().first();
+      const colors = [null, '::before', '::after'].map((pseudo) => {
+        const { content, borderBottomColor, borderBottomWidth } = getComputedStyle($arrow[0], pseudo);
+        return (!pseudo || content !== 'none') && parseFloat(borderBottomWidth) > 0 ? borderBottomColor : 'none';
+      });
+      expect(colors.some((color) => color !== 'none' && !/, 0\)$/.test(color)), colors.join()).toBe(true);
+    });
+
     it('should restore the DOM by destroy', () => {
       $note.summernote();
       $note.summernote('code', '<p>changed</p>');
