@@ -19,9 +19,6 @@
   "types": "dist/summernote.d.ts",
   "type": "module",
   "packageManager": "pnpm@10.34.10",
-  "engines": {
-    "node": ">=17.0.0"
-  },
   "scripts": {
     "dev": "vite --config vite.config.dev.js",
     "prebuild": "node ./scripts/build-fonts.js",
