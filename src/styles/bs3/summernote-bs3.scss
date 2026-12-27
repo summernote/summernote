@@ -3,7 +3,7 @@
 
 // Of `.panel-default > .panel-heading`, for a toolbar outside of the panel.
 .note-toolbar {
-  color: #333;
-  background-color: #f5f5f5;
-  border-color: #ddd;
+  color: var(--note-color, #333);
+  background-color: var(--note-bar-bg, #f5f5f5);
+  border-color: var(--note-border-color, #ddd);
 }

@@ -10,7 +10,6 @@
   display: none;
   background: $popover-bg;
   border: 1px solid $popover-border-color;
-  border: 1px solid $popover-fallback-border-color;
 
   &.in     { display: block; }
   &.top    { margin-top:  -10px; padding: $tooltip-arrow-width 0; }
@@ -25,7 +24,6 @@
     left: 20px;
     margin-left: -$popover-arrow-width;
     border-top-width: 0;
-    border-bottom-color: $popover-arrow-outer-fallback-color;
     border-bottom-color: $popover-arrow-outer-color;
 
     &::after {
@@ -33,7 +31,7 @@
       margin-left: -10px;
       content: " ";
       border-top-width: 0;
-      border-bottom-color: #fff;
+      border-bottom-color: $popover-bg;
     }
   }
 
@@ -42,7 +40,6 @@
     left: 20px;
     margin-left: -$popover-arrow-width;
     border-bottom-width: 0;
-    border-top-color: $popover-arrow-outer-fallback-color;
     border-top-color: $popover-arrow-outer-color;
 
     &::after {
@@ -50,7 +47,7 @@
       margin-left: -10px;
       content: " ";
       border-bottom-width: 0;
-      border-top-color: #fff;
+      border-top-color: $popover-bg;
     }
   }
 
@@ -59,7 +56,6 @@
     left: -11px;
     margin-top: -$popover-arrow-width;
     border-left-width: 0;
-    border-right-color: $popover-arrow-outer-fallback-color;
     border-right-color: $popover-arrow-outer-color;
 
     &::after {
@@ -67,7 +63,7 @@
       margin-top: -10px;
       content: " ";
       border-left-width: 0;
-      border-right-color: #fff;
+      border-right-color: $popover-bg;
     }
 
   }
@@ -76,7 +72,6 @@
     right: -11px;
     margin-top: -$popover-arrow-width;
     border-right-width: 0;
-    border-left-color: $popover-arrow-outer-fallback-color;
     border-left-color: $popover-arrow-outer-color;
 
     &::after {
@@ -84,7 +79,7 @@
       margin-top: -10px;
       content: " ";
       border-right-width: 0;
-      border-left-color: #fff;
+      border-left-color: $popover-bg;
     }
   }
 }

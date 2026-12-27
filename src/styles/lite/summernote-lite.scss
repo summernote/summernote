@@ -62,7 +62,7 @@
     }
 
      .help-list-item:hover {
-      background-color: #e0e0e0;
+      background-color: var(--note-hover-bg, #e0e0e0);
     }
   }
 

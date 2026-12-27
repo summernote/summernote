@@ -29,10 +29,10 @@
   &.active {
     outline: 0;
     background-image: none;
-    color: #333;
+    color: $btn-default-color;
     text-decoration: none;
-    border: 1px solid #dae0e5;
-    background-color: #ebebeb;
+    border: 1px solid $btn-default-border;
+    background-color: $btn-default-hover-bg;
     outline: 0;
     border-radius: 1px;
     -webkit-box-shadow: inset 0 3px 5px rgba(0, 0, 0, .125);
@@ -41,7 +41,7 @@
 
   // the focus of the keyboard
   &:focus-visible {
-    outline: 2px solid #2675e6;
+    outline: 2px solid var(--note-focus-color, #2675e6);
     outline-offset: -1px;
   }
 
@@ -64,7 +64,7 @@
 }
 
 .note-btn-primary {
-  background: #fa6362;
+  background: var(--note-primary-bg, #fa6362);
   color: #fff;
 
   &:hover,
@@ -73,7 +73,7 @@
     color: #fff;
     text-decoration: none;
     border: 1px solid $btn-default-border;
-    background-color: #fa6362;
+    background-color: var(--note-primary-bg, #fa6362);
     @include rounded(1px);
   }
 
@@ -109,7 +109,7 @@ button.close {
   float: right;
   font-size: 21px;
   line-height: 1;
-  color: #000;
+  color: var(--note-color, #000);
   opacity: .2;
 }
 
