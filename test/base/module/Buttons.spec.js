@@ -258,6 +258,56 @@ describe('Buttons', () => {
     });
   });
 
+  describe('recent color of an icon that is markup', () => {
+    const YELLOW = 'rgb(255, 255, 0)';
+    const BLACK = 'rgb(0, 0, 0)';
+    const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+    const create = (font) => {
+      $('body').empty();
+      const $note = $('<div><p>hello</p></div>').appendTo('body');
+      const { options } = $.summernote;
+      context = new Context($note, $.extend({}, options, {
+        langInfo: $.summernote.lang['en-US'],
+        toolbar: [['color', ['color', 'forecolor', 'backcolor']]],
+        icons: { ...options.icons, font },
+      }));
+      return context.layoutInfo.toolbar;
+    };
+
+    it.each([
+      ['all', YELLOW, BLACK],
+      ['fore', TRANSPARENT, BLACK],
+      ['back', YELLOW, TRANSPARENT],
+    ])('should show on an SVG in the button of %s', (name, backColor, foreColor) => {
+      const $group = create('<svg class="site" viewBox="0 0 9 9"><path fill="currentColor" d="M0 0h9v9z"/></svg>')
+        .find(`.note-color-${name}`);
+      const $button = $group.find('.note-current-color-button');
+      const colors = () => [
+        getComputedStyle($button.find('svg')[0]).backgroundColor,
+        getComputedStyle($button.find('path')[0]).fill,
+      ];
+      expect($button.text()).toBe('');
+      expect($button.find('svg').attr('class')).toBe('site note-recent-color');
+      expect(colors()).toEqual([backColor, foreColor]);
+
+      $group.find('.note-holder .note-color-btn[data-value="#FF0000"]').trigger('click');
+      const red = 'rgb(255, 0, 0)';
+      expect(colors()).toEqual([name === 'fore' ? backColor : red, name === 'back' ? foreColor : red]);
+    });
+
+    it('should not need an icon', () => {
+      [null, ''].forEach((font) => {
+        expect(create(font).find('.note-current-color-button').length).toBe(3);
+      });
+    });
+
+    it('should leave the markup of a class name as it was', () => {
+      const $button = create('fa fa-font').find('.note-color-fore .note-current-color-button');
+      expect($button.html()).toBe('<i class="fa fa-font note-recent-color" style="color: rgb(0, 0, 0);"></i>');
+    });
+  });
+
   describe('fore color button in all color button', () => {
     it('should execute fore color command when it is clicked', async() => {
       var $button = $toolbar.find('.note-color-all .note-holder').find('.note-color-btn[data-event=foreColor]').eq(10);

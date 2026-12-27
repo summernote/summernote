@@ -69,6 +69,20 @@ describe('AutoLink', () => {
     expect($editable.html()).toBe('<p><a href="https://www.summernote.org/deep/dive">summernote.org</a></p>');
   });
 
+  it.each([
+    [{ linkAddNoReferrer: true }, 'noreferrer'],
+    [{ linkAddNoOpener: true }, 'noopener'],
+    [{ linkAddNoReferrer: true, linkAddNoOpener: true }, 'noreferrer noopener'],
+    [{ linkAddNoReferrer: true, linkAddNoOpener: true, linkTargetBlank: false }, undefined],
+  ])('should set the same rel as the link dialog with %o', (options, rel) => {
+    typeAfter('www.summernote.org', 'SPACE', { options });
+    expect($editable.find('a')).toHaveLength(1);
+    expect($editable.find('a').attr('rel')).toBe(rel);
+
+    context.invoke('editor.createLink', { url: 'https://a.b', text: 'b', isNewWindow: context.options.linkTargetBlank });
+    expect($editable.find('a[href="https://a.b"]').attr('rel')).toBe(rel);
+  });
+
   it('should keep the typed text as it is', () => {
     typeAfter('www.summernote.org/?a=1&copy=2', 'SPACE');
     expect($editable.find('a')).toHaveLength(1);

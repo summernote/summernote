@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
 import '@/styles/lite/summernote-lite';
 import Context from '@/js/Context';
+import { stripBlockLinebreaks } from '@/js/jquery/dom';
 
 // What plugins and sites call on `$.summernote`, with jQuery objects.
 describe('$.summernote.dom', () => {
@@ -58,6 +59,74 @@ describe('$.summernote.dom', () => {
     expect(dom.value($('<div><p>a</p>\n<p>b</p></div>'), true)).toBe('<p>a</p><p>b</p>');
     expect(dom.html($('<div><p>a</p><ul><li>b</li></ul></div>'), true)).toBe('<p>a</p>\n<ul>\n<li>b</li>\n</ul>');
     expect(dom.html($('<div><p>a</p></div>'))).toBe('<p>a</p>');
+  });
+
+  describe('with the line breaks of the code view', () => {
+    const contents = (markup) => $('<div></div>').html(markup);
+    const added = (markup) => dom.html(contents(markup), true);
+
+    // They have no line break that the code view may remove.
+    const documents = {
+      'a pre': '<p>a</p><pre>l1\nl2\n\n  l3\n</pre><p>b</p>',
+      'a pre with elements': '<pre><code class="x">l1\n<b>l2</b>\n</code>\nl3</pre>',
+      'a pre with blocks': '<pre>a\n<ul><li>b\nc</li></ul>\n<table><tbody><tr><td>d</td></tr></tbody></table></pre>',
+      'a pre in a pre': '<pre>a\n<pre>b\nc</pre>d\ne</pre><p>f</p>',
+      'a pre in a list': '<ul><li>a<pre>b\nc</pre></li></ul>',
+      'a pre with its end tag in a comment': '<pre><!-- </pre> -->a\nb</pre>',
+      'a textarea': '<p>a<textarea>b\nc &lt;p&gt;\n</textarea></p>',
+      'attributes': '<p title="a\nb">c</p><img alt="d\ne"><table title="f>g"><tbody><tr title="h\ni"><td>j</td></tr></tbody></table>',
+      'comments': '<p>a</p><!-- b\nc <table> <pre> --><p>d</p>',
+      'a style': '<style>a {}\n/* <ul> */\nb {}</style><p>a</p>',
+      'words': '<p>one\ntwo <b>three</b>\n<i>four</i></p>',
+      'words without a paragraph': 'one\ntwo',
+      'blocks': '<h1>a</h1><blockquote><p>b</p></blockquote><hr><ol><li>c</li></ol><div><section>d</section></div>',
+      'custom elements': '<product-card>a</product-card><p-x>b</p-x><th-x>c</th-x>',
+      'a video': '<video><source src="a.mp4"><track src="a.vtt"></video>',
+    };
+
+    Object.keys(documents).forEach((name) => {
+      it(`should add and strip them without a change: ${name}`, () => {
+        const $contents = contents(documents[name]);
+        expect(stripBlockLinebreaks(dom.html($contents, true))).toBe($contents.html());
+      });
+    });
+
+    it('should add none where it is content', () => {
+      expect(added('<pre>a<ul><li>b</li></ul></pre><p>c</p>')).toBe('<pre>a<ul><li>b</li></ul></pre>\n<p>c</p>');
+      expect(added('<!-- <hr> --><textarea><hr></textarea><p title="<hr>">a</p>'))
+        .toBe(`<!-- <hr> --><textarea>${contents('<textarea><hr></textarea>').children().html()}</textarea>` +
+          `${contents('<p title="<hr>">a</p>').html()}`);
+    });
+
+    it('should strip those around blocks and at the ends', () => {
+      expect(stripBlockLinebreaks('\n<ul>\n  <li>\na\n  </li>\n\n</ul>\n \n<p>b<br>\nc</p>\n')).toBe('<ul>  <li>a  </li></ul> <p>b<br>c</p>');
+    });
+
+    it('should strip none of a pre or a comment without an end', () => {
+      expect(stripBlockLinebreaks('<p>a</p>\n<pre>b\nc')).toBe('<p>a</p><pre>b\nc');
+      expect(stripBlockLinebreaks('<p>a</p>\n<!-- b\nc')).toBe('<p>a</p><!-- b\nc');
+    });
+
+    it('should read long markup at once, also if it is broken', () => {
+      const tags = '<a'.repeat(100000);
+      const start = performance.now();
+      expect(stripBlockLinebreaks(tags) === tags).toBe(true);
+      expect(performance.now() - start).toBeLessThan(1000); // was over 8 s
+
+      const image = `<p><img src=data:image/png;base64,${'A'.repeat(1e7)}></p>`;
+      expect(stripBlockLinebreaks(image) === image).toBe(true);
+    });
+
+    it('should work without matchAll, as in Safari 12', () => {
+      const matchAll = vi.spyOn(String.prototype, 'matchAll').mockImplementation(() => {
+        throw new TypeError('matchAll is not a function');
+      });
+      try {
+        expect(added('<p>a</p>')).toBe('<p>a</p>');
+      } finally {
+        matchAll.mockRestore();
+      }
+    });
   });
 
   it('should return the position below an element with its margin', () => {

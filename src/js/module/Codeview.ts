@@ -1,5 +1,5 @@
 import $ from 'jquery';
-import dom from '../jquery/dom';
+import dom, { stripBlockLinebreaks } from '../jquery/dom';
 import key from '../core/key';
 import disarm, { isScriptAllowed } from '../jquery/disarm';
 import { isNamed } from '../jquery/accessibleName';
@@ -83,8 +83,8 @@ export default class CodeView {
     }
 
     this.$codable.on('keyup.codeview', (event) => {
-      if (event.keyCode === key.code.ESCAPE) {
-        this.deactivate();
+      if (event.keyCode === key.code.ESCAPE && this.isActivated()) {
+        this.toggle();
       }
     });
   }
@@ -216,7 +216,8 @@ export default class CodeView {
       cmEditor.toTextArea();
     }
 
-    const value = this.purify(dom.value(this.$codable, this.options.prettifyHtml) || dom.emptyPara);
+    const source = dom.value(this.$codable);
+    const value = this.purify((this.options.prettifyHtml ? stripBlockLinebreaks(source) : source) || dom.emptyPara);
     const isChange = this.$editable.html() !== value;
 
     this.$editable.html(value);

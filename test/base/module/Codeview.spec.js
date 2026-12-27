@@ -3,7 +3,7 @@
  * (c) 2015~ Summernote Team
  * summernote may be freely distributed under the MIT license./
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
 import Context from '@/js/Context';
 import Codeview from '@/js/module/Codeview';
@@ -42,6 +42,70 @@ describe('Codeview', () => {
     expect(codeview.isActivated()).to.be.true;
     codeview.toggle();
     expect(codeview.isActivated()).to.be.false;
+  });
+
+  describe('when it is closed', () => {
+    let toggled, onChange, codable, editable;
+    const press = (keyCode) => codable.trigger($.Event('keyup', { keyCode }));
+
+    beforeEach(() => {
+      toggled = vi.fn();
+      onChange = vi.fn();
+      options.callbacks = $.extend({}, options.callbacks, { onCodeviewToggled: toggled, onChange });
+      context = new Context($('<div><p>hello</p></div>').appendTo('body'), options);
+      ({ codable, editable } = context.layoutInfo);
+    });
+
+    it('should tell once that Escape did it, after it is closed', () => {
+      const states = [];
+      toggled.mockImplementation(() => states.push(context.invoke('codeview.isActivated')));
+      context.invoke('codeview.toggle');
+      press(65);
+      expect(states).toEqual([true]);
+      press(27);
+      expect(states).toEqual([true, false]);
+      expect(editable.html()).toBe('<p>hello</p>');
+    });
+
+    it('should tell once that toggle did it', () => {
+      context.invoke('codeview.toggle');
+      context.invoke('codeview.toggle');
+      expect(toggled).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not be opened, or put its old source back, by Escape', () => {
+      context.invoke('codeview.toggle');
+      context.invoke('codeview.toggle');
+      editable.html('<p>typed later</p>');
+      toggled.mockClear();
+      press(27);
+      expect(context.invoke('codeview.isActivated')).toBe(false);
+      expect(editable.html()).toBe('<p>typed later</p>');
+      expect(toggled).not.toHaveBeenCalled();
+    });
+
+    it('should not tell about activate, deactivate and disable', () => {
+      context.invoke('codeview.activate');
+      context.invoke('codeview.deactivate');
+      context.invoke('codeview.activate');
+      context.disable();
+      expect(toggled).not.toHaveBeenCalled();
+    });
+
+    it('should not lose the lines of a pre with prettifyHtml', () => {
+      options.prettifyHtml = true;
+      context = new Context($('<div></div>').appendTo('body'), options);
+      ({ codable, editable } = context.layoutInfo);
+      const contents = '<p>one\ntwo</p><pre>l1\nl2</pre><ul><li>a</li></ul>';
+      editable.html(contents);
+      for (let i = 0; i < 2; i++) {
+        context.invoke('codeview.toggle');
+        expect(codable.val()).toBe('<p>one\ntwo</p>\n<pre>l1\nl2</pre>\n<ul>\n<li>a</li>\n</ul>');
+        context.invoke('codeview.toggle');
+        expect(editable.html()).toBe(contents);
+      }
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 
   it('should show CodeMirror if available', async() => {

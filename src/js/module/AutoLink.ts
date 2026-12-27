@@ -62,6 +62,14 @@ export default class AutoLink {
       node.setAttribute('href', link);
       if (this.context.options.linkTargetBlank) {
         node.setAttribute('target', '_blank');
+        // the same as editor.createLink
+        const rel = [
+          this.options.linkAddNoReferrer && 'noreferrer',
+          this.options.linkAddNoOpener && 'noopener',
+        ].filter(Boolean).join(' ');
+        if (rel) {
+          node.setAttribute('rel', rel);
+        }
       }
 
       this.context.invoke('editor.beforeCommand');

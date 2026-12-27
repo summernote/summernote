@@ -549,3 +549,112 @@ describe('A listener that ends the editor while it is reset', () => {
     expect($('.note-editor').length).toBe(0);
   });
 });
+
+describe('editor.destroy', () => {
+  const open = (options, markup = '<textarea>&lt;p&gt;hello&lt;/p&gt;</textarea>') => (
+    $(markup).appendTo('body').summernote(options)
+  );
+  let onDestroy;
+
+  function expectGone($note) {
+    expect($('.note-editor').length, 'editors').toBe(0);
+    expect($note.data('summernote'), 'data').toBe(undefined);
+    expect($note.css('display')).not.toBe('none');
+    expect(onDestroy).toHaveBeenCalledTimes(1);
+  }
+
+  beforeEach(() => {
+    onDestroy = vi.fn();
+  });
+
+  it('should do what destroy does', () => {
+    const $note = open({ callbacks: { onDestroy } });
+    const { editable } = $note.data('summernote').layoutInfo;
+    editable.find('p').text('typed');
+    editable[0].dispatchEvent(new InputEvent('input', { bubbles: true }));
+
+    expect($note.summernote('editor.destroy')).toBe(undefined);
+    expectGone($note);
+    expect($note.val()).toBe('<p>typed</p>');
+  });
+
+  it('should do nothing once the editor is gone', () => {
+    ['destroy', 'editor.destroy'].forEach((first) => {
+      onDestroy.mockClear();
+      const $note = open({ callbacks: { onDestroy } });
+      const context = $note.data('summernote');
+      context.invoke(first);
+      context.invoke('editor.destroy');
+      expectGone($note);
+
+      $note.summernote();
+      context.invoke('editor.destroy');
+      expect($note.data('summernote'), 'a new editor of the element').toBeInstanceOf(Context);
+      $note.summernote('destroy');
+    });
+  });
+
+  it('should destroy an editor module of the site, also one without a destroy', () => {
+    const { modules } = $.summernote.options;
+    const destroy = vi.fn();
+    class OwnEditor extends modules.editor {
+      destroy() {
+        destroy();
+        super.destroy();
+      }
+    }
+    class BareEditor extends modules.editor {}
+    BareEditor.prototype.destroy = undefined;
+
+    [OwnEditor, BareEditor].forEach((editor) => {
+      onDestroy.mockClear();
+      const $note = open({ modules: { ...modules, editor }, callbacks: { onDestroy } });
+      $note.summernote('editor.destroy');
+      expectGone($note);
+    });
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  [
+    ['destroy', 'editor.destroy'], ['destroy', 'destroy'], ['reset', 'editor.destroy'], ['reset', 'destroy'],
+  ].forEach(([method, name]) => {
+    it(`should not start over if a module or a callback calls ${name} in ${method}`, () => {
+      const destroy = vi.fn();
+      class Plugin {
+        constructor(context) {
+          this.destroy = () => {
+            destroy();
+            context.invoke(name);
+          };
+        }
+      }
+      onDestroy.mockImplementation((context) => context.invoke(name));
+      const modules = { ...$.summernote.options.modules, plugin: Plugin };
+      const $note = open({ modules, callbacks: { onDestroy } });
+      const context = $note.data('summernote');
+      context[method]();
+      expect(destroy).toHaveBeenCalledTimes(1);
+
+      if (method === 'reset') {
+        expect(onDestroy).toHaveBeenCalledTimes(1);
+        expect($note.data('summernote')).toBe(context);
+        context.invoke('insertText', 'new');
+        expect($note.val()).toContain('new');
+        onDestroy.mockClear();
+        context.invoke('editor.destroy');
+      }
+      expectGone($note);
+    });
+  });
+
+  it('should leave the method of the module as the end of that module only', () => {
+    const $note = open({ callbacks: { onDestroy } });
+    const context = $note.data('summernote');
+    context.modules.editor.destroy();
+    context.removeModule('editor');
+    expect($('.note-editor').length).toBe(1);
+    expect(onDestroy).not.toHaveBeenCalled();
+    context.destroy();
+    expectGone($note);
+  });
+});

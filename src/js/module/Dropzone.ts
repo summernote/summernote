@@ -12,6 +12,7 @@ export default class Dropzone {
   lang: LangInfo;
   documentEventHandlers: Record<string, (event: JQuery.TriggeredEvent) => void>;
   $dropzone: JQuery;
+  ownDragHandler: ((event: Event) => void) | null;
 
   constructor(context: Context) {
     this.context = context;
@@ -21,6 +22,7 @@ export default class Dropzone {
     this.options = context.options;
     this.lang = this.options.langInfo;
     this.documentEventHandlers = {};
+    this.ownDragHandler = null;
 
     this.$dropzone = $([
       '<div class="note-dropzone">',
@@ -33,17 +35,41 @@ export default class Dropzone {
    * attach Drag and Drop Events
    */
   initialize() {
-    if (this.options.disableDragAndDrop) {
-      // prevent default drop event
-      this.documentEventHandlers.onDrop = (e) => {
-        e.preventDefault();
-      };
-      // do not consider outside of dropzone
-      this.$eventListener = this.$dropzone;
-      this.$eventListener.on('drop', this.documentEventHandlers.onDrop);
-    } else {
+    if (!this.options.disableDragAndDrop) {
       this.attachDragAndDropEvent();
+      return;
     }
+
+    // Keep the browser from inserting or opening what is dropped on the contents,
+    // unless it comes from there: a selection can still be moved.
+    const editingArea = this.context.layoutInfo.editingArea[0];
+    let ownDrag: Event | null = null;
+
+    // while capturing, as the page may stop the event further inside
+    this.ownDragHandler = (event) => {
+      ownDrag = event.type === 'dragstart' ? event : null;
+    };
+    editingArea.addEventListener('dragstart', this.ownDragHandler, true);
+    editingArea.addEventListener('dragend', this.ownDragHandler, true);
+
+    const refuse = (e: JQuery.TriggeredEvent) => {
+      // There is no dragend after a dragstart that the page prevented, or if the
+      // drop took all of the dragged text out of the editor.
+      const isOwn = ownDrag && !ownDrag.defaultPrevented && editingArea.contains(ownDrag.target as Node);
+      if (!isOwn && !this.context.invoke('codeview.isActivated')) {
+        e.preventDefault();
+      }
+    };
+    // Where nothing can be typed, as on the placeholder, a drop only comes after
+    // a prevented dragover. The dropEffect stays as it is: "none" would take the
+    // drop away from the handlers of the page as well.
+    this.documentEventHandlers.onDragover = refuse;
+    this.documentEventHandlers.onDrop = refuse;
+
+    // do not consider outside of the contents
+    this.$eventListener = $(editingArea);
+    this.$eventListener.on('dragover', this.documentEventHandlers.onDragover)
+      .on('drop', this.documentEventHandlers.onDrop);
   }
 
   /**
@@ -157,6 +183,12 @@ export default class Dropzone {
       this.$eventListener.off(key.slice(2).toLowerCase(), this.documentEventHandlers[key]);
     });
     this.documentEventHandlers = {};
+    if (this.ownDragHandler) {
+      const editingArea = this.context.layoutInfo.editingArea[0];
+      editingArea.removeEventListener('dragstart', this.ownDragHandler, true);
+      editingArea.removeEventListener('dragend', this.ownDragHandler, true);
+      this.ownDragHandler = null;
+    }
     this.$dropzone.remove();
   }
 }

@@ -68,3 +68,49 @@ test('undoes pasted html in a form without running what the form reveals', async
   }, RUN);
   expect(await isExecuted(page)).toBe(false);
 });
+
+const record = ['onCodeviewToggled', 'onBlurCodeview', 'onChangeCodeview', 'onChange'];
+const count = async(editor, name) => (await editor.calls(name)).length;
+
+const closings = {
+  'the button': (editor) => editor.button('code').click(),
+  'Escape': (editor) => editor.press('Escape'),
+};
+
+Object.keys(closings).forEach((name) => {
+  test(`tells once about closing the code view with ${name}, however often it was opened`, async({ editor }) => {
+    await editor.open({ html: '<p>text</p>', options: { height: 200 }, record });
+    for (let i = 1; i <= 3; i++) {
+      await editor.button('code').click();
+      await expect(editor.codable).toBeFocused();
+      expect(await count(editor, 'onCodeviewToggled')).toBe(2 * i - 1);
+      await editor.type(' ');
+      expect(await count(editor, 'onChangeCodeview')).toBe(i);
+
+      await closings[name](editor);
+      await expect(editor.root).not.toHaveClass(/codeview/);
+      expect(await count(editor, 'onCodeviewToggled')).toBe(2 * i);
+      expect(await count(editor, 'onBlurCodeview')).toBe(i);
+    }
+  });
+});
+
+test('tells once that the code view lost the focus, and not again when it is closed', async({ editor, page }) => {
+  await editor.open({ html: '<p>text</p>', options: { height: 200 }, record });
+  await editor.button('code').click();
+  await expect(editor.codable).toBeFocused();
+  await page.evaluate(() => window.$('<input id="other">').appendTo('body').trigger('focus'));
+  expect(await count(editor, 'onBlurCodeview')).toBe(1);
+  await page.evaluate(() => window.$('#summernote').summernote('codeview.toggle'));
+  expect(await count(editor, 'onBlurCodeview')).toBe(1);
+});
+
+test('keeps the lines of a pre in the code view with prettifyHtml', async({ editor }) => {
+  const html = '<p>one\ntwo</p><pre><code>l1\nl2</code></pre><ul><li>a</li></ul>';
+  await editor.open({ html, options: { height: 200, prettifyHtml: true }, record });
+  await editor.button('code').click();
+  await expect(editor.codable).toHaveValue('<p>one\ntwo</p>\n<pre><code>l1\nl2</code></pre>\n<ul>\n<li>a</li>\n</ul>');
+  await editor.button('code').click();
+  await editor.expectHtml(html);
+  expect(await count(editor, 'onChange')).toBe(0);
+});
