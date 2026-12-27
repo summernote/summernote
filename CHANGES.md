@@ -1,5 +1,44 @@
 # CHANGELOG
 
+# v0.10.2
+---------
+
+Editors clean up after themselves, the toolbar works with the keyboard, and Bootstrap 5 and Lite have a dark mode. `disableDragAndDrop` now does what it says. Some behavior changes: please read the notes before you update.
+
+## Please note
+- `preventDefault()` in `onPaste` also stops an image file, and `onImageUpload` is not called. If you call it for every paste, for example to paste plain text, images can no longer be pasted. To keep them, call it only if there is text: `if (e.originalEvent.clipboardData.getData('Text')) e.preventDefault();`.
+- `disableDragAndDrop: true` refuses files, text and HTML from outside of the editor. It used to turn off only the drop area, and the browser inserted what was dropped without the filter for dropped HTML. A selection can still be moved inside of the editor.
+- `onCodeviewToggled` is also called when Esc closes the code view.
+- With `prettifyHtml`, leaving the code view removes only the line breaks around blocks. Those in a `<pre>`, in comments and attributes, and between words stay.
+- Links made by AutoLink follow `linkAddNoReferrer` and `linkAddNoOpener`.
+- `summernote('editor.destroy')` does the same as `summernote('destroy')`. It used to leave an editor on the page that no longer saved its contents.
+- `reset()` leaves fullscreen. A change that is still pending fires `onChange` before `onDestroy`.
+- `onChangeCodeview` and `onBlurCodeview` fire once. They fired once more for each time the code view was opened.
+- The `summernote.*` events also reach listeners added with `addEventListener()`. A page that passes them on as native events itself now gets them twice.
+- Enter, paste and line commands keep `<section>`, `<figure>`, `<form>`, `<details>` and similar elements whole, and put paragraphs into them. They used to be split, or nested in a `<p>`. `<picture>` and `<progress>` are treated like an image. `$.summernote.dom.isPara()`, `isInline()` and `isVoid()` answer accordingly.
+- Tab stops at the toolbar once. The arrow keys, Home and End move inside of it.
+- Dropdowns have the role `menu` or `group` instead of `list`. In Bootstrap 3, `aria-label` is on the `<a>` instead of the `<li>`.
+- A toolbar in `toolbarContainer` gets the styles that it was missing. They win over a plain `.note-toolbar` rule of a page.
+- Plugins: `context.triggerEvent()` returns `false` if a listener prevented the event. `cellSelection.$box` is now `box`, `editor.style.fromNode()` takes an element, and `style.jQueryCSS` and `history.$editable` are gone.
+
+## New feature
+- Dark mode for the Bootstrap 5 and Lite styles, where `data-bs-theme="dark"` is set. It never turns on by itself (@hackerwins)
+- Set the colors of the editor with `--note-*` custom properties (@hackerwins)
+
+## Improvement
+- #4650: Use the toolbar and its dropdowns with the keyboard (@hackerwins)
+- #4704: Use the Bootstrap 5 style without the jQuery plugins of Bootstrap (@hackerwins)
+- Open the dropdowns of the Lite style upward if there is no room below (@hackerwins)
+- Release all listeners, nodes and classes with `destroy()` and `reset()` (@hackerwins)
+
+## Bug Fix
+- #4658: Fix the callbacks of the code view being called several times (@hackerwins)
+- #4735: Apply commands where the caret is, also if it moved without a key or the mouse (@hackerwins)
+- #4727: Fix the styles of a toolbar in `toolbarContainer` (@hackerwins)
+- Do not run scripts in the contents when undoing (@hackerwins)
+- With the caret between the cells of a table, go to the closest cell with Enter (@hackerwins)
+- Show the recent color on an SVG as the `font` icon (@hackerwins)
+
 # v0.10.1
 ---------
 
