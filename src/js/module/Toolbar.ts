@@ -50,6 +50,8 @@ export default class Toolbar {
       this.$toolbar.hide();
     } else {
       this.context.invoke('buttons.build', this.$toolbar, this.options.toolbar);
+      this.ui.toggleBtnActive(this.$toolbar.find('.btn-fullscreen, .btn-codeview'), false);
+      this.ui.updateTabStop?.(this.$toolbar);
     }
 
     if (this.options.toolbarContainer) {

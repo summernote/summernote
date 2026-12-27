@@ -562,6 +562,8 @@ export interface UI {
   /** Enables the buttons if `isEnable` is truthy, such as the text of an input. */
   toggleBtn($btn: JQuery, isEnable: unknown): void;
   toggleBtnActive($btn: JQuery, isActive: boolean): void;
+  /** Lets Tab reach one button of the toolbar. Called when its buttons change. */
+  updateTabStop?($toolbar: JQuery): void;
   onDialogShown($dialog: JQuery, handler: EventHandler): void;
   onDialogHidden($dialog: JQuery, handler: EventHandler): void;
   showDialog($dialog: JQuery): void;

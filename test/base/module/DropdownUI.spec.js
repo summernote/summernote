@@ -90,4 +90,25 @@ describe('Lite dropdown dismissal', () => {
     expect($toggle.parent().hasClass('open')).to.be.false;
     expect($toggle.hasClass('active')).to.be.false;
   });
+
+  it.each([
+    ['below the button', 'top', false],
+    ['above the button if there is no room below', 'bottom', true],
+  ])('opens %s', (title, edge, isAbove) => {
+    context.layoutInfo.editor.css({ position: 'fixed', left: 0, right: 0, [edge]: 0 });
+    context.layoutInfo.editingArea.hide();
+    const $toggle = openDropdown('paragraph');
+    const button = $toggle[0].getBoundingClientRect();
+    const menu = $toggle.next()[0].getBoundingClientRect();
+    if (isAbove) {
+      expect(menu.bottom).toBeLessThanOrEqual(button.top + 1);
+    } else {
+      expect(menu.top).toBeGreaterThanOrEqual(button.bottom - 1);
+    }
+    $toggle[0].click();
+
+    context.layoutInfo.editor.css({ top: 0, bottom: 'auto' });
+    $toggle[0].click();
+    expect($toggle.next()[0].getBoundingClientRect().top).toBeGreaterThanOrEqual($toggle[0].getBoundingClientRect().bottom - 1);
+  });
 });
