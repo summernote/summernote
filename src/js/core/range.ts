@@ -1,7 +1,7 @@
 import func from './func';
 import lists from './lists';
 import dom from './dom';
-import { isSection } from './blocks';
+import { isSection, isStructure } from './blocks';
 import { createElementFrom, parseMarkup } from './markup';
 import type { BoundaryPoint, NodePredicate } from './dom';
 
@@ -129,6 +129,34 @@ function wrapPointWithPara(point: BoundaryPoint): BoundaryPoint {
   const para = createElementFrom(dom.emptyPara);
   container.insertBefore(para, (child ? child.nextSibling : container.childNodes[point.offset]) || null);
   return { node: para, offset: 0 };
+}
+
+/** The <tr>, <ul> or the like with the point in it, or in the blanks of it. */
+function structureOf({ sc }: WrappedRange): Node | null {
+  const node = dom.isText(sc) && !sc.data.trim() ? sc.parentNode : sc;
+  return isStructure(node) ? node : null;
+}
+
+/**
+ * Move a caret in the blanks between rows, cells or items to the closest one,
+ * as neither text nor paragraphs go there: to the start of the next one in the
+ * same row or list, or else to the end of the last one.
+ */
+function leaveStructure(rng: WrappedRange): WrappedRange {
+  let structure = rng.isCollapsed() ? structureOf(rng) : null;
+  for (; isStructure(structure); structure = structure!.parentNode) {
+    const holders = Array.from((structure as Element).querySelectorAll('td, th, caption, li, dt, dd'));
+    const caret = rng.nativeRange();
+    const next = holders.find((holder) => caret.comparePoint(holder, 0) > 0);
+    const holder = next || lists.last(holders);
+    if (holder) {
+      const offset = next ? 0 : dom.nodeLength(holder);
+      const edge = new WrappedRange(holder, offset, holder, offset);
+      const visible = edge.normalize();
+      return holder.contains(visible.sc) && !structureOf(visible) ? visible : edge;
+    }
+  }
+  return rng;
 }
 
 /**
@@ -554,10 +582,21 @@ class WrappedRange {
      *  - firefox: |<p>text</p>|
      *  - chrome: <p>|text|</p>
      */
-    const rng = this.normalize();
+    let rng = this.normalize();
+    let origin: WrappedRange = this;
+    // the text at the start of a selection keeps what is inserted
+    const moved = this.isCollapsed() || structureOf(this) ? leaveStructure(rng) : rng;
+    if (moved !== rng) {
+      // where the caret was before tells better which cell is the next one
+      const own = leaveStructure(this);
+      rng = origin = own === this ? moved : own;
+      if (dom.isBodyContainer(rng.sc) && dom.isEmpty(rng.sc)) {
+        return rng.wrapBodyInlineWithPara();
+      }
+    }
     // an item or a <div> around a table is not the paragraph of the text in a cell
     const isInPara = (node: Node) => dom.isPara(dom.ancestor(node, (node) => dom.isPara(node) || dom.isCell(node) || isSection(node)));
-    if (isInPara(this.sc) || isInPara(rng.sc)) {
+    if (isInPara(origin.sc) || isInPara(rng.sc)) {
       return rng;
     }
 
@@ -581,14 +620,14 @@ class WrappedRange {
 
       // wrap with paragraph
       if (inlineSiblings.length) {
-        const startNode = this.sc.childNodes[this.so];
-        const endNode = this.ec.childNodes[this.eo];
+        const startNode = origin.sc.childNodes[origin.so];
+        const endNode = origin.ec.childNodes[origin.eo];
         const para = dom.wrap(lists.head(inlineSiblings)!, 'p');
         dom.appendChildNodes(para, lists.tail(inlineSiblings));
 
         // the nodes next to a point on the body have moved
-        const start = startNode ? { node: startNode.parentNode!, offset: dom.position(startNode) } : this.getStartPoint();
-        const end = endNode ? { node: endNode.parentNode!, offset: dom.position(endNode) } : this.getEndPoint();
+        const start = startNode ? { node: startNode.parentNode!, offset: dom.position(startNode) } : origin.getStartPoint();
+        const end = endNode ? { node: endNode.parentNode!, offset: dom.position(endNode) } : origin.getEndPoint();
         return new WrappedRange(
           start.node,
           Math.min(start.offset, dom.nodeLength(start.node)),
@@ -598,7 +637,7 @@ class WrappedRange {
       }
     }
 
-    return this.normalize();
+    return rng;
   }
 
   /**

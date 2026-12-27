@@ -37,6 +37,16 @@ describe('base:core.markup', () => {
     '<style>b { color: red }</style><b>a</b>',
     '<template><tr><td>a</td></tr></template>',
     '<b>a<p>b</b>c</p>&lt;&nbsp;&amp;',
+    '<p>a</p><noscript><p>b</noscript><p>c</p>',
+    '<noscript><p title="</noscript><img alt=a>"></noscript>b',
+    '</template>a</template><b>b</b>',
+    '<p>a</template>b',
+    '<p>a</template><p>b</p><img alt="a">',
+    '<template>a</template></template><p>b</p>',
+    '<tr><td><template><p>a</p></template></td></tr>',
+    '<textarea>a',
+    '<!--a',
+    '<b>a',
   ])('should parse %s like jQuery', (markup) => {
     expect(htmlOf(parseMarkup(markup))).toBe($('<div></div>').html(markup).html());
   });
@@ -45,6 +55,14 @@ describe('base:core.markup', () => {
     const element = createElementFrom(' <p class="a"><br></p>');
     expect(element.ownerDocument).toBe(document);
     expect(element.outerHTML).toBe('<p class="a"><br></p>');
+  });
+
+  it('should not run what is in a <noscript>', async() => {
+    const editable = $('<div class="note-editable"><p>a</p></div>').appendTo('body')[0];
+    range.create(editable.firstChild.firstChild, 1).pasteHTML('<noscript><img src="data:x" onerror="window.isRun = true"></noscript>b');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(editable.querySelector('noscript').childNodes).toHaveLength(1);
+    expect(window.isRun).toBe(undefined);
   });
 
   it('should not run scripts', () => {

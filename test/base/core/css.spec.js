@@ -23,10 +23,29 @@ describe('base:core.css', () => {
   it.each([
     ['marginLeft', 25], ['margin-left', 25], ['lineHeight', 1.5], ['line-height', '2.0'], ['fontWeight', 700],
     ['width', '50%'], ['line-height', null], ['line-height', undefined], ['width', NaN], ['width', 'wrong'], ['width', ''],
+    ['columnCount', 2], ['order', 3], ['flex-grow', 1], ['--x', 'r'], ['--x', 1],
   ])('should set %s to %s like jQuery', (name, value) => {
     const markup = '<p style="width: 1px; line-height: 3"></p>';
     const element = $(markup)[0];
     setStyle(element, name, value);
     expect(element.outerHTML).toBe($(markup).css(name, value === undefined ? null : value)[0].outerHTML);
+  });
+
+  it.each([
+    ['margin-left', '+=5'], ['marginLeft', '-=5px'], ['font-size', '+=2px'], ['opacity', '-=.5'],
+    ['text-indent', '+=1px'],
+  ])('should add to %s with %s like jQuery', (name, value) => {
+    ['<p>a</p>', '<p style="margin-left: 10px; line-height: 2; font-size: 20px">a</p>'].forEach((markup) => {
+      const [element, expected] = [$(markup).appendTo('body')[0], $(markup).appendTo('body')];
+      setStyle(element, name, value);
+      expect(element.outerHTML).toBe(expected.css(name, value)[0].outerHTML);
+    });
+  });
+
+  // jQuery makes 45 lines of 40 pixels and 5
+  it('should add pixels to a line height', () => {
+    const element = $('<p style="line-height: 2; font-size: 20px">a</p>').appendTo('body')[0];
+    setStyle(element, 'line-height', '+=5');
+    expect(element.style.lineHeight).toBe('45px');
   });
 });

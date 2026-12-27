@@ -260,3 +260,38 @@ test('undo after the code view takes back its change only', async({ editor }) =>
   await editor.undo();
   await editor.expectHtml('<p>one</p>');
 });
+
+test('a table stays in its paragraph on a page without a doctype', async({ editor }) => {
+  const html = '<p>a<table><tbody><tr><td>b</td></tr></tbody></table></p><p>c</p>';
+  await editor.open({ html, isQuirky: true });
+  await editor.expectHtml(html);
+  await editor.page.evaluate(() => {
+    const $note = window.$('#summernote');
+    $note.summernote('code', '<h1>d</h1>');
+    $note.summernote('undo');
+  });
+  await editor.expectHtml(html);
+
+  await editor.page.evaluate((html) => {
+    const $note = window.$('#summernote');
+    $note.summernote('code', '');
+    $note.summernote('focus');
+    $note.summernote('pasteHTML', html);
+  }, html);
+  await expect(editor.editable.locator('p > table')).toHaveCount(1);
+});
+
+test('undo does not run what is in a noscript', async({ editor }) => {
+  const html = '<p>a</p><noscript><img src="data:x" onerror="window.isRun = true"></noscript><p>b</p>';
+  await editor.open({ html });
+  await editor.page.evaluate(() => {
+    const $note = window.$('#summernote');
+    $note.summernote('code', '<h1>d</h1>');
+    $note.summernote('undo');
+  });
+  await expect(editor.editable.locator('p')).toHaveCount(2);
+  await editor.page.waitForTimeout(100);
+  expect(await editor.page.evaluate(() => [
+    window.isRun, document.querySelector('.note-editable noscript').childElementCount,
+  ])).toEqual([undefined, 0]);
+});

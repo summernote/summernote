@@ -516,8 +516,10 @@ export default class Table {
     const table = dom.create('table');
     table.innerHTML = trHTML;
     if (options && options.tableClassName) {
-      const names = ([] as string[]).concat(options.tableClassName).join(' ');
-      table.classList.add(...names.split(/\s+/).filter(Boolean));
+      let names: unknown = options.tableClassName;
+      names = typeof names === 'function' ? names.call(table, 0, '') : names;
+      names = ([] as unknown[]).concat(names || []).join(' ');
+      table.classList.add(...(names as string).split(/\s+/).filter(Boolean));
     }
 
     return table;

@@ -284,4 +284,30 @@ describe('History', () => {
     history.undo();
     expect($editable.html()).toBe('<p>a</p><template>b</template>');
   });
+
+  it.each([
+    '<p>a</p><noscript><p>t</noscript><p>b</p>',
+    '<p>a</p><noscript><img src="data:x" onerror="window.isRun = true"></noscript><p>b</p>',
+    '<p>a</p><noscript><p title="</noscript><i>i</i>">t</p></noscript><p>b</p>',
+  ])('should bring back %s as it was', async(markup) => {
+    window.isRun = undefined;
+    context.modules.editor.history.reset();
+    $editable[0].innerHTML = markup;
+    context.modules.editor.history.recordUndo();
+    const before = $editable.html();
+    const changes = [
+      () => { $editable[0].innerHTML = '<h1>c</h1>'; },
+      () => { $editable.find('noscript').remove(); },
+      () => { $editable.find('noscript').text('c'); },
+    ];
+    for (const change of changes) {
+      change();
+      context.modules.editor.history.recordUndo();
+      context.invoke('editor.undo');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect($editable.html()).toBe(before);
+      expect($editable.find('noscript')[0].firstChild.nodeType).toBe(Node.TEXT_NODE);
+      expect(window.isRun).toBe(undefined);
+    }
+  });
 });
