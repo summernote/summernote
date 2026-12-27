@@ -1,6 +1,8 @@
-import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
+import { discard, setValue } from '../core/contents';
+import { appendTo, find, getValue, setValues } from '../elements';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';
 
@@ -15,8 +17,8 @@ export default class ImageDialog {
 
   constructor(context: Context) {
     this.context = context;
-    this.ui = context.ui || $.summernote.ui;
-    this.$body = $(document.body);
+    this.ui = context.ui || getHost().statics.ui;
+    this.$body = getHost().wrap(document.body);
     this.$editor = context.layoutInfo.editor;
     this.options = context.options;
     this.lang = this.options.langInfo;
@@ -47,25 +49,26 @@ export default class ImageDialog {
     const buttonClass = 'btn btn-primary note-btn note-btn-primary note-image-btn';
     const footer = `<button type="button" class="${buttonClass}" disabled>${this.lang.image.insert}</button>`;
 
-    this.$dialog = this.ui.dialog({
+    const $dialog = this.ui.dialog({
       title: this.lang.image.insert,
       fade: this.options.dialogsFade,
       body: body,
       footer: footer,
       lang: this.lang,
-    }).render().appendTo($container!);
+    }).render();
+    this.$dialog = appendTo($dialog, $container);
   }
 
   destroy(): void {
     this.ui.hideDialog(this.$dialog);
-    this.$dialog.remove();
+    discard(Array.from(this.$dialog));
   }
 
   bindEnterKey($input: JQuery, $btn: JQuery): void {
-    $input.on('keypress', (event) => {
+    getHost().on($input, 'keypress', (event: JQuery.KeyPressEvent) => {
       if (event.keyCode === key.code.ENTER) {
         event.preventDefault();
-        $btn.trigger('click');
+        getHost().trigger($btn, 'click');
       }
     });
   }
@@ -99,46 +102,54 @@ export default class ImageDialog {
    * @return {Promise}
    */
   showImageDialog(): JQuery.Promise<FileList | string> {
-    return $.Deferred<FileList | string>((deferred) => {
-      const $imageInput = this.$dialog.find('.note-image-input');
-      const $imageUrl = this.$dialog.find('.note-image-url');
-      const $imageBtn = this.$dialog.find('.note-image-btn');
+    const deferred = getHost().deferred<FileList | string>();
+    const $imageInput = find(this.$dialog, '.note-image-input');
+    const $imageUrl = find(this.$dialog, '.note-image-url');
+    const $imageBtn = find(this.$dialog, '.note-image-btn');
 
-      this.ui.onDialogShown(this.$dialog, () => {
-        this.context.triggerEvent('dialog.shown');
+    this.ui.onDialogShown(this.$dialog, () => {
+      this.context.triggerEvent('dialog.shown');
 
-        // Cloning imageInput to clear element.
-        $imageInput.replaceWith($imageInput.clone().on('change', (event) => {
+      // Cloning imageInput to clear element.
+      Array.from($imageInput).forEach((input) => {
+        const clone = input.cloneNode(true) as HTMLInputElement;
+        getHost().on(clone, 'change', (event: JQuery.TriggeredEvent) => {
           deferred.resolve((event.target as HTMLInputElement).files || (event.target as HTMLInputElement).value);
-        }).val(''));
-
-        $imageUrl.on('input paste propertychange', () => {
-          this.ui.toggleBtn($imageBtn, $imageUrl.val());
-        }).val('');
-
-        if (!env.isSupportTouch) {
-          $imageUrl.trigger('focus');
-        }
-
-        $imageBtn.on('click', (event) => {
-          event.preventDefault();
-          deferred.resolve($imageUrl.val() as string);
         });
-
-        this.bindEnterKey($imageUrl, $imageBtn);
+        setValue(clone, '');
+        input.parentNode?.replaceChild(clone, input);
+        discard([input]);
       });
 
-      this.ui.onDialogHidden(this.$dialog, () => {
-        $imageInput.off();
-        $imageUrl.off();
-        $imageBtn.off();
+      getHost().on($imageUrl, 'input paste propertychange', () => {
+        this.ui.toggleBtn($imageBtn, getValue($imageUrl));
+      });
+      setValues($imageUrl, '');
 
-        if (deferred.state() === 'pending') {
-          deferred.reject();
-        }
+      if (!env.isSupportTouch) {
+        getHost().trigger($imageUrl, 'focus');
+      }
+
+      getHost().on($imageBtn, 'click', (event: JQuery.TriggeredEvent) => {
+        event.preventDefault();
+        deferred.resolve(getValue($imageUrl) as string);
       });
 
-      this.ui.showDialog(this.$dialog);
+      this.bindEnterKey($imageUrl, $imageBtn);
     });
+
+    this.ui.onDialogHidden(this.$dialog, () => {
+      getHost().off($imageInput);
+      getHost().off($imageUrl);
+      getHost().off($imageBtn);
+
+      if (deferred.state() === 'pending') {
+        deferred.reject();
+      }
+    });
+
+    this.ui.showDialog(this.$dialog);
+
+    return deferred;
   }
 }

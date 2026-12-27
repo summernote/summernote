@@ -1,11 +1,14 @@
-import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
 import lists from '../core/lists';
-import dom from '../jquery/dom';
+import dom from '../core/dom';
 import range from '../core/range';
 import { isForbiddenLink } from '../core/disarm';
-import { readFileAsDataURL, createImage } from '../jquery/async';
+import { discard, setContents } from '../core/contents';
+import { setStyle } from '../core/css';
+import { setOuterHeight, setOuterWidth, widthOf } from '../core/geometry';
+import { prettyMarkupOf } from '../core/serialize';
+import { getHost } from '../host';
 import History from '../editing/History';
 import Style from '../editing/Style';
 import * as format from '../editing/Format';
@@ -14,7 +17,7 @@ import Table from '../editing/Table';
 import Bullet from '../editing/Bullet';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
-import type { LangInfo, Settings } from '../types';
+import type { EventHandler, LangInfo, Settings } from '../types';
 
 /** A command that runs between `beforeCommand` and `afterCommand`. */
 type Command<Args extends unknown[] = []> = (this: Editor, ...args: Args) => void;
@@ -99,6 +102,9 @@ function focusSelection(editor: Editor) {
   editor.focus();
   followSelection(editor);
 }
+
+/** The image or video that a command is for. Sites may have saved a jQuery object. */
+const getTarget = (editor: Editor): HTMLElement | undefined => getHost().wrap(editor.restoreTarget())[0];
 
 /**
  * @class Editor
@@ -285,7 +291,8 @@ export default class Editor {
      * @param {Node} node
      */
     this.insertNode = this.wrapCommand((node) => {
-      if (this.isLimited($(node as HTMLElement).text().length)) {
+      const text = node.nodeType === Node.COMMENT_NODE ? '' : node.textContent || '';
+      if (this.isLimited(text.length)) {
         return;
       }
       const rng = this.getLastRange();
@@ -452,21 +459,27 @@ export default class Editor {
       let anchors: Node[] = [];
       if (isTextChanged) {
         rng = rng.deleteContents();
-        const anchor = rng.insertNode($('<A></A>').text(linkText)[0]);
-        anchors.push(anchor);
+        const anchor = dom.create('A');
+        anchor.textContent = linkText;
+        anchors.push(rng.insertNode(anchor));
       } else {
         anchors = format.wrapWithLink(rng);
       }
 
-      $.each(anchors as HTMLElement[], (idx, anchor) => {
-        $(anchor).attr('href', linkUrl);
+      (anchors as HTMLElement[]).forEach((anchor) => {
+        // onCreateLink may return nothing, which leaves the link alone, or null
+        if (linkUrl === null) {
+          anchor.removeAttribute('href');
+        } else if (linkUrl !== undefined) {
+          anchor.setAttribute('href', linkUrl);
+        }
         if (isNewWindow) {
-          $(anchor).attr('target', '_blank');
+          anchor.setAttribute('target', '_blank');
           if (rel.length) {
-            $(anchor).attr('rel', rel.join(' '));
+            anchor.setAttribute('rel', rel.join(' '));
           }
         } else {
-          $(anchor).removeAttr('target');
+          anchor.removeAttribute('target');
         }
       });
 
@@ -542,15 +555,17 @@ export default class Editor {
      * remove media object and Figure Elements if media object is img with Figure.
      */
     this.removeMedia = this.wrapCommand(() => {
-      let $target = $(this.restoreTarget()!).parent();
-      if ($target.closest('figure').length) {
-        $target.closest('figure').remove();
+      const target = getTarget(this);
+      const parent = target?.parentElement;
+      const figure = parent?.closest('figure');
+      if (figure) {
+        discard([figure]);
       } else {
-        $target = $(this.restoreTarget()!).detach();
+        target?.remove(); // keeps its data, as onMediaDelete gets it
       }
 
       this.setLastRange();
-      this.context.triggerEvent('media.delete', $target, this.$editable);
+      this.context.triggerEvent('media.delete', getHost().wrap(figure ? parent : target), this.$editable);
     });
 
     /**
@@ -559,10 +574,12 @@ export default class Editor {
      * @param {String} value
      */
     this.floatMe = this.wrapCommand((value) => {
-      const $target = $(this.restoreTarget()!);
-      $target.toggleClass('note-float-left', value === 'left');
-      $target.toggleClass('note-float-right', value === 'right');
-      $target.css('float', (value === 'none' ? '' : value));
+      const target = getTarget(this);
+      if (target) {
+        target.classList.toggle('note-float-left', value === 'left');
+        target.classList.toggle('note-float-right', value === 'right');
+        setStyle(target, 'float', value === 'none' ? '' : value);
+      }
     });
 
     /**
@@ -570,15 +587,16 @@ export default class Editor {
      * @param {String} value
      */
     this.resize = this.wrapCommand((value) => {
-      const $target = $(this.restoreTarget()!);
+      const target = getTarget(this);
+      if (!target) {
+        return;
+      }
       value = parseFloat(value as string);
       if (value === 0) {
-        $target.css('width', '');
+        target.style.width = '';
       } else {
-        $target.css({
-          width: value * 100 + '%',
-          height: '',
-        });
+        target.style.width = Math.max(0, value * 100) + '%';
+        target.style.height = '';
       }
     });
   }
@@ -588,8 +606,11 @@ export default class Editor {
       key.isMove(keyCode) || key.isNavigation(keyCode) || /^(?:Shift|Control|Alt|AltGraph|Meta)$/.test(name!)
     );
 
+    // on the host, as sites trigger these events with it
+    const on = (types: string, handler: EventHandler) => getHost().on(this.editable, types, handler);
+
     // bind custom events
-    this.$editable.on('keydown', (event) => {
+    on('keydown', (event: JQuery.TriggeredEvent) => {
       if (event.keyCode === key.code.ENTER) {
         this.context.triggerEvent('enter', event);
       }
@@ -628,33 +649,42 @@ export default class Editor {
           this.history.recordCommand();
         }
       }
-    }).on('keyup', (event) => {
+    });
+    on('keyup', (event: JQuery.TriggeredEvent) => {
       this.setLastRange();
       if (!keepsFiller(event)) {
         this.collapseFiller();
       }
       this.context.triggerEvent('keyup', event);
-    }).on('focus', (event) => {
+    });
+    on('focus', (event: JQuery.TriggeredEvent) => {
       this.setLastRange();
       this.context.triggerEvent('focus', event);
-    }).on('blur', (event) => {
+    });
+    on('blur', (event: JQuery.TriggeredEvent) => {
       this.context.triggerEvent('blur', event);
-    }).on('mousedown', (event) => {
+    });
+    on('mousedown', (event: JQuery.TriggeredEvent) => {
       this.context.triggerEvent('mousedown', event);
-    }).on('mouseup', (event) => {
+    });
+    on('mouseup', (event: JQuery.TriggeredEvent) => {
       this.setLastRange();
       this.history.recordCommand();
       this.context.triggerEvent('mouseup', event);
-    }).on('scroll', (event) => {
+    });
+    on('scroll', (event: JQuery.TriggeredEvent) => {
       this.context.triggerEvent('scroll', event);
-    }).on('paste', (event) => {
+    });
+    on('paste', (event: JQuery.TriggeredEvent) => {
       this.selectFiller();
       this.setLastRange();
       this.history.recordChanges();
       this.context.triggerEvent('paste', event);
-    }).on('copy', (event) => {
+    });
+    on('copy', (event: JQuery.TriggeredEvent) => {
       this.context.triggerEvent('copy', event);
-    }).on('beforeinput', (event) => {
+    });
+    on('beforeinput', (event: JQuery.TriggeredEvent) => {
       this.history.openStep();
       this.filler = this.getFillerRange()?.sc ?? null;
       const input = event.originalEvent as InputEvent | undefined;
@@ -662,7 +692,8 @@ export default class Editor {
       const isJoin = !!input && !input.isComposing && !/^insertFrom/.test(input.inputType);
       const target = isJoin && input.getTargetRanges?.()[0];
       this.cleanJoin = target ? format.watchJoin(target) : null;
-    }).on('input', (event) => {
+    });
+    on('input', (event: JQuery.TriggeredEvent) => {
       this.cleanJoin?.();
       this.cleanJoin = null;
       if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
@@ -674,53 +705,53 @@ export default class Editor {
       }
     });
 
-    // jQuery 4 removes the attribute for .attr(name, false), so pass strings
-    this.$editable.attr('spellcheck', String(this.options.spellCheck));
+    this.editable.setAttribute('spellcheck', String(this.options.spellCheck));
 
-    this.$editable.attr('autocorrect', String(this.options.spellCheck));
+    this.editable.setAttribute('autocorrect', String(this.options.spellCheck));
 
     if (this.options.disableGrammar) {
-      this.$editable.attr('data-gramm', 'false');
+      this.editable.setAttribute('data-gramm', 'false');
     }
 
     // init content before set event, but not on reset, which has cleared the
     // editable: a note that is not a textarea still has its old contents
-    if (!this.$editable.html()) {
-      this.$editable.html(dom.html(this.$note) || dom.emptyPara);
+    if (!this.editable.innerHTML) {
+      getHost().setContents(this.editable, prettyMarkupOf(this.$note[0]) || dom.emptyPara);
     }
 
-    this.$editable.on(env.inputEventName, () => {
+    on(env.inputEventName, () => {
       if (!this.isChangeTriggered) {
         clearTimeout(this.changeTimer!);
         this.changeTimer = window.setTimeout(() => this.flushChange(), 10);
       }
     });
 
-    this.$editable.on('focusin', (event) => {
+    on('focusin', (event: JQuery.TriggeredEvent) => {
       this.context.triggerEvent('focusin', event);
-    }).on('focusout', (event) => {
+    });
+    on('focusout', (event: JQuery.TriggeredEvent) => {
       this.context.triggerEvent('focusout', event);
     });
 
     if (this.options.airMode) {
       if (this.options.overrideContextMenu) {
-        this.$editor.on('contextmenu.editor', (event) => {
+        getHost().on(this.$editor[0], 'contextmenu.editor', (event: JQuery.TriggeredEvent) => {
           this.context.triggerEvent('contextmenu', event);
           return false;
         });
       }
     } else {
       if (this.options.width) {
-        this.$editor.outerWidth(this.options.width);
+        setOuterWidth(this.$editor[0], this.options.width);
       }
       if (this.options.height) {
-        this.$editable.outerHeight(this.options.height);
+        setOuterHeight(this.editable, this.options.height);
       }
       if (this.options.maxHeight) {
-        this.$editable.css('max-height', this.options.maxHeight);
+        setStyle(this.editable, 'max-height', this.options.maxHeight);
       }
       if (this.options.minHeight) {
-        this.$editable.css('min-height', this.options.minHeight);
+        setStyle(this.editable, 'min-height', this.options.minHeight);
       }
     }
 
@@ -744,8 +775,8 @@ export default class Editor {
   destroy() {
     this.flushChange();
     document.removeEventListener('selectionchange', this.selectionListener);
-    this.$editable.off();
-    this.$editor.off('.editor');
+    getHost().off(this.editable);
+    getHost().off(this.$editor[0], '.editor');
     this.history.destroy();
   }
 
@@ -801,7 +832,7 @@ export default class Editor {
     }
 
     if (this.options.maxTextLength > 0) {
-      if ((this.$editable.text().length + pad) > this.options.maxTextLength) {
+      if ((this.editable.textContent!.length + pad) > this.options.maxTextLength) {
         return true;
       }
     }
@@ -914,15 +945,15 @@ export default class Editor {
   }
 
   saveTarget(node: HTMLElement) {
-    this.$editable.data('target', node);
+    getHost().setData(this.editable, 'target', node);
   }
 
   clearTarget() {
-    this.$editable.removeData('target');
+    getHost().removeData(this.editable, 'target');
   }
 
   restoreTarget(): HTMLElement | undefined {
-    return this.$editable.data('target');
+    return getHost().getData(this.editable, 'target');
   }
 
   /**
@@ -1166,21 +1197,22 @@ export default class Editor {
    * @return {Promise}
    */
   insertImage(src: string, param?: string | (($image: JQuery) => void)) {
-    return createImage(src, param).then(($image) => {
+    return getHost().createImage(src, param).then(($image) => {
+      const image = $image[0];
       this.beforeCommand();
 
       if (typeof param === 'function') {
         param($image);
       } else {
         if (typeof param === 'string') {
-          $image.attr('data-filename', param);
+          image.setAttribute('data-filename', param);
         }
-        $image.css('width', Math.min(this.$editable.width()!, $image.width()!));
+        setStyle(image, 'width', Math.min(widthOf(this.editable), widthOf(image)));
       }
 
-      $image.show();
-      this.getLastRange().insertNode($image[0]);
-      this.setLastRange(range.createFromNodeAfter($image[0]).select());
+      getHost().show(image);
+      this.getLastRange().insertNode(image);
+      this.setLastRange(range.createFromNodeAfter(image).select());
       this.afterCommand();
     }).fail((e) => {
       this.context.triggerEvent('image.upload.error', e);
@@ -1192,12 +1224,12 @@ export default class Editor {
    * @param {File[]} files
    */
   insertImagesAsDataURL(files: FileList | File[]) {
-    $.each(files, (idx, file) => {
+    Array.from(files || []).forEach((file) => {
       const filename = file.name;
       if (this.options.maximumImageFileSize && this.options.maximumImageFileSize < file.size) {
         this.context.triggerEvent('image.upload.error', this.lang.image.maximumFileSizeError);
       } else {
-        readFileAsDataURL(file).then((dataURL) => {
+        getHost().readFileAsDataURL(file).then((dataURL) => {
           return this.insertImage(dataURL, filename); // reports its own errors
         }, () => {
           this.context.triggerEvent('image.upload.error');
@@ -1242,19 +1274,20 @@ export default class Editor {
     // support custom class
     if ($target && $target.length) {
       // find the exact element has given tagName
-      if ($target[0].tagName.toUpperCase() !== tagName.toUpperCase()) {
-        $target = $target.find(tagName);
+      let target: Element | undefined = $target[0];
+      if (target.tagName.toUpperCase() !== tagName.toUpperCase()) {
+        target = Array.from($target).map((element) => element.getElementsByTagName(tagName)[0]).find(Boolean);
       }
 
-      if ($target && $target.length) {
+      if (target) {
         const currentRange = this.createRange();
-        const $parent = $([currentRange.sc, currentRange.ec] as HTMLElement[]).closest(tagName);
+        const parents = [currentRange.sc, currentRange.ec].map((node) => (
+          (dom.isElement(node) ? node as Element : node.parentElement)?.closest(tagName)
+        ));
         // remove class added for current block
-        $parent.removeClass();
-        const className = $target[0].className || '';
-        if (className) {
-          $parent.addClass(className);
-        }
+        parents.forEach((parent) => parent?.setAttribute('class', ''));
+        const classNames = (target.className || '').match(/[^ \t\r\n\f]+/g) || [];
+        parents.forEach((parent) => parent?.classList.add(...classNames));
       }
     }
   }
@@ -1344,19 +1377,25 @@ export default class Editor {
     let rng = this.getLastRange();
 
     if ((rng as unknown) !== '') {
-      this.$editor.find('.note-status-output').html('');
+      this.$editor[0].querySelectorAll('.note-status-output').forEach((output) => setContents(output, ''));
       const isCollapsed = rng.isCollapsed();
       // [workaround] a bogus character holds the font until text is typed
       rng = isCollapsed ? this.insertFiller(rng) : rng;
       rng = format.mergeTexts(format.setStyle(rng, target, String(value)) || rng, this.editable).select();
       this.setLastRange(rng);
       if (isCollapsed) {
-        this.$editable.data(KEY_BOGUS, rng.sc.parentNode);
+        getHost().setData(this.editable, KEY_BOGUS, rng.sc.parentNode);
       }
     } else {
       const noteStatusOutput = Date.now();
-      this.$editor.find('.note-status-output').html('<div id="note-status-output-' + noteStatusOutput + '" class="alert alert-info">' + this.lang.output.noSelection + '</div>');
-      setTimeout(function() { $('#note-status-output-' + noteStatusOutput).remove(); }, 5000);
+      const markup = '<div id="note-status-output-' + noteStatusOutput + '" class="alert alert-info">' + this.lang.output.noSelection + '</div>';
+      this.$editor[0].querySelectorAll('.note-status-output').forEach((output) => getHost().setContents(output, markup));
+      setTimeout(function() {
+        const output = document.getElementById('note-status-output-' + noteStatusOutput);
+        if (output) {
+          discard([output]);
+        }
+      }, 5000);
     }
   }
 
@@ -1396,17 +1435,17 @@ export default class Editor {
 
     const rng = this.getLastRange().expand(dom.isAnchor);
     // Get the first anchor on range(for edit).
-    const $anchor = $(lists.head(rng.nodes(dom.isAnchor)) as HTMLElement);
+    const anchor = lists.head(rng.nodes(dom.isAnchor)) as HTMLElement | undefined;
     const linkInfo: LinkInfo = {
       range: rng,
       text: rng.toString(),
-      url: $anchor.length ? $anchor.attr('href') : '',
+      url: anchor ? anchor.getAttribute('href') ?? undefined : '',
     };
 
     // When anchor exists,
-    if ($anchor.length) {
+    if (anchor) {
       // Set isNewWindow by checking its target.
-      linkInfo.isNewWindow = $anchor.attr('target') === '_blank';
+      linkInfo.isNewWindow = anchor.getAttribute('target') === '_blank';
     }
 
     return linkInfo;
@@ -1488,7 +1527,7 @@ export default class Editor {
     let imageSize;
     if (bKeepRatio) {
       const newRatio = pos.y / pos.x;
-      const ratio = $target.data('ratio');
+      const ratio = getHost().getData($target[0], 'ratio');
       imageSize = {
         width: ratio > newRatio ? pos.x : pos.y / ratio,
         height: ratio > newRatio ? pos.x * ratio : pos.y,
@@ -1500,14 +1539,18 @@ export default class Editor {
       };
     }
 
-    $target.css(imageSize);
+    const { width, height } = imageSize;
+    Array.from($target).forEach((element) => {
+      setStyle(element, 'width', width);
+      setStyle(element, 'height', height);
+    });
   }
 
   /**
    * returns whether editable area has focus or not.
    */
   hasFocus(): boolean {
-    return this.$editable.is(':focus');
+    return this.editable.matches(':focus');
   }
 
   /**
@@ -1517,7 +1560,7 @@ export default class Editor {
     // [workaround] Screen will move when page is scolled in IE.
     //  - do focus when not focused
     if (!this.hasFocus()) {
-      this.$editable.trigger('focus');
+      getHost().trigger(this.editable, 'focus');
     }
   }
 
@@ -1526,7 +1569,7 @@ export default class Editor {
    * @return {Boolean}
    */
   isEmpty(): boolean {
-    return dom.isEmpty(this.$editable[0]) || dom.emptyPara === this.$editable.html();
+    return dom.isEmpty(this.$editable[0]) || dom.emptyPara === this.editable.innerHTML;
   }
 
   /**

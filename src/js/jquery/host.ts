@@ -3,7 +3,7 @@ import disarm from './disarm';
 import { createImage, readFileAsDataURL } from './async';
 import { triggerEvent } from './events';
 import { setHost } from '../host';
-import type { Contents, Deferred, Host, Targets, Wrappable } from '../host';
+import type { Contents, Host, Targets, Wrappable } from '../host';
 
 // The types of jQuery want to know which kind of thing it is.
 const wrap = (target: Wrappable | Targets) => $(target as HTMLElement);
@@ -14,6 +14,7 @@ const host: Host = {
   },
 
   wrap,
+  find: (targets, selector) => wrap(targets).find(selector),
 
   on: (targets, types, handler) => void wrap(targets).on(types, handler),
   one: (targets, types, handler) => void wrap(targets).one(types, handler),
@@ -35,8 +36,8 @@ const host: Host = {
   setData: (element, name, value) => void wrap(element).data(name, value as object),
   removeData: (element, name) => void wrap(element).removeData(name),
 
-  setContents: (element, contents: Contents) => void wrap(element).html(contents as JQuery.htmlString),
-  append: (element, contents: Contents) => void wrap(element).append(contents as JQuery.htmlString),
+  setContents: (targets, contents: Contents) => void wrap(targets).html(contents as JQuery.htmlString),
+  append: (targets, contents: Contents) => void wrap(targets).append(contents as JQuery.htmlString),
   disarm,
 
   hide: (element) => void wrap(element).hide(),
@@ -44,14 +45,7 @@ const host: Host = {
 
   copy: (options) => $.extend(true, {}, options),
 
-  deferred<T, E>(): Deferred<T, E> {
-    const deferred = $.Deferred<T, E>();
-    return {
-      promise: deferred.promise(),
-      resolve: (value) => void deferred.resolve(value as T),
-      reject: (reason) => void deferred.reject(reason as E),
-    };
-  },
+  deferred: () => $.Deferred(),
   readFileAsDataURL,
   createImage,
 };

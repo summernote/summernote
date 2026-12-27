@@ -1,18 +1,22 @@
-import $ from 'jquery';
+import { discard } from '../core/contents';
+import { setStyles } from '../core/css';
+import { heightOf, offsetOf, outerHeightOf, widthOf } from '../core/geometry';
+import { appendTo, find } from '../elements';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, Settings, UI } from '../types';
 
 /** Puts a toolbar that followed the page back above the editable. */
 function release($toolbar: JQuery, $editable: JQuery) {
-  $toolbar.css({
+  Array.from($toolbar).forEach((toolbar) => setStyles(toolbar, {
     position: 'relative',
     top: 0,
     width: '100%',
     zIndex: 'auto',
-  });
-  $editable.css({
+  }));
+  Array.from($editable).forEach((editable) => setStyles(editable, {
     marginTop: '',
-  });
+  }));
 }
 
 export default class Toolbar {
@@ -32,10 +36,10 @@ export default class Toolbar {
   constructor(context: Context) {
     this.context = context;
 
-    this.$window = $(window);
-    this.$document = $(document);
+    this.$window = getHost().wrap(window) as unknown as JQuery<Window>;
+    this.$document = getHost().wrap(document) as unknown as JQuery<Document>;
 
-    this.ui = context.ui || $.summernote.ui;
+    this.ui = context.ui || getHost().statics.ui;
     this.$note = context.layoutInfo.note;
     this.$editor = context.layoutInfo.editor;
     this.$toolbar = context.layoutInfo.toolbar;
@@ -60,57 +64,62 @@ export default class Toolbar {
     this.options.toolbar = this.options.toolbar || [];
 
     if (!this.options.toolbar.length) {
-      this.$toolbar.hide();
+      Array.from(this.$toolbar).forEach((toolbar) => getHost().hide(toolbar));
     } else {
       this.context.invoke('buttons.build', this.$toolbar, this.options.toolbar);
-      this.ui.toggleBtnActive(this.$toolbar.find('.btn-fullscreen, .btn-codeview'), false);
+      this.ui.toggleBtnActive(find(this.$toolbar, '.btn-fullscreen, .btn-codeview'), false);
       this.ui.updateTabStop?.(this.$toolbar);
     }
 
     if (this.options.toolbarContainer) {
-      this.$toolbar.appendTo(this.options.toolbarContainer);
+      appendTo(this.$toolbar, this.options.toolbarContainer);
     }
 
     this.changeContainer(false);
 
     this.context.invoke('buttons.updateCurrentStyle');
     if (this.options.followingToolbar) {
-      this.$window.on('scroll resize', this.followScroll);
+      getHost().on(window, 'scroll resize', this.followScroll);
     }
   }
 
   destroy(): void {
-    this.$toolbar.children().remove();
+    Array.from(this.$toolbar).forEach((toolbar) => discard(Array.from(toolbar.children)));
 
     if (this.options.followingToolbar) {
-      this.$window.off('scroll resize', this.followScroll);
+      getHost().off(window, 'scroll resize', this.followScroll);
     }
     if (this.isFollowing) {
       release(this.$toolbar, this.$editable);
     }
     if (this.options.toolbarContainer) {
-      this.$toolbar.detach(); // initialize() puts it back on a reset
+      Array.from(this.$toolbar).forEach((toolbar) => toolbar.remove()); // initialize() puts it back on a reset
     }
   }
 
   followScroll(): false | void {
-    if (this.$editor.hasClass('fullscreen')) {
+    const editor = this.$editor[0];
+    const toolbar: HTMLElement | undefined = this.$toolbar[0];
+    const statusbar: HTMLElement | undefined = this.$statusbar[0];
+    if (editor.classList.contains('fullscreen')) {
       return false;
     }
 
-    const editorHeight = this.$editor.outerHeight()!;
-    const editorWidth = this.$editor.width()!;
-    const toolbarHeight = this.$toolbar.height()!;
-    const statusbarHeight = this.$statusbar.height()!;
+    // A style of a site may have no such bar. NaN is never in the range below.
+    const editorHeight = outerHeightOf(editor);
+    const editorWidth = widthOf(editor);
+    const toolbarHeight = toolbar ? heightOf(toolbar) : NaN;
+    const statusbarHeight = statusbar ? heightOf(statusbar) : NaN;
 
     // check if the web app is currently using another static bar
     let otherBarHeight = 0;
     if (this.options.otherStaticBar) {
-      otherBarHeight = $(this.options.otherStaticBar as JQuery).outerHeight() || 0;
+      const otherBar: HTMLElement | undefined = getHost().wrap(this.options.otherStaticBar)[0];
+      otherBarHeight = otherBar ? outerHeightOf(otherBar) : 0;
     }
 
-    const currentOffset = this.$document.scrollTop()!;
-    const editorOffsetTop = this.$editor.offset()!.top;
+    const currentOffset = window.pageYOffset;
+    const editorOffsetTop = offsetOf(editor).top;
     const editorOffsetBottom = editorOffsetTop + editorHeight;
     const activateOffset = editorOffsetTop - otherBarHeight;
     const deactivateOffsetBottom = editorOffsetBottom - otherBarHeight - toolbarHeight - statusbarHeight;
@@ -118,10 +127,10 @@ export default class Toolbar {
     if (!this.isFollowing &&
       (currentOffset > activateOffset) && (currentOffset < deactivateOffsetBottom - toolbarHeight)) {
       this.isFollowing = true;
-      this.$editable.css({
-        marginTop: this.$toolbar.outerHeight()!,
+      setStyles(this.$editable[0], {
+        marginTop: outerHeightOf(toolbar),
       });
-      this.$toolbar.css({
+      setStyles(toolbar, {
         position: 'fixed',
         top: otherBarHeight,
         width: editorWidth,
@@ -136,10 +145,10 @@ export default class Toolbar {
 
   changeContainer(isFullscreen: boolean): void {
     if (isFullscreen) {
-      this.$toolbar.prependTo(this.$editor);
+      this.$editor[0].prepend(...Array.from(this.$toolbar));
     } else {
       if (this.options.toolbarContainer) {
-        this.$toolbar.appendTo(this.options.toolbarContainer);
+        appendTo(this.$toolbar, this.options.toolbarContainer);
       }
     }
     if (this.options.followingToolbar) {
@@ -148,13 +157,13 @@ export default class Toolbar {
   }
 
   updateFullscreen(isFullscreen: boolean): void {
-    this.ui.toggleBtnActive(this.$toolbar.find('.btn-fullscreen'), isFullscreen);
+    this.ui.toggleBtnActive(find(this.$toolbar, '.btn-fullscreen'), isFullscreen);
 
     this.changeContainer(isFullscreen);
   }
 
   updateCodeview(isCodeview: boolean): void {
-    this.ui.toggleBtnActive(this.$toolbar.find('.btn-codeview'), isCodeview);
+    this.ui.toggleBtnActive(find(this.$toolbar, '.btn-codeview'), isCodeview);
     if (isCodeview) {
       this.deactivate();
     } else {
@@ -163,18 +172,12 @@ export default class Toolbar {
   }
 
   activate(isIncludeCodeview?: boolean): void {
-    let $btn = this.$toolbar.find('button');
-    if (!isIncludeCodeview) {
-      $btn = $btn.not('.note-codeview-keep');
-    }
+    const $btn = find(this.$toolbar, isIncludeCodeview ? 'button' : 'button:not(.note-codeview-keep)');
     this.ui.toggleBtn($btn, true);
   }
 
   deactivate(isIncludeCodeview?: boolean): void {
-    let $btn = this.$toolbar.find('button');
-    if (!isIncludeCodeview) {
-      $btn = $btn.not('.note-codeview-keep');
-    }
+    const $btn = find(this.$toolbar, isIncludeCodeview ? 'button' : 'button:not(.note-codeview-keep)');
     this.ui.toggleBtn($btn, false);
   }
 }

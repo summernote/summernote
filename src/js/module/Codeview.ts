@@ -1,9 +1,10 @@
-import $ from 'jquery';
-import dom from '../jquery/dom';
-import { stripBlockLinebreaks } from '../core/serialize';
+import dom from '../core/dom';
+import { setValue } from '../core/contents';
+import { heightOf, outerHeightOf, setHeight } from '../core/geometry';
+import { markupOf, prettyMarkupOf, stripBlockLinebreaks } from '../core/serialize';
 import key from '../core/key';
-import disarm, { isScriptAllowed } from '../jquery/disarm';
-import { isNamed } from '../jquery/accessibleName';
+import { isScriptAllowed } from '../core/disarm';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -28,6 +29,11 @@ interface CodeMirrorStatic {
   fromTextArea(textarea: HTMLTextAreaElement, options?: Record<string, unknown>): CodeMirrorEditor;
   TernServer: new (options: unknown) => TernServer;
 }
+
+const NAMES = ['aria-label', 'aria-labelledby', 'title'];
+
+/** Whether the element has a name of its own, as a plugin or the site may give it. */
+const isNamed = (element: Element) => NAMES.some((name) => element.getAttribute(name)?.trim());
 
 function isTrustedIframe(tag: string, whitelist: string[]) {
   return whitelist.some((src) => (
@@ -66,24 +72,26 @@ export default class CodeView {
     if (isCodeview) {
       if (html) {
         if (CodeMirror) {
-          this.$codable.data('cmEditor').getDoc().setValue(html);
+          getHost().getData(this.$codable[0], 'cmEditor').getDoc().setValue(html);
         } else {
-          this.$codable.val(html);
+          setValue(this.$codable[0], html);
         }
       } else {
         if (CodeMirror) {
-          this.$codable.data('cmEditor').save();
+          getHost().getData(this.$codable[0], 'cmEditor').save();
         }
       }
     }
   }
 
   initialize() {
-    if (!isNamed(this.$codable)) {
-      this.$codable.attr('aria-label', this.options.langInfo.options.codeview);
+    const codable = this.$codable[0];
+    const name = this.options.langInfo.options.codeview;
+    if (codable && name !== undefined && !isNamed(codable)) {
+      codable.setAttribute('aria-label', name);
     }
 
-    this.$codable.on('keyup.codeview', (event) => {
+    getHost().on(this.$codable, 'keyup.codeview', (event) => {
       if (event.keyCode === key.code.ESCAPE && this.isActivated()) {
         this.toggle();
       }
@@ -94,7 +102,7 @@ export default class CodeView {
    * @return {Boolean}
    */
   isActivated(): boolean {
-    return this.$editor.hasClass('codeview');
+    return this.$editor[0].classList.contains('codeview');
   }
 
   /**
@@ -140,7 +148,7 @@ export default class CodeView {
     if (isScriptAllowed(this.options)) {
       return value;
     }
-    return disarm(value, (name, src, tag) => {
+    return getHost().disarm(value, (name, src, tag) => {
       if (name === 'iframe' && codeviewIframeFilter) {
         return !!src && !isTrustedIframe(`src="${src.replace(/"/g, '%22')}"`, whitelist);
       }
@@ -154,25 +162,32 @@ export default class CodeView {
    */
   activate() {
     const CodeMirror = this.CodeMirrorConstructor;
+    const codable = this.$codable[0] as HTMLTextAreaElement;
+    const editable = this.$editable[0];
     this.context.invoke('editor.recordChanges');
-    this.$codable.val(dom.html(this.$editable, this.options.prettifyHtml));
-    this.$codable.height(this.$editable.height()!);
+    setValue(codable, prettyMarkupOf(editable, this.options.prettifyHtml));
+    setHeight(codable, heightOf(editable));
 
     this.context.invoke('toolbar.updateCodeview', true);
     this.context.invoke('airPopover.updateCodeview', true);
 
-    this.$editor.addClass('codeview');
-    this.$codable.trigger('focus');
+    this.$editor[0].classList.add('codeview');
+    getHost().trigger(codable, 'focus');
 
     // activate CodeMirror as codable
     if (CodeMirror) {
-      const cmEditor = CodeMirror.fromTextArea(this.$codable[0] as HTMLTextAreaElement, this.options.codemirror);
+      const cmEditor = CodeMirror.fromTextArea(codable, this.options.codemirror);
 
       // CodeMirror hides the textarea and takes the input in an element of its own.
-      const $input = $(cmEditor.getInputField?.() || []);
-      if (!isNamed($input)) {
-        ['aria-label', 'aria-labelledby', 'title'].forEach((name) => {
-          $input.attr(name, this.$codable.attr(name) || null);
+      const input = cmEditor.getInputField?.();
+      if (input && !isNamed(input)) {
+        NAMES.forEach((name) => {
+          const value = codable.getAttribute(name);
+          if (value) {
+            input.setAttribute(name, value);
+          } else {
+            input.removeAttribute(name);
+          }
         });
       }
 
@@ -193,14 +208,14 @@ export default class CodeView {
       });
 
       // CodeMirror hasn't Padding.
-      cmEditor.setSize(null, this.$editable.outerHeight());
-      this.$codable.data('cmEditor', cmEditor);
+      cmEditor.setSize(null, outerHeightOf(editable));
+      getHost().setData(codable, 'cmEditor', cmEditor);
     } else {
-      this.$codable.on('blur.codeview', (event) => {
-        this.context.triggerEvent('blur.codeview', this.$codable.val(), event);
+      getHost().on(codable, 'blur.codeview', (event) => {
+        this.context.triggerEvent('blur.codeview', codable.value, event);
       });
-      this.$codable.on('input.codeview', () => {
-        this.context.triggerEvent('change.codeview', this.$codable.val(), this.$codable);
+      getHost().on(codable, 'input.codeview', () => {
+        this.context.triggerEvent('change.codeview', codable.value, this.$codable);
       });
     }
   }
@@ -210,28 +225,30 @@ export default class CodeView {
    */
   deactivate() {
     const CodeMirror = this.CodeMirrorConstructor;
+    const codable = this.$codable[0];
+    const editable = this.$editable[0];
     // deactivate CodeMirror as codable
     if (CodeMirror) {
-      const cmEditor: CodeMirrorEditor = this.$codable.data('cmEditor');
-      this.$codable.val(cmEditor.getValue());
+      const cmEditor: CodeMirrorEditor = getHost().getData(codable, 'cmEditor');
+      setValue(codable, cmEditor.getValue());
       cmEditor.toTextArea();
     }
 
-    const source = dom.value(this.$codable);
+    const source = markupOf(codable);
     const value = this.purify((this.options.prettifyHtml ? stripBlockLinebreaks(source) : source) || dom.emptyPara);
-    const isChange = this.$editable.html() !== value;
+    const isChange = editable.innerHTML !== value;
 
-    this.$editable.html(value);
-    this.$editable.height(this.options.height ? this.$codable.height()! : 'auto');
-    this.$editor.removeClass('codeview');
+    getHost().setContents(editable, value);
+    setHeight(editable, this.options.height ? heightOf(codable) : 'auto');
+    this.$editor[0].classList.remove('codeview');
 
     if (isChange) {
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+      this.context.triggerEvent('change', editable.innerHTML, this.$editable);
     }
 
-    this.$editable.trigger('focus');
+    getHost().trigger(editable, 'focus');
     // only now, as this takes the focus from the code view, which is a blur
-    this.$codable.off('blur.codeview input.codeview');
+    getHost().off(codable, 'blur.codeview input.codeview');
     this.context.invoke('editor.recordChanges');
 
     this.context.invoke('toolbar.updateCodeview', false);
@@ -242,6 +259,6 @@ export default class CodeView {
     if (this.isActivated()) {
       this.deactivate();
     }
-    this.$codable.off('.codeview');
+    getHost().off(this.$codable, '.codeview');
   }
 }

@@ -1,8 +1,11 @@
-import $ from 'jquery';
+import { addClass, setAttribute } from './core/attributes';
+import { parseMarkup } from './core/markup';
+import { getHost } from './host';
+import type { Contents } from './host';
 import type { Component, ComponentFactory, ComponentOptions } from './types';
 
-/** Fills the new element of a component in. */
-export type RenderCallback<O extends ComponentOptions> = ($node: JQuery, options: O) => void;
+/** Fills the new element of a component in, the first one if there are several. */
+export type RenderCallback<O extends ComponentOptions> = (node: HTMLElement, options: O) => void;
 
 class Renderer<O extends ComponentOptions> implements Component {
   markup: string;
@@ -18,35 +21,41 @@ class Renderer<O extends ComponentOptions> implements Component {
   }
 
   render($parent?: JQuery): JQuery {
-    const $node = $(this.markup);
+    const host = getHost();
+    const nodes = Array.from(parseMarkup(this.markup).children) as HTMLElement[];
+    const $node = host.wrap(nodes);
 
+    // The host takes sets as well, and copies the contents for all but the last.
     if (this.options && this.options.contents) {
-      $node.html(this.options.contents as JQuery.htmlString | JQuery.Node);
+      host.setContents($node, this.options.contents as Contents);
     }
 
     if (this.options && this.options.className) {
-      $node.addClass(this.options.className);
+      const { className } = this.options;
+      nodes.forEach((node) => addClass(node, className));
     }
 
     if (this.options && this.options.data) {
-      $.each(this.options.data, (k, v) => {
-        $node.attr('data-' + k, v);
-      });
+      const { data } = this.options;
+      for (const key in data) {
+        nodes.forEach((node) => setAttribute(node, 'data-' + key, data[key]));
+      }
     }
 
     if (this.options && this.options.click) {
-      $node.on('click', this.options.click);
+      host.on(nodes, 'click', this.options.click);
     }
 
     if (this.children) {
-      const $container = $node.find('.note-children-container');
+      const containers = nodes.flatMap((node) => Array.from(node.querySelectorAll('.note-children-container')));
+      const $container = containers.length ? host.wrap(containers) : $node;
       this.children.forEach((child) => {
-        child.render($container.length ? $container : $node);
+        child.render($container);
       });
     }
 
     if (this.callback) {
-      this.callback($node, this.options as O);
+      this.callback(nodes[0], this.options as O);
     }
 
     if (this.options && this.options.callback) {
@@ -54,7 +63,7 @@ class Renderer<O extends ComponentOptions> implements Component {
     }
 
     if ($parent) {
-      $parent.append($node);
+      host.append($parent, $node);
     }
 
     return $node;

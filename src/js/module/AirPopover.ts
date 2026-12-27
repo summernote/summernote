@@ -1,6 +1,9 @@
-import $ from 'jquery';
 import lists from '../core/lists';
 import func from '../core/func';
+import { discard } from '../core/contents';
+import { hide } from '../core/css';
+import { getHost } from '../host';
+import { appendTo, find, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';
@@ -22,7 +25,7 @@ export default class AirPopover {
 
   constructor(context: Context) {
     this.context = context;
-    this.ui = context.ui || $.summernote.ui;
+    this.ui = context.ui || getHost().statics.ui;
     this.options = context.options;
 
     this.hidable = true;
@@ -65,7 +68,7 @@ export default class AirPopover {
         this.hide();
       },
       'summernote.focusout': () => {
-        if (!this.$popover.is(':active,:focus')) {
+        if (!Array.from(this.$popover).some((popover) => popover.matches(':active,:focus'))) {
           this.hide();
         }
       },
@@ -77,21 +80,21 @@ export default class AirPopover {
   }
 
   initialize(): void {
-    this.$popover = this.ui.popover({
+    this.$popover = appendTo(this.ui.popover({
       className: 'note-air-popover',
-    }).render().appendTo(this.options.container!);
-    const $content = this.$popover.find('.popover-content,.note-popover-content');
+    }).render(), this.options.container);
+    const $content = find(this.$popover, '.popover-content,.note-popover-content');
 
     this.context.invoke('buttons.build', $content, this.options.popover.air);
 
     // disable hiding this popover preemptively by 'summernote.blur' event.
-    this.$popover.on('mousedown', () => { this.hidable = false; });
+    getHost().on(this.$popover, 'mousedown', () => { this.hidable = false; });
     // (re-)enable hiding after 'summernote.blur' has been handled (aka. ignored).
-    this.$popover.on('mouseup', () => { this.hidable = true; });
+    getHost().on(this.$popover, 'mouseup', () => { this.hidable = true; });
   }
 
   destroy(): void {
-    this.$popover.remove();
+    discard(Array.from(this.$popover));
   }
 
   update(forcelyOpen?: boolean): void {
@@ -102,11 +105,11 @@ export default class AirPopover {
         top: this.pageY!,
       };
 
-      const containerOffset = $(this.options.container as HTMLElement).offset()!;
+      const containerOffset = offsetOfContainer(this.options.container);
       rect.top -= containerOffset.top;
       rect.left -= containerOffset.left;
 
-      this.$popover.css({
+      setAllStyles(this.$popover, {
         display: 'block',
         left: Math.max(rect.left, 0) + AIRMODE_POPOVER_X_OFFSET,
         top: rect.top + AIRMODE_POPOVER_Y_OFFSET,
@@ -118,7 +121,7 @@ export default class AirPopover {
   }
 
   updateCodeview(isCodeview: boolean): void {
-    this.ui.toggleBtnActive(this.$popover.find('.btn-codeview'), isCodeview);
+    this.ui.toggleBtnActive(find(this.$popover, '.btn-codeview'), isCodeview);
     if (isCodeview) {
       this.hide();
     }
@@ -126,7 +129,7 @@ export default class AirPopover {
 
   hide(): void {
     if (this.hidable) {
-      this.$popover.hide();
+      Array.from(this.$popover).forEach(hide);
     }
   }
 }

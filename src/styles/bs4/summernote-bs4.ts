@@ -1,5 +1,6 @@
 import $ from 'jquery';
 import '@/js/settings';
+import { addClass } from '@/js/core/attributes';
 import { bootstrap, card, register, styleTags } from '../shared/bootstrap';
 
 import './summernote-bs4.scss';
@@ -7,10 +8,10 @@ import './summernote-bs4.scss';
 register('bs4', {
   ...bootstrap,
   classes: { ...card, button: 'note-btn btn btn-light btn-sm' },
-  placePopover($popover, direction) {
-    $popover.addClass(direction);
+  placePopover(popover, direction) {
+    addClass(popover, direction);
     if (direction) {
-      $popover.addClass('bs-popover-' + direction);
+      addClass(popover, 'bs-popover-' + direction);
     }
   },
 });

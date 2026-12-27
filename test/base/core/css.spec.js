@@ -23,6 +23,7 @@ describe('base:core.css', () => {
   it.each([
     ['marginLeft', 25], ['margin-left', 25], ['lineHeight', 1.5], ['line-height', '2.0'], ['fontWeight', 700],
     ['width', '50%'], ['line-height', null], ['line-height', undefined], ['width', NaN], ['width', 'wrong'], ['width', ''],
+    ['width', -5], ['height', '-5px'], ['width', '20'], ['height', 0], ['width', '-3%'], ['height', 1e-7], ['marginLeft', -5],
     ['columnCount', 2], ['order', 3], ['flex-grow', 1], ['--x', 'r'], ['--x', 1],
   ])('should set %s to %s like jQuery', (name, value) => {
     const markup = '<p style="width: 1px; line-height: 3"></p>';

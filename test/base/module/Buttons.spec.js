@@ -550,4 +550,85 @@ describe('Buttons', () => {
       expect(ctx.layoutInfo.editable.find('.lead')).toHaveLength(0);
     });
   });
+
+  describe('custom colors', () => {
+    it('should add the chip and open the picker of its own editor', () => {
+      const other = new Context($('<div><p>other</p></div>').appendTo('body'), $.extend({}, $.summernote.options, {
+        toolbar: [['color', ['color']]],
+      }));
+      const $menu = other.layoutInfo.toolbar.find('.note-color-all');
+      const $picker = $menu.find('[id^=backColorPicker]').val('#123456');
+      const opened = [];
+      $('input[type=color]').on('click', (event) => {
+        event.preventDefault();
+        opened.push(event.target);
+      });
+
+      $menu.find('.note-color-select[data-event=openPalette]').first().trigger('click');
+      expect(opened).toEqual([$picker[0]]);
+      const $chips = $menu.find('[id^=backColorPalette] .note-color-btn');
+      expect($chips).toHaveLength(8);
+      expect($chips.eq(0).attr('data-value')).toBe('#123456');
+      expect($chips.eq(0).attr('aria-label')).toBe('#123456');
+      expect($chips.eq(1).attr('data-value')).toBe('#FFFFFF');
+      expect($toolbar.find('[data-value="#123456"]')).toHaveLength(0);
+
+      $picker.val('#abcdef').trigger('change');
+      expect($chips.eq(0).attr('data-value')).toBe('#ABCDEF');
+      expect($menu.find('.note-current-color-button').attr('data-backColor')).toBe('#ABCDEF');
+      expect($menu.find('.note-recent-color')[0].style.backgroundColor).toBe('rgb(171, 205, 239)');
+      other.destroy();
+    });
+
+    it('should ignore a click next to the colors', () => {
+      const $button = $toolbar.find('.note-color-all .note-current-color-button');
+      const before = $button.attr('data-backColor');
+      $toolbar.find('.note-color-all .note-palette-title').first().trigger('click');
+      expect($button.attr('data-backColor')).toBe(before);
+    });
+  });
+
+  describe('table picker', () => {
+    it('should insert a table of the size under the mouse', () => {
+      const $catcher = $toolbar.find('.note-dimension-picker-mousecatcher');
+      context.invoke('editor.setLastRange');
+      $catcher.trigger($.Event('mousemove', { offsetX: 70, offsetY: 30 }));
+      expect($toolbar.find('.note-dimension-display').text()).toBe('4 x 2');
+      expect($toolbar.find('.note-dimension-picker-highlighted')[0].style.width).toBe('4em');
+      expect($toolbar.find('.note-dimension-picker-unhighlighted')[0].style.width).toBe('5em');
+      expect($catcher.data('value')).toBe('4x2');
+
+      $catcher.trigger('mouseup');
+      expect($editable.find('tr')).toHaveLength(2);
+      expect($editable.find('td')).toHaveLength(8);
+    });
+  });
+
+  describe('build', () => {
+    it('should take buttons of any kind', () => {
+      const memos = {
+        markup: '<b>1</b>',
+        element: $('<b>2</b>')[0],
+        object: $('<b>3</b>'),
+        array: () => [$('<b>4</b>'), $('<b>5</b>')[0]],
+        nothing: () => undefined,
+      };
+      Object.keys(memos).forEach((key) => context.memo('button.' + key, memos[key]));
+      const $box = $('<div>');
+      context.invoke('buttons.build', $box, [['mine', Object.keys(memos)], ['missing'], 'markup']);
+
+      expect($box.children().toArray().map((node) => [node.className.split(' ').pop(), node.textContent]))
+        .toEqual([['note-mine', '12345'], ['note-missing', ''], ['note-markup', '1']]);
+    });
+  });
+
+  describe('button states', () => {
+    it('should be handed to the ui as jQuery objects, also empty ones', () => {
+      const calls = [];
+      const { buttons } = context.modules;
+      buttons.ui = { toggleBtnActive: ($btn, state) => calls.push([$btn instanceof $, $btn.length, state]) };
+      buttons.updateBtnStates($toolbar, { '.note-btn-bold': () => true, '.missing': () => false });
+      expect(calls).toEqual([[true, 1, true], [true, 0, false]]);
+    });
+  });
 });

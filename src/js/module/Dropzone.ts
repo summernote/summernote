@@ -1,5 +1,8 @@
-import $ from 'jquery';
+import { discard } from '../core/contents';
+import { heightOf, setHeight, setWidth, widthOf } from '../core/geometry';
+import { createElementFrom } from '../core/markup';
 import sanitize from '../core/sanitize';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings } from '../types';
 
@@ -16,7 +19,7 @@ export default class Dropzone {
 
   constructor(context: Context) {
     this.context = context;
-    this.$eventListener = $(document);
+    this.$eventListener = getHost().wrap(document);
     this.$editor = context.layoutInfo.editor;
     this.$editable = context.layoutInfo.editable;
     this.options = context.options;
@@ -24,11 +27,13 @@ export default class Dropzone {
     this.documentEventHandlers = {};
     this.ownDragHandler = null;
 
-    this.$dropzone = $([
+    const dropzone = createElementFrom([
       '<div class="note-dropzone">',
         '<div class="note-dropzone-message"></div>',
       '</div>',
-    ].join('')).prependTo(this.$editor);
+    ].join(''));
+    this.$editor[0].prepend(dropzone);
+    this.$dropzone = getHost().wrap(dropzone);
   }
 
   /**
@@ -67,62 +72,73 @@ export default class Dropzone {
     this.documentEventHandlers.onDrop = refuse;
 
     // do not consider outside of the contents
-    this.$eventListener = $(editingArea);
-    this.$eventListener.on('dragover', this.documentEventHandlers.onDragover)
-      .on('drop', this.documentEventHandlers.onDrop);
+    this.$eventListener = getHost().wrap(editingArea);
+    getHost().on(this.$eventListener, 'dragover', this.documentEventHandlers.onDragover);
+    getHost().on(this.$eventListener, 'drop', this.documentEventHandlers.onDrop);
   }
 
   /**
    * attach Drag and Drop Events
    */
   attachDragAndDropEvent() {
-    let collection: JQuery = $();
-    const $dropzoneMessage = this.$dropzone.find('.note-dropzone-message');
+    const editor = this.$editor[0];
+    const dropzone = this.$dropzone[0];
+    const message = dropzone.querySelector('.note-dropzone-message');
+    // what the drag is over: it enters a node before it leaves the last one
+    const targets = new Set<EventTarget>();
+
+    // A site may have replaced the message, and a language may lack the text.
+    const setMessage = (text: string | undefined) => {
+      if (message && text !== undefined) {
+        message.textContent = text;
+      }
+    };
 
     this.documentEventHandlers.onDragenter = (e) => {
       const isCodeview = this.context.invoke('codeview.isActivated');
-      const hasEditorSize = this.$editor.width()! > 0 && this.$editor.height()! > 0;
-      if (!isCodeview && !collection.length && hasEditorSize) {
-        this.$editor.addClass('dragover');
-        this.$dropzone.width(this.$editor.width()!);
-        this.$dropzone.height(this.$editor.height()!);
-        $dropzoneMessage.text(this.lang.image.dragImageHere);
+      const hasEditorSize = widthOf(editor) > 0 && heightOf(editor) > 0;
+      if (!isCodeview && !targets.size && hasEditorSize) {
+        editor.classList.add('dragover');
+        setWidth(dropzone, widthOf(editor));
+        setHeight(dropzone, heightOf(editor));
+        setMessage(this.lang.image.dragImageHere);
       }
-      collection = collection.add(e.target);
+      targets.add(e.target);
     };
 
     this.documentEventHandlers.onDragleave = (e) => {
-      collection = collection.not(e.target);
+      targets.delete(e.target);
 
       // If nodeName is BODY, then just make it over (fix for IE)
-      if (!collection.length || e.target.nodeName === 'BODY') {
-        collection = $();
-        this.$editor.removeClass('dragover');
+      if (!targets.size || e.target.nodeName === 'BODY') {
+        targets.clear();
+        editor.classList.remove('dragover');
       }
     };
 
     this.documentEventHandlers.onDrop = () => {
-      collection = $();
-      this.$editor.removeClass('dragover');
+      targets.clear();
+      editor.classList.remove('dragover');
     };
 
     // show dropzone on dragenter when dragging a object to document
     // -but only if the editor is visible, i.e. has a positive width and height
-    this.$eventListener.on('dragenter', this.documentEventHandlers.onDragenter)
-      .on('dragleave', this.documentEventHandlers.onDragleave)
-      .on('drop', this.documentEventHandlers.onDrop);
+    getHost().on(this.$eventListener, 'dragenter', this.documentEventHandlers.onDragenter);
+    getHost().on(this.$eventListener, 'dragleave', this.documentEventHandlers.onDragleave);
+    getHost().on(this.$eventListener, 'drop', this.documentEventHandlers.onDrop);
 
     // change dropzone's message on hover.
-    this.$dropzone.on('dragenter', () => {
-      this.$dropzone.addClass('hover');
-      $dropzoneMessage.text(this.lang.image.dropImage);
-    }).on('dragleave', () => {
-      this.$dropzone.removeClass('hover');
-      $dropzoneMessage.text(this.lang.image.dragImageHere);
+    getHost().on(dropzone, 'dragenter', () => {
+      dropzone.classList.add('hover');
+      setMessage(this.lang.image.dropImage);
+    });
+    getHost().on(dropzone, 'dragleave', () => {
+      dropzone.classList.remove('hover');
+      setMessage(this.lang.image.dragImageHere);
     });
 
     // attach dropImage
-    this.$dropzone.on('drop', (event) => {
+    getHost().on(dropzone, 'drop', (event) => {
       const dataTransfer = (event.originalEvent as DragEvent).dataTransfer;
 
       // stop the browser from opening the dropped content
@@ -133,12 +149,13 @@ export default class Dropzone {
       }
 
       if (dataTransfer && dataTransfer.files && dataTransfer.files.length) {
-        this.$editable.trigger('focus');
+        getHost().trigger(this.$editable, 'focus');
         this.context.invoke('editor.insertImagesOrCallback', dataTransfer.files);
       } else {
         this.insertContents(dataTransfer!);
       }
-    }).on('dragover', false); // prevent default dragover event
+    });
+    getHost().on(dropzone, 'dragover', () => false); // prevent default dragover event
   }
 
   /**
@@ -180,7 +197,7 @@ export default class Dropzone {
 
   destroy() {
     Object.keys(this.documentEventHandlers).forEach((key) => {
-      this.$eventListener.off(key.slice(2).toLowerCase(), this.documentEventHandlers[key]);
+      getHost().off(this.$eventListener, key.slice(2).toLowerCase(), this.documentEventHandlers[key]);
     });
     this.documentEventHandlers = {};
     if (this.ownDragHandler) {
@@ -189,6 +206,6 @@ export default class Dropzone {
       editingArea.removeEventListener('dragend', this.ownDragHandler, true);
       this.ownDragHandler = null;
     }
-    this.$dropzone.remove();
+    discard([this.$dropzone[0]]);
   }
 }

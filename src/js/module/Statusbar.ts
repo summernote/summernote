@@ -1,4 +1,5 @@
-import $ from 'jquery';
+import { offsetOf, setHeight } from '../core/geometry';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -14,7 +15,7 @@ export default class Statusbar {
   endDrag?: () => void;
 
   constructor(context: Context) {
-    this.$document = $(document);
+    this.$document = getHost().wrap(document) as unknown as JQuery<Document>;
     this.$statusbar = context.layoutInfo.statusbar;
     this.$editable = context.layoutInfo.editable;
     this.$codable = context.layoutInfo.codable;
@@ -27,14 +28,14 @@ export default class Statusbar {
       return;
     }
 
-    this.$statusbar.removeClass('locked');
-    this.$statusbar.on('mousedown touchstart', (event) => {
+    this.$statusbar[0]?.classList.remove('locked');
+    getHost().on(this.$statusbar, 'mousedown touchstart', (event) => {
       event.preventDefault();
       event.stopPropagation();
       this.endDrag?.();
 
-      const editableTop = this.$editable.offset()!.top - this.$document.scrollTop()!;
-      const editableCodeTop = this.$codable.offset()!.top - this.$document.scrollTop()!;
+      const editableTop = offsetOf(this.$editable[0]).top - window.scrollY;
+      const editableCodeTop = offsetOf(this.$codable[0]).top - window.scrollY;
 
       const onStatusbarMove = (event: JQuery.TriggeredEvent) => {
         let originalEvent = (event.type == 'mousemove') ? event as JQuery.MouseMoveEvent : (event.originalEvent as TouchEvent).touches[0];
@@ -47,22 +48,24 @@ export default class Statusbar {
         heightCode = (this.options.maxHeight! > 0) ? Math.min(heightCode, this.options.maxHeight!) : heightCode;
 
 
-        this.$editable.height(height);
-        this.$codable.height(heightCode);
+        setHeight(this.$editable[0], height);
+        setHeight(this.$codable[0], heightCode);
       };
 
       const endDrag = () => {
-        this.$document.off('mousemove touchmove', onStatusbarMove).off('mouseup touchend', endDrag);
+        getHost().off(this.$document, 'mousemove touchmove', onStatusbarMove);
+        getHost().off(this.$document, 'mouseup touchend', endDrag);
         this.endDrag = undefined;
       };
       this.endDrag = endDrag;
-      this.$document.on('mousemove touchmove', onStatusbarMove).on('mouseup touchend', endDrag);
+      getHost().on(this.$document, 'mousemove touchmove', onStatusbarMove);
+      getHost().on(this.$document, 'mouseup touchend', endDrag);
     });
   }
 
   destroy() {
     this.endDrag?.();
-    this.$statusbar.off();
-    this.$statusbar.addClass('locked');
+    getHost().off(this.$statusbar);
+    this.$statusbar[0]?.classList.add('locked');
   }
 }

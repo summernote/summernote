@@ -10,13 +10,6 @@ export type Targets = EventTarget | ArrayLike<EventTarget> | null | undefined;
 /** Markup, nodes, or what holds them, as sites and plugins hand them over. */
 export type Contents = string | number | Node | ArrayLike<Node | string | JQuery> | JQuery | null | undefined;
 
-/** A promise of the kind that sites get, and the functions that settle it. */
-export interface Deferred<T, E = unknown> {
-  promise: JQuery.Promise<T, E>;
-  resolve(value?: T): void;
-  reject(reason?: E): void;
-}
-
 /**
  * What the editor needs from the library that sites talk to it with. It is only
  * for what they can notice; everything else works on the DOM.
@@ -30,6 +23,9 @@ export interface Host {
 
   /** The object that sites get for elements, or the elements that they mean by a selector. */
   wrap(target: Wrappable): JQuery;
+
+  /** The descendants for a selector of a site, which may have what only its library knows. */
+  find(targets: Targets, selector: string): JQuery;
 
   /**
    * Listeners that also hear what sites trigger, such as `$(editable).trigger('input')`.
@@ -54,8 +50,9 @@ export interface Host {
   removeData(element: Element, name: string): void;
 
   /** Contents that sites and plugins gave. Scripts in them run if the element is in the page. */
-  setContents(element: Element, contents: Contents): void;
-  append(element: Element, contents: Contents): void;
+  setContents(targets: Targets, contents: Contents): void;
+  /** Moves the contents to the end. If there are several targets, all but the last get a copy. */
+  append(targets: Targets, contents: Contents): void;
   /** Removes what runs scripts when setContents() gets the markup. See jquery/disarm.ts. */
   disarm(markup: string, isForbidden: IsForbidden): string;
 
@@ -66,7 +63,7 @@ export interface Host {
   /** Copies the options of a site, with the objects in them. */
   copy<T extends object>(options: T): T;
 
-  deferred<T, E = unknown>(): Deferred<T, E>;
+  deferred<T>(): JQuery.Deferred<T>;
   readFileAsDataURL(file: Blob): JQuery.Promise<string, ProgressEvent<FileReader>>;
   createImage(url: string, param?: unknown): JQuery.Promise<JQuery, JQuery>;
 }

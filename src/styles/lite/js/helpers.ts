@@ -1,4 +1,8 @@
-import $ from 'jquery';
+import { hide, setStyle, setStyles } from '@/js/core/css';
+import { offsetOf } from '@/js/core/geometry';
+import { find, findAll } from '@/js/elements';
+import { getHost } from '@/js/host';
+import { setAttribute } from '@/js/core/attributes';
 import type {
   Component,
   ComponentOptions,
@@ -61,16 +65,14 @@ interface LinkDialogOptions extends DialogHelperOptions {
 
 const tableMoveHandler = function(event: JQuery.MouseMoveEvent, col: number, row: number) {
   const PX_PER_EM = 18;
-  const $picker = $(event.target.parentNode); // target is mousecatcher
-  const $dimensionDisplay = $picker.next();
-  const $catcher = $picker.find('.note-dimension-picker-mousecatcher');
-  const $highlighted = $picker.find('.note-dimension-picker-highlighted');
-  const $unhighlighted = $picker.find('.note-dimension-picker-unhighlighted');
+  const picker = event.target.parentNode as Element; // target is mousecatcher
+  const highlighted = findAll([picker], '.note-dimension-picker-highlighted');
+  const unhighlighted = findAll([picker], '.note-dimension-picker-unhighlighted');
 
   let posOffset;
   // HTML5 with jQuery - e.offsetX is undefined in Firefox
   if (event.offsetX === undefined) {
-    const posCatcher = $(event.target).offset()!;
+    const posCatcher = offsetOf(event.target);
     posOffset = {
       x: event.pageX - posCatcher.left,
       y: event.pageY - posCatcher.top,
@@ -87,18 +89,23 @@ const tableMoveHandler = function(event: JQuery.MouseMoveEvent, col: number, row
     r: Math.ceil(posOffset.y / PX_PER_EM) || 1,
   };
 
-  $highlighted.css({ width: dim.c + 'em', height: dim.r + 'em' });
-  $catcher.data('value', dim.c + 'x' + dim.r);
+  highlighted.forEach((node) => setStyles(node, { width: dim.c + 'em', height: dim.r + 'em' }));
+  findAll([picker], '.note-dimension-picker-mousecatcher').forEach((catcher) => {
+    getHost().setData(catcher, 'value', dim.c + 'x' + dim.r);
+  });
 
   if (dim.c > 3 && dim.c < col) {
-    $unhighlighted.css({ width: dim.c + 1 + 'em' });
+    unhighlighted.forEach((node) => setStyle(node, 'width', dim.c + 1 + 'em'));
   }
 
   if (dim.r > 3 && dim.r < row) {
-    $unhighlighted.css({ height: dim.r + 1 + 'em' });
+    unhighlighted.forEach((node) => setStyle(node, 'height', dim.r + 1 + 'em'));
   }
 
-  $dimensionDisplay.html(dim.c + ' x ' + dim.r);
+  const dimensionDisplay = picker.nextElementSibling;
+  if (dimensionDisplay) {
+    dimensionDisplay.textContent = dim.c + ' x ' + dim.r;
+  }
 };
 
 /** Ready-made components that only lite offers to plugins. */
@@ -152,10 +159,10 @@ export default function createHelpers(ui: UI) {
       }),
     ], {
       callback: function($node) {
-        $node.find('.note-dimension-picker-mousecatcher')
-          .css({ width: opt.col + 'em', height: opt.row + 'em' })
-          .on('mouseup', opt.itemClick)
-          .on('mousemove', (e) => tableMoveHandler(e, opt.col, opt.row));
+        const catcher = findAll($node, '.note-dimension-picker-mousecatcher');
+        catcher.forEach((node) => setStyles(node, { width: opt.col + 'em', height: opt.row + 'em' }));
+        getHost().on(catcher, 'mouseup', opt.itemClick);
+        getHost().on(catcher, 'mousemove', (e) => tableMoveHandler(e, opt.col, opt.row));
       },
     }).render();
   };
@@ -171,11 +178,9 @@ export default function createHelpers(ui: UI) {
           container: opt.container,
           click: opt.currentClick,
           callback: function($button) {
-            const $recentColor = $button.find('.note-recent-color');
-
             if (type !== 'fore') {
-              $recentColor.css('background-color', '#FFFF00');
-              $button.attr('data-backColor', '#FFFF00');
+              findAll($button, '.note-recent-color').forEach((node) => setStyle(node, 'background-color', '#FFFF00'));
+              $button[0].setAttribute('data-backColor', '#FFFF00');
             }
           },
         }),
@@ -216,33 +221,33 @@ export default function createHelpers(ui: UI) {
             '</div>',
           ].join(''),
           callback: function($dropdown) {
-            $dropdown.find('.note-holder').each(function() {
-              const $holder = $(this);
-              $holder.append(
+            findAll($dropdown, '.note-holder').forEach((holder) => {
+              getHost().append(
+                holder,
                 ui.palette({
                   colors: opt.colors,
                   colorsName: opt.colors,
-                  eventName: $holder.data('event'),
+                  eventName: getHost().getData(holder, 'event'),
                   container: opt.container,
                 }).render(),
               );
             });
 
-            $dropdown.find('#html5bcp').attr('aria-label', opt.lang.color.background);
-            $dropdown.find('#html5fcp').attr('aria-label', opt.lang.color.foreground);
+            findAll($dropdown, '#html5bcp').forEach((node) => setAttribute(node, 'aria-label', opt.lang.color.background));
+            findAll($dropdown, '#html5fcp').forEach((node) => setAttribute(node, 'aria-label', opt.lang.color.foreground));
 
             if (type === 'fore') {
-              $dropdown.find('.btn-background-color').hide();
-              $dropdown.css({ 'min-width': '210px' });
+              findAll($dropdown, '.btn-background-color').forEach(hide);
+              setStyle($dropdown[0], 'min-width', '210px');
             } else if (type === 'back') {
-              $dropdown.find('.btn-foreground-color').hide();
-              $dropdown.css({ 'min-width': '210px' });
+              findAll($dropdown, '.btn-foreground-color').forEach(hide);
+              setStyle($dropdown[0], 'min-width', '210px');
             }
           },
           click: function(event) {
-            const $button = $(event.target);
-            const eventName = $button.data('event');
-            let value = $button.data('value');
+            const button = event.target as HTMLElement;
+            const eventName = getHost().getData(button, 'event');
+            let value = getHost().getData(button, 'value');
             const foreinput = (document.getElementById('html5fcp') as HTMLInputElement).value;
             const backinput = (document.getElementById('html5bcp') as HTMLInputElement).value;
             if (value === 'cp') {
@@ -255,11 +260,12 @@ export default function createHelpers(ui: UI) {
 
             if (eventName && value) {
               const key = eventName === 'backColor' ? 'background-color' : 'color';
-              const $color = $button.closest('.note-color').find('.note-recent-color');
-              const $currentButton = $button.closest('.note-color').find('.note-current-color-button');
+              const group = button.closest('.note-color');
 
-              $color.css(key, value);
-              $currentButton.attr('data-' + eventName, value);
+              if (group) {
+                findAll([group], '.note-recent-color').forEach((node) => setStyle(node, key, value));
+                findAll([group], '.note-current-color-button').forEach((node) => setAttribute(node, 'data-' + eventName, value));
+              }
 
               if (type === 'fore') {
                 opt.itemClick('foreColor', value);
@@ -400,14 +406,20 @@ export default function createHelpers(ui: UI) {
     linkDialog,
 
     check: function($dom: JQuery, value: string) {
-      $dom.find('.checked').removeClass('checked').attr('aria-checked', 'false');
-      $dom.find('[data-value="' + value + '"]').addClass('checked').attr('aria-checked', 'true');
+      findAll($dom, '.checked').forEach((item) => {
+        item.classList.remove('checked');
+        item.setAttribute('aria-checked', 'false');
+      });
+      findAll($dom, '[data-value="' + value + '"]').forEach((item) => {
+        item.classList.add('checked');
+        item.setAttribute('aria-checked', 'true');
+      });
     },
 
     /** Get the content area of a popover. */
-    getPopoverContent: ($popover: JQuery) => $popover.find('.popover-content,.note-popover-content'),
+    getPopoverContent: ($popover: JQuery) => find($popover, '.popover-content,.note-popover-content'),
 
     /** Get the body area of a dialog. */
-    getDialogBody: ($dialog: JQuery) => $dialog.find('.note-modal-body'),
+    getDialogBody: ($dialog: JQuery) => find($dialog, '.note-modal-body'),
   };
 }

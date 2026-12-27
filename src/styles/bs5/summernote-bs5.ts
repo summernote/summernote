@@ -1,5 +1,6 @@
 import $ from 'jquery';
 import '@/js/settings';
+import { setAttribute } from '@/js/core/attributes';
 import { bootstrap, card, register, styleTags, TOOLTIP } from '../shared/bootstrap';
 import { precedeBootstrap } from '../shared/keyboard';
 
@@ -37,43 +38,45 @@ register('bs5', {
       '<div class="popover-body note-popover-content note-children-container"></div>',
     '</div>',
   ].join(''),
-  placePopover: ($popover, direction) => $popover.attr('data-popper-placement', direction),
+  placePopover: (popover, direction) => setAttribute(popover, 'data-popper-placement', direction),
 
-  addTooltip($button, title, container, isToggle) {
+  addTooltip(button, title, container, isToggle) {
     const Tooltip = nativeOf('Tooltip');
 
-    $button.attr({ title, 'aria-label': title });
+    setAttribute(button, 'title', title);
+    setAttribute(button, 'aria-label', title);
     if (isToggle) {
       return; // an element has either a tooltip or a dropdown
     }
     if (Tooltip) {
-      const tooltip = new Tooltip($button[0], { container: container || false, ...TOOLTIP });
-      $button.on('click', () => tooltip.hide());
-    } else if ('tooltip' in $button) {
-      bootstrap.addTooltip($button, title, container);
+      const tooltip = new Tooltip(button, { container: container || false, ...TOOLTIP });
+      $(button).on('click', () => tooltip.hide());
+    } else if ('tooltip' in $.fn) {
+      bootstrap.addTooltip(button, title, container);
     }
   },
-  addSwatchTooltips($palette, container) {
+  addSwatchTooltips(palette, container) {
     const Tooltip = nativeOf('Tooltip');
 
     if (Tooltip) {
-      new Tooltip($palette[0], { selector: '.note-color-btn', container: container || false, ...TOOLTIP });
-    } else if ('tooltip' in $palette) {
-      bootstrap.addSwatchTooltips($palette, container);
+      new Tooltip(palette, { selector: '.note-color-btn', container: container || false, ...TOOLTIP });
+    } else if ('tooltip' in $.fn) {
+      bootstrap.addSwatchTooltips(palette, container);
     }
   },
-  addDropdown($button) {
-    $button.removeAttr('data-toggle').attr('data-bs-toggle', 'dropdown');
+  addDropdown(button) {
+    button.removeAttribute('data-toggle');
+    button.setAttribute('data-bs-toggle', 'dropdown');
     precedeBootstrap();
   },
 
   // Bootstrap triggers an event with jQuery and then natively, or only natively
   // if it does not see this jQuery. The first is in time for the page, whose own
   // handlers may count on ours to be done.
-  onModal($dialog, event, handler) {
+  onModal(dialogs, event, handler) {
     const name = `${event}.bs.modal`;
 
-    $dialog.each((idx, node) => {
+    dialogs.forEach((node) => {
       const run = (event: Event | JQuery.TriggeredEvent) => {
         if (delivered.has(event as Event)) {
           return;
@@ -89,15 +92,15 @@ register('bs5', {
       node.addEventListener(name, run);
     });
   },
-  toggleModal($dialog, method) {
+  toggleModal(dialogs, method) {
     const Modal = nativeOf('Modal');
 
     if (Modal) {
-      $dialog.each((idx, node) => {
+      dialogs.forEach((node) => {
         (Modal.getInstance(node) || new Modal(node))[method]();
       });
-    } else if ('modal' in $dialog) {
-      bootstrap.toggleModal($dialog, method);
+    } else if ('modal' in $.fn) {
+      bootstrap.toggleModal(dialogs, method);
     } else if (method === 'show') {
       console.warn('Summernote: Bootstrap not found, so the dialog can not open. Load its script, or set window.bootstrap if it is part of a bundle');
     }

@@ -1,6 +1,11 @@
-import $ from 'jquery';
 import lists from '../core/lists';
-import dom from '../jquery/dom';
+import dom from '../core/dom';
+import { discard, setContents } from '../core/contents';
+import { hide } from '../core/css';
+import { belowOf } from '../core/geometry';
+import { parseMarkup } from '../core/markup';
+import { getHost } from '../host';
+import { appendTo, find, findAll, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';
@@ -15,7 +20,7 @@ export default class LinkPopover {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = context.ui || $.summernote.ui;
+    this.ui = context.ui || getHost().statics.ui;
     this.options = context.options;
     this.events = {
       'summernote.keyup summernote.mouseup summernote.change summernote.scroll': () => {
@@ -41,22 +46,23 @@ export default class LinkPopover {
   }
 
   initialize(): void {
-    this.$popover = this.ui.popover({
+    this.$popover = appendTo(this.ui.popover({
       className: 'note-link-popover',
       callback: ($node) => {
-        const $content = $node.find('.popover-content,.note-popover-content');
-        $content.prepend('<span><a target="_blank"></a>&nbsp;</span>');
+        findAll($node, '.popover-content,.note-popover-content').forEach((content) => {
+          content.insertBefore(parseMarkup('<span><a target="_blank"></a>&nbsp;</span>'), content.firstChild);
+        });
       },
-    }).render().appendTo(this.options.container!);
-    const $content = this.$popover.find('.popover-content,.note-popover-content');
+    }).render(), this.options.container);
+    const $content = find(this.$popover, '.popover-content,.note-popover-content');
 
     this.context.invoke('buttons.build', $content, this.options.popover.link);
 
-    this.$popover.on('mousedown', (event: JQuery.TriggeredEvent) => { event.preventDefault(); });
+    getHost().on(this.$popover, 'mousedown', (event) => { event.preventDefault(); });
   }
 
   destroy(): void {
-    this.$popover.remove();
+    discard(Array.from(this.$popover));
   }
 
   update(): void {
@@ -68,16 +74,24 @@ export default class LinkPopover {
 
     const rng: WrappedRange = this.context.invoke('editor.getLastRange');
     if (rng.isCollapsed() && rng.isOnAnchor()) {
-      const anchor = dom.ancestor(rng.sc, dom.isAnchor)!;
-      const href = $(anchor).attr('href');
-      this.$popover.find('a').attr('href', href ?? null).text(href ?? '');
+      const anchor = dom.ancestor(rng.sc, dom.isAnchor) as HTMLElement;
+      const href = anchor.getAttribute('href');
+      findAll(this.$popover, 'a').forEach((link) => {
+        if (href === null) {
+          link.removeAttribute('href');
+        } else {
+          link.setAttribute('href', href);
+        }
+        setContents(link, '');
+        link.textContent = href;
+      });
 
-      const pos = dom.posFromPlaceholder(anchor);
-      const containerOffset = $(this.options.container as HTMLElement).offset()!;
+      const pos = belowOf(anchor);
+      const containerOffset = offsetOfContainer(this.options.container);
       pos.top -= containerOffset.top;
       pos.left -= containerOffset.left;
 
-      this.$popover.css({
+      setAllStyles(this.$popover, {
         display: 'block',
         left: pos.left,
         top: pos.top,
@@ -88,6 +102,6 @@ export default class LinkPopover {
   }
 
   hide(): void {
-    this.$popover.hide();
+    Array.from(this.$popover).forEach(hide);
   }
 }

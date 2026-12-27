@@ -11,6 +11,7 @@ const UNITLESS = new RegExp('^(?:line-?height|font-?weight|opacity|orphans|widow
 /**
  * Set a property, or remove it with ''. A number is in pixels if the property has
  * units. '+=5' and '-=5' change the computed value, in its unit or the given one.
+ * Browsers ignore a width or height below zero, so it becomes zero.
  */
 export function setStyle(element: HTMLElement, name: string, value: string | number): void {
   if (name.startsWith('--')) {
@@ -35,6 +36,10 @@ export function setStyle(element: HTMLElement, name: string, value: string | num
     // browsers round what they compute
     const sum = Math.round((current + Number(change[1] + change[2])) * 1000) / 1000;
     value = newUnit ? sum + newUnit : sum;
+  }
+  const size = /^(?:width|height)$/.test(name) && /^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(String(value));
+  if (size) {
+    value = Math.max(0, Number(size[1])) + (size[2] || 'px');
   }
   const text = typeof value === 'number' && !UNITLESS.test(name) ? `${value}px` : String(value);
   (element.style as unknown as Record<string, string>)[name] = text;

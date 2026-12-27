@@ -135,7 +135,76 @@ describe('Popovers', () => {
     });
   });
 
+  describe('Container', () => {
+    const image = '<p><img src="data:image/png," style="width: 50px; height: 50px"></p>';
+
+    function createIn(container) {
+      $('body').empty();
+      $('<div class="box" style="position: absolute; top: 30px; left: 40px; width: 300px"></div><div class="box"></div>').appendTo('body');
+      const $note = $('<div></div>').html(image).appendTo('body');
+      context = new Context($note, $.extend({}, $.summernote.options, { container }));
+      $editable = context.layoutInfo.editable;
+    }
+
+    it.each([
+      ['a selector', () => '.box:first-child'],
+      ['an element', () => $('.box')[0]],
+      ['a jQuery object', () => $('.box').first()],
+    ])('should be given as %s', (name, getContainer) => {
+      createEditor('');
+      $('<div class="box" style="position: absolute; top: 30px; left: 40px; width: 300px"></div>').prependTo('body');
+      const $note = $('<div></div>').html(image).appendTo('body');
+      context = new Context($note, $.extend({}, $.summernote.options, { container: getContainer() }));
+      const target = context.layoutInfo.editable.find('img')[0];
+      context.invoke('imagePopover.update', target);
+
+      const { $popover } = context.modules.imagePopover;
+      expect($popover.parent()[0]).toBe($('.box')[0]);
+      expect(parseFloat($popover[0].style.left)).toBeCloseTo($(target).offset().left - 40, 1);
+      expect(parseFloat($popover[0].style.top)).toBeCloseTo($(target).offset().top - 30, 1);
+    });
+
+    it('should get a popover in each of several containers', () => {
+      createIn('.box');
+      const { $popover } = context.modules.imagePopover;
+      expect($popover).toHaveLength(2);
+      expect($('.box').eq(0).children('.note-image-popover')[0]).toBe($popover[0]);
+      expect($('.box').eq(1).children('.note-image-popover')[0]).toBe($popover[1]);
+      expect($popover.eq(0).find('button').length).toBe($popover.eq(1).find('button').length);
+
+      context.invoke('imagePopover.update', $editable.find('img')[0]);
+      expect($popover.toArray().map((node) => node.style.display)).toEqual(['block', 'block']);
+      context.invoke('imagePopover.hide');
+      expect($popover.toArray().map((node) => node.style.display)).toEqual(['none', 'none']);
+      context.destroy();
+      expect($('.note-image-popover')).toHaveLength(0);
+    });
+
+    it('should not be needed to create and disable an editor', () => {
+      createIn('#missing');
+      expect(context.modules.imagePopover.$popover).toHaveLength(0);
+      context.invoke('imagePopover.hide');
+      context.disable();
+    });
+  });
+
   describe('Handle', () => {
+    it('should keep the image and its ratio as data', () => {
+      createEditor('<p><img src="data:image/png," style="width: 50px; height: 25px; padding: 3px"></p>');
+      const image = $editable.find('img')[0];
+      mouse('mousedown', image);
+      const $selection = $('.note-control-selection');
+      expect($selection.data('target')).toBeInstanceOf($);
+      expect($selection.data('target')[0]).toBe(image);
+      expect($selection.find('.note-control-selection-info').text()).toMatch(/^56x31 \(.*: \d+x\d+\)$/);
+
+      mouse('mousedown', $('.note-control-sizing')[0]);
+      mouse('mouseup', document);
+      expect($(image).data('ratio')).toBe(0.5);
+      context.invoke('handle.hide');
+      expect($selection[0].style.display).toBe('none');
+    });
+
     it('should resize an image as one step that keeps the text typed before', () => {
       createEditor('<p>hello</p><p><img src="data:image/png," style="width: 50px; height: 50px;"></p>');
       const text = $editable.find('p')[0].firstChild;
