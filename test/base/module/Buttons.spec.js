@@ -429,6 +429,24 @@ describe('Buttons', () => {
     });
   });
 
+  describe('current line height', () => {
+    it('should check the entry 2.0 for 2, and one with a unit', () => {
+      const $note = $('<div><p>hello</p></div>').appendTo('body');
+      context = new Context($note, $.extend({}, $.summernote.options, {
+        toolbar: [['para', ['height']]],
+        lineHeights: ['1.0', '2.0', '30px'],
+      }));
+      const $p = context.layoutInfo.editable.find('p');
+      ['2', '30px'].forEach((lineHeight, idx) => {
+        $p.css('line-height', '')[0].style.lineHeight = lineHeight;
+        context.invoke('editor.setLastRange', range.createFromNode($p[0]).normalize().select());
+        context.invoke('buttons.updateCurrentStyle');
+        expect(context.layoutInfo.toolbar.find('.dropdown-line-height a.checked').toArray().map((node) => node.getAttribute('data-value')))
+          .to.deep.equal([['2.0', '30px'][idx]]);
+      });
+    });
+  });
+
   describe('current font name', () => {
     it('should not keep the previous font if none of the selection is installed', () => {
       const $name = $toolbar.find('.note-current-fontname');

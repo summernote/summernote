@@ -954,8 +954,9 @@ export default class Buttons {
       const lineHeight = styleInfo['line-height'];
       $cont.find('.dropdown-line-height a').each((idx, item) => {
         const $item = $(item);
-        // always compare with string to avoid creating another func.
-        const isChecked = ($(item).data('value') + '') === (lineHeight + '');
+        const value = String($item.data('value'));
+        // the style may have 2 for the entry 2.0
+        const isChecked = value === String(lineHeight) || Number(value) === Number(lineHeight);
         $item.toggleClass('checked', isChecked).attr('aria-checked', String(isChecked));
       });
       $cont.find('.note-current-line-height').text(lineHeight);

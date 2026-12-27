@@ -20,7 +20,10 @@ function setTabStop($toolbar: JQuery, button: Element | undefined): void {
 
 /** Lets Tab reach one button of the toolbar, the one that had the focus last. */
 export function updateTabStop($toolbar: JQuery): void {
-  const $buttons = enabled(buttonsOf($toolbar));
+  const $enabled = enabled(buttonsOf($toolbar));
+  const $visible = $enabled.filter(':visible');
+  // none is if the whole editor is hidden for now
+  const $buttons = $visible.length ? $visible : $enabled;
   setTabStop($toolbar, $buttons.filter('[tabindex="0"]')[0] || $buttons[0]);
 }
 
