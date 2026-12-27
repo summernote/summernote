@@ -1,6 +1,7 @@
 import $ from 'jquery';
 import '@/js/settings';
 import { bootstrap, card, register, styleTags, TOOLTIP } from '../shared/bootstrap';
+import { precedeBootstrap } from '../shared/keyboard';
 
 import './summernote-bs5.scss';
 
@@ -52,7 +53,10 @@ register('bs5', {
       bootstrap.addSwatchTooltips($palette, container);
     }
   },
-  addDropdown: ($button) => $button.removeAttr('data-toggle').attr('data-bs-toggle', 'dropdown'),
+  addDropdown($button) {
+    $button.removeAttr('data-toggle').attr('data-bs-toggle', 'dropdown');
+    precedeBootstrap();
+  },
 
   // Bootstrap triggers an event with jQuery and then natively, or only natively
   // if it does not see this jQuery. The first is in time for the page, whose own

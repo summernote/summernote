@@ -186,6 +186,24 @@ for (const style of Object.keys(styles)) {
       expect(await page.evaluate(() => window.clicks.length)).toBe(1);
     });
 
+    test('moves with all arrows in menus of buttons', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      for (const [toggle, items] of [
+        [editor.toolbar.locator('.note-color .dropdown-toggle'), editor.toolbar.locator('.note-color .note-dropdown-menu button:visible')],
+        [editor.button('align-left').first(), editor.toolbar.locator('.note-align button')],
+      ]) {
+        await toggle.focus();
+        await editor.press('ArrowDown');
+        await expect(items.nth(0)).toBeFocused();
+        for (const [key, idx] of [['ArrowDown', 1], ['ArrowDown', 2], ['ArrowUp', 1], ['ArrowRight', 2], ['ArrowLeft', 1]]) {
+          await editor.press(key);
+          await expect(items.nth(idx)).toBeFocused();
+        }
+        await editor.press('Escape');
+        await expect(toggle).toBeFocused();
+      }
+    });
+
     test('closes the colors after a pick with the keyboard, not with the mouse', async({ editor }) => {
       await editor.open({ style, html: '<p>hello</p>' });
       await editor.focus();

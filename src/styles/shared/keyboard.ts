@@ -2,8 +2,7 @@ import $ from 'jquery';
 
 /**
  * The keyboard in the toolbar, after the toolbar and the menu button patterns of
- * WAI-ARIA. Bootstrap handles some of the keys in its dropdowns as well, and
- * Bootstrap 5 does so before the event gets here.
+ * WAI-ARIA. Bootstrap handles some of the keys in its dropdowns as well.
  */
 const TOGGLE = '[data-toggle="dropdown"], [data-bs-toggle="dropdown"]';
 const MENU = '.note-dropdown-menu, .dropdown-menu';
@@ -92,23 +91,41 @@ function handleKey($toolbar: JQuery, $target: JQuery, key: string): boolean {
   return !/Up|Down/.test(key) && move(buttonsOf($toolbar), $target[0], key);
 }
 
+function handleEvent($toolbar: JQuery, event: KeyboardEvent | JQuery.KeyDownEvent): boolean {
+  const $target = $(event.target as HTMLElement);
+  const isHandled = $target.is('a, button, .note-btn') && !(event.ctrlKey || event.altKey || event.metaKey) &&
+    handleKey($toolbar, $target, event.key!);
+  if (isHandled) {
+    event.preventDefault();
+  }
+  return isHandled;
+}
+
 export function addKeyboard($toolbar: JQuery): void {
   $toolbar.on('focusin', (event) => {
     if (buttonsOf($toolbar).is(event.target)) {
       setTabStop($toolbar, event.target);
     }
   }).on('keydown', (event) => {
-    const $target = $(event.target);
-    if ($target.is('a, button, .note-btn') && !(event.ctrlKey || event.altKey || event.metaKey) &&
-      handleKey($toolbar, $target, event.key!)) {
-      event.preventDefault();
+    if (handleEvent($toolbar, event)) {
       event.stopPropagation();
     }
-  }).on('keyup', TOGGLE, (event) => {
-    // Bootstrap 5 opened the dropdown, but only knows how to enter lists.
-    const $toggle = $(event.currentTarget);
-    if (event.key === 'ArrowDown' && isOpen($toggle)) {
-      enter($toggle);
-    }
   });
+}
+
+function takeArrow(event: KeyboardEvent): void {
+  const $dropdown = $(event.target as HTMLElement).closest(`${MENU}, ${TOGGLE}`);
+  const $toolbar = $dropdown.closest('.note-toolbar');
+  if ($toolbar.length && /^Arrow(Up|Down)$/.test(event.key) && handleEvent($toolbar, event)) {
+    event.stopImmediatePropagation();
+  }
+}
+
+/**
+ * Bootstrap 5 takes the arrows of its dropdowns while the event is on its way
+ * down from the document, but moves only in lists. The window is before that.
+ * It keeps one listener, however often this is called.
+ */
+export function precedeBootstrap(): void {
+  window.addEventListener('keydown', takeArrow, true);
 }
