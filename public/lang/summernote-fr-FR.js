@@ -60,6 +60,8 @@
         delRow: 'Supprimer la ligne',
         delCol: 'Supprimer la colonne',
         delTable: 'Supprimer le tableau',
+        mergeCells: 'Fusionner les cellules',
+        splitCell: 'Fractionner la cellule',
       },
       hr: {
         insert: 'Insérer une ligne horizontale',

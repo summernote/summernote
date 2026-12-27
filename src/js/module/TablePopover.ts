@@ -3,6 +3,7 @@ import env from '../core/env';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import type Context from '../Context';
+import type Editor from './Editor';
 import type { EventHandler, Settings, UI } from '../types';
 
 export default class TablePopover {
@@ -11,12 +12,14 @@ export default class TablePopover {
   options: Settings;
   events: Record<string, EventHandler>;
   $popover!: JQuery;
+  onSelectionChange: () => void;
 
   constructor(context: Context) {
     this.context = context;
 
     this.ui = $.summernote.ui;
     this.options = context.options;
+    this.onSelectionChange = () => this.updateButtons();
     this.events = {
       'summernote.mousedown': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => {
         this.update(event.target);
@@ -57,9 +60,11 @@ export default class TablePopover {
     }
 
     this.$popover.on('mousedown', (event: JQuery.TriggeredEvent) => { event.preventDefault(); });
+    document.addEventListener('selectionchange', this.onSelectionChange);
   }
 
   destroy(): void {
+    document.removeEventListener('selectionchange', this.onSelectionChange);
     this.$popover.remove();
   }
 
@@ -85,11 +90,23 @@ export default class TablePopover {
         left: pos.left,
         top: pos.top,
       });
+      this.updateButtons();
     } else {
       this.hide();
     }
 
     return isCell;
+  }
+
+  /** Let only those buttons be used that can change the selected cells. */
+  updateButtons(): void {
+    if (this.$popover.css('display') === 'none') {
+      return;
+    }
+    const cells: HTMLTableCellElement[] = this.context.invoke('cellSelection.getCells') || [];
+    const { table } = this.context.modules.editor as Editor;
+    this.ui.toggleBtn(this.$popover.find('.note-btn-merge-cells'), table.canMerge(cells));
+    this.ui.toggleBtn(this.$popover.find('.note-btn-split-cell'), cells.some((cell) => table.canSplit(cell)));
   }
 
   hide(): void {

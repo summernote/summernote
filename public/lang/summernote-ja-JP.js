@@ -60,6 +60,8 @@
         delRow: '行を削除',
         delCol: '列を削除',
         delTable: 'テーブルを削除',
+        mergeCells: 'セルを結合',
+        splitCell: 'セルを分割',
       },
       hr: {
         insert: '水平線の挿入',

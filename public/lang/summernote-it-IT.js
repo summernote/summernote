@@ -60,6 +60,8 @@
         delRow: 'Elimina riga',
         delCol: 'Elimina colonna',
         delTable: 'Elimina tabella',
+        mergeCells: 'Unisci celle',
+        splitCell: 'Dividi cella',
       },
       hr: {
         insert: 'Inserisce una linea di separazione',

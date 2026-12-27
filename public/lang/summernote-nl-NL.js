@@ -60,6 +60,8 @@
         delRow: 'Verwijder rij',
         delCol: 'Verwijder kolom',
         delTable: 'Verwijder tabel',
+        mergeCells: 'Cellen samenvoegen',
+        splitCell: 'Cel splitsen',
       },
       hr: {
         insert: 'Horizontale lijn invoegen',

@@ -772,6 +772,7 @@ export default class Buttons {
   /**
    * table : [
    *  ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+   *  ['merge', ['mergeCells', 'splitCell']],
    *  ['delete', ['deleteRow', 'deleteCol', 'deleteTable']]
    * ],
    */
@@ -806,6 +807,22 @@ export default class Buttons {
         contents: this.ui.icon(this.options.icons.colAfter),
         tooltip: this.lang.table.addColRight,
         click: this.context.createInvokeHandler('editor.addCol', 'right'),
+      }).render();
+    });
+    this.context.memo('button.mergeCells', () => {
+      return this.button({
+        className: 'btn-md note-btn-merge-cells',
+        contents: this.ui.icon(this.options.icons.mergeCells!),
+        tooltip: this.lang.table.mergeCells,
+        click: this.context.createInvokeHandler('editor.mergeCells'),
+      }).render();
+    });
+    this.context.memo('button.splitCell', () => {
+      return this.button({
+        className: 'btn-md note-btn-split-cell',
+        contents: this.ui.icon(this.options.icons.splitCell!),
+        tooltip: this.lang.table.splitCell,
+        click: this.context.createInvokeHandler('editor.splitCell'),
       }).render();
     });
     this.context.memo('button.deleteRow', () => {

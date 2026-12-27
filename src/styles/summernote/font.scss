@@ -213,94 +213,102 @@ $sni-font-path: "./font" !default;
   content: "\ea21";
 }
 
-.note-icon-minus::before {
+.note-icon-merge-cells::before {
   content: "\ea22";
 }
 
-.note-icon-orderedlist::before {
+.note-icon-minus::before {
   content: "\ea23";
 }
 
-.note-icon-pencil::before {
+.note-icon-orderedlist::before {
   content: "\ea24";
 }
 
-.note-icon-picture::before {
+.note-icon-pencil::before {
   content: "\ea25";
 }
 
-.note-icon-question::before {
+.note-icon-picture::before {
   content: "\ea26";
 }
 
-.note-icon-redo::before {
+.note-icon-question::before {
   content: "\ea27";
 }
 
-.note-icon-rollback::before {
+.note-icon-redo::before {
   content: "\ea28";
 }
 
-.note-icon-row-above::before {
+.note-icon-rollback::before {
   content: "\ea29";
 }
 
-.note-icon-row-below::before {
+.note-icon-row-above::before {
   content: "\ea2a";
 }
 
-.note-icon-row-remove::before {
+.note-icon-row-below::before {
   content: "\ea2b";
 }
 
-.note-icon-special-character::before {
+.note-icon-row-remove::before {
   content: "\ea2c";
 }
 
-.note-icon-square::before {
+.note-icon-special-character::before {
   content: "\ea2d";
 }
 
-.note-icon-strikethrough::before {
+.note-icon-split-cell::before {
   content: "\ea2e";
 }
 
-.note-icon-subscript::before {
+.note-icon-square::before {
   content: "\ea2f";
 }
 
-.note-icon-summernote::before {
+.note-icon-strikethrough::before {
   content: "\ea30";
 }
 
-.note-icon-superscript::before {
+.note-icon-subscript::before {
   content: "\ea31";
 }
 
-.note-icon-table::before {
+.note-icon-summernote::before {
   content: "\ea32";
 }
 
-.note-icon-text-height::before {
+.note-icon-superscript::before {
   content: "\ea33";
 }
 
-.note-icon-trash::before {
+.note-icon-table::before {
   content: "\ea34";
 }
 
-.note-icon-underline::before {
+.note-icon-text-height::before {
   content: "\ea35";
 }
 
-.note-icon-undo::before {
+.note-icon-trash::before {
   content: "\ea36";
 }
 
-.note-icon-unorderedlist::before {
+.note-icon-underline::before {
   content: "\ea37";
 }
 
-.note-icon-video::before {
+.note-icon-undo::before {
   content: "\ea38";
+}
+
+.note-icon-unorderedlist::before {
+  content: "\ea39";
+}
+
+.note-icon-video::before {
+  content: "\ea3a";
 }

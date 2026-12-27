@@ -60,6 +60,8 @@
         delRow: '刪除列',
         delCol: '刪除欄',
         delTable: '刪除表格',
+        mergeCells: '合併儲存格',
+        splitCell: '分割儲存格',
       },
       hr: {
         insert: '水平線',

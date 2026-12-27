@@ -60,6 +60,8 @@
         delRow: 'Usuń wiersz',
         delCol: 'Usuń kolumnę',
         delTable: 'Usuń tabelę',
+        mergeCells: 'Scal komórki',
+        splitCell: 'Podziel komórkę',
       },
       hr: {
         insert: 'Wstaw poziomą linię',

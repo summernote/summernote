@@ -60,6 +60,8 @@
         delRow: 'Radera rad',
         delCol: 'Radera kolumn',
         delTable: 'Radera tabell',
+        mergeCells: 'Sammanfoga celler',
+        splitCell: 'Dela cell',
       },
       hr: {
         insert: 'Infoga horisontell linje',

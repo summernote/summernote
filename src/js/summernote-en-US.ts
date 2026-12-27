@@ -68,6 +68,8 @@ $.extend(true, $.summernote.lang, {
       delRow: 'Delete row',
       delCol: 'Delete column',
       delTable: 'Delete table',
+      mergeCells: 'Merge cells',
+      splitCell: 'Split cell',
     },
     hr: {
       insert: 'Insert Horizontal Rule',

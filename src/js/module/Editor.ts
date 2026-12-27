@@ -1271,6 +1271,28 @@ export default class Editor {
     }
   }
 
+  /** Merge the selected cells of a table. */
+  mergeCells() {
+    const cells: HTMLTableCellElement[] = this.context.invoke('cellSelection.getCells') || [];
+    if (this.table.canMerge(cells)) {
+      this.beforeCommand();
+      const cell = this.table.mergeCells(cells);
+      this.setLastRange(this.table.createRangeAtEnd(cell).select());
+      this.afterCommand();
+    }
+  }
+
+  /** Split the merged cell at the caret, or those among the selected cells. */
+  splitCell() {
+    const cells: HTMLTableCellElement[] = this.context.invoke('cellSelection.getCells') || [];
+    const merged = cells.filter((cell) => this.table.canSplit(cell));
+    if (merged.length) {
+      this.beforeCommand();
+      merged.forEach((cell) => this.table.splitCell(cell));
+      this.afterCommand();
+    }
+  }
+
   /**
    * @param {Position} pos
    * @param {jQuery} $target - target element
