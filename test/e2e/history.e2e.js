@@ -120,7 +120,45 @@ test('commands work without history', async({ editor }) => {
   await editor.expectHtml('<p>one</p><p>two</p>');
 });
 
+test('undoing a link made while typing keeps the text', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('see www.summernote.org ');
+  await expect(editor.editable.locator('a')).toHaveText('www.summernote.org');
+  await editor.type('x');
+  await expect(editor.editable).toHaveText(/^see www\.summernote\.org\sx$/);
+
+  await editor.undo();
+  await expect(editor.editable).toHaveText(/^see www\.summernote\.org\s*$/);
+  await expect(editor.editable.locator('a')).toHaveCount(1);
+  await editor.undo();
+  await expect(editor.editable).toHaveText(/^see www\.summernote\.org\s*$/);
+  await expect(editor.editable.locator('a')).toHaveCount(0);
+  await editor.redo();
+  await expect(editor.editable.locator('a')).toHaveCount(1);
+});
+
 // https://github.com/summernote/summernote/issues/1759
+test('spaces around bold text keep the link module from failing', async({ editor }) => {
+  await editor.open();
+  await editor.focus();
+  await editor.type('a ');
+  await editor.shortcut('B');
+  await editor.press('Space');
+  await editor.type('b');
+  await editor.shortcut('B');
+  await editor.press('Space');
+  await expect(editor.editable.locator('b')).toHaveCount(1);
+
+  for (let i = 0; i < 6; i++) {
+    await editor.press('Tab');
+  }
+  for (let i = 0; i < 12; i++) {
+    await editor.undo();
+  }
+  await editor.expectHtml('<p><br></p>');
+});
+
 test('undo keeps the nodes that did not change', async({ editor, page }) => {
   await editor.open({ html: '<p>one</p><p><img alt="i"></p>' });
   await page.evaluate(() => { window.image = document.querySelector('.note-editable img'); });

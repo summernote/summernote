@@ -91,4 +91,19 @@ describe('AutoReplace', () => {
     typeAfter('omw', 186, '\u00fc'); // the semicolon key on a German keyboard
     expect(match).not.toHaveBeenCalled();
   });
+
+  it('should be undone without the typed text, and tell the change once', () => {
+    typeAfter('hello', key.code.RIGHT);
+    const text = $editable.find('p')[0].firstChild;
+    text.data = 'hello omw';
+    select(text, text.length);
+    dispatchKey($editable[0], 'keydown', key.code.SPACE);
+    const onChange = vi.fn();
+    context.$note.on('summernote.change', (event, contents) => onChange(contents));
+    dispatchKey($editable[0], 'keyup', key.code.SPACE);
+    expect(onChange.mock.calls).toEqual([['<p>hello on my way</p>']]);
+
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello omw</p>');
+  });
 });

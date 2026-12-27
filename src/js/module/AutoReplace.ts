@@ -73,10 +73,12 @@ export default class AutoReplace {
         }
 
         if (!node) return;
+        this.context.invoke('editor.beforeCommand');
         range.create(
           word.startContainer, word.startOffset, word.endContainer, word.endOffset
         ).replaceWithNode(node);
-        this.context.invoke('editor.focus');
+        this.context.invoke('editor.setLastRange');
+        this.context.invoke('editor.afterCommand');
       }
     });
   }
