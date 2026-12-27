@@ -1,7 +1,9 @@
 # CHANGELOG
 
-# Unreleased
+# v0.10.1
 ---------
+
+Lists, formats, undo, pasting and tables work the same in every browser. Some defaults and markup change: please read the notes before you update.
 
 ## Please note
 - `tabDisable` does what its name says. It worked the other way round: with `true`, Tab ran the key map, and with `false` it left the editor. The default changes from `false` to `true`, so nothing changes if you do not set it. If you set it, use the opposite value to keep what you have: `false` inserts spaces, and moves between the cells of a table.
@@ -15,13 +17,14 @@
   - A color with transparency is a style instead of an invalid `<font color>`. Unlinking a styled link leaves a `<span>` instead of a `<font>`.
 - `change` fires once for a color, a block format and unlink. It fired twice.
 - HTML from Word, Excel, Outlook, Google Docs and Google Sheets is cleaned when it is pasted: structure, links, colors and alignment stay, fonts, sizes and cell widths go. If the application offers a picture as well, the HTML is used. `cleanPaste: false` leaves pasting to the browser, as before.
+- A copy that ends at the start of an empty line, such as a triple click on the line before it, is pasted without that empty line. This includes all of a document that ends with an empty line.
 - Undo has a separate step for `code(html)`, the code view, AutoLink, AutoReplace, a hint and resizing an image. AutoReplace now fires `change`, and all of these fire `before.command`.
 - Undo replaces only the nodes that changed, instead of all of them.
 - Turning off a list affects only the selected items. A new list next to one of the other kind no longer joins it. With `tabDisable: false`, Tab and Shift+Tab at the start of a list item change its level instead of inserting spaces.
 - Indenting the first item of a list does nothing, as there is no item to nest it into. It used to add an empty item around it. Items selected together with it in the same list stay as well, and `change` does not fire if nothing moved.
 - `font-size` in `currentStyle()` can be a fraction, with up to three decimals. The line height in the toolbar is computed with the real font size, so it can differ by 0.1, and by more for sizes in pt, rem, em or %.
 - Dragging over cells of a table selects the cells instead of their text. The popover of a table has two more buttons: if you set `popover.table`, add `['merge', ['mergeCells', 'splitCell']]` to get them.
-- The lite build grows from 44 KB to 63 KB (gzip).
+- The lite build grows from 44 KB to 65 KB (gzip).
 - The code points of some icons in the font changed. Use the `note-icon-*` classes instead of the code points.
 - The editing area is named for screen readers after the label of its `<textarea>`, or "Rich Text Editor". Set `aria-label` on the source element to choose a name. In tests, a search by label can now find the editor as well as the `<textarea>`.
 
