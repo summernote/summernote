@@ -54,7 +54,8 @@ export default class HelpDialog {
 
   createShortcutList(): string {
     const keyMap = this.options.keyMap[env.isMac ? 'mac' : 'pc'];
-    return Object.keys(keyMap).map((key) => {
+    const keys = Object.keys(keyMap).filter((key) => !(this.options.tabDisable && /(^|\+)TAB$/.test(key)));
+    return keys.map((key) => {
       const command = keyMap[key];
       const $row = $('<div><div class="help-list-item"></div></div>');
       $row.append($('<label><kbd>' + key + '</kdb></label>').css({

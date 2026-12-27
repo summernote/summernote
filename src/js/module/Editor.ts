@@ -605,7 +605,7 @@ export default class Editor {
 
     const eventName = keyMap[keys.join('+')];
 
-    if (keyName === 'TAB' && !this.options.tabDisable) {
+    if (keyName === 'TAB' && this.options.tabDisable) {
       this.afterCommand();
     } else if (eventName) {
       if (this.context.invoke(eventName) !== false) {
@@ -636,7 +636,7 @@ export default class Editor {
       if (key.isMove(event.keyCode) ||
           key.isNavigation(event.keyCode) ||
           (event.ctrlKey || event.metaKey) ||
-          lists.contains([key.code.BACKSPACE, key.code.DELETE], event.keyCode)) {
+          lists.contains([key.code.BACKSPACE, key.code.DELETE, key.code.TAB], event.keyCode)) {
         return false;
       }
     }

@@ -187,8 +187,7 @@ test.describe('lists', () => {
 
   test('are indented by Tab when the keymap says so', async({ editor }) => {
     const keyMap = { 'TAB': 'indent', 'SHIFT+TAB': 'outdent' };
-    // A keymap entry for Tab is only looked up with tabDisable set.
-    await editor.open({ options: { tabDisable: true, keyMap: { pc: keyMap, mac: keyMap } } });
+    await editor.open({ options: { tabDisable: false, keyMap: { pc: keyMap, mac: keyMap } } });
     await editor.focus();
     await editor.button('unorderedlist').click();
     await editor.type('one');
@@ -202,18 +201,56 @@ test.describe('lists', () => {
   });
 });
 
-test('Tab inserts spaces by default', async({ editor }) => {
-  await editor.open();
-  await editor.focus();
-  await editor.type('a');
-  await editor.press('Tab');
+test.describe('Tab', () => {
+  // Fields around the editor, as Tab may skip its buttons in WebKit.
+  const addFields = (page) => page.evaluate(() => {
+    window.$('.note-editor').before('<input id="before">').after('<input id="after">');
+  });
 
-  // Bug: Editor.handleKeyMap() has the tabDisable check the wrong way round.
-  // With the default, false, it skips the 'TAB' keymap entry and the browser
-  // moves the focus out of the editor; with true, Tab inserts the spaces.
-  test.fail();
-  await expect(editor.editable).toBeFocused({ timeout: 1000 });
-  await expect(editor.editable).toHaveText(/^a\s{4}$/, { useInnerText: true });
+  [
+    { name: 'by default', options: {} },
+    { name: 'with tabDisable', options: { tabDisable: true } },
+    { name: 'with tabDisable at maxTextLength', options: { tabDisable: true, maxTextLength: 1 } },
+  ].forEach(({ name, options }) => {
+    test(`leaves the editor ${name}`, async({ editor, page }) => {
+      // Without a toolbar and a statusbar only the fields are around it.
+      await editor.open({ options: { toolbar: [], disableResizeEditor: true, ...options } });
+      await addFields(page);
+      await editor.focus();
+      await editor.type('a');
+      await editor.press('Tab');
+      await expect(page.locator('#after')).toBeFocused();
+
+      await editor.focus();
+      await editor.press('Shift+Tab');
+      await expect(page.locator('#before')).toBeFocused();
+      await editor.expectHtml('<p>a</p>');
+    });
+  });
+
+  test('inserts spaces without tabDisable', async({ editor }) => {
+    await editor.open({ options: { tabDisable: false } });
+    await editor.focus();
+    await editor.type('a');
+    await editor.press('Tab');
+    await expect(editor.editable).toBeFocused();
+    await expect(editor.editable).toHaveText(/^a\s{4}$/, { useInnerText: true });
+  });
+
+  test('moves between the cells of a table without tabDisable', async({ editor }) => {
+    await editor.open({
+      html: '<table class="table"><tbody><tr><td>a</td><td>b</td></tr></tbody></table>',
+      options: { tabDisable: false },
+    });
+    await editor.editable.locator('td').first().click();
+    await editor.press('Tab');
+    await editor.type('1');
+    await editor.press('Shift+Tab');
+    await editor.type('2');
+    await expect(editor.editable.locator('td').first()).toHaveText(/2/);
+    await expect(editor.editable.locator('td').last()).toHaveText(/1/);
+    await expect(editor.editable).toBeFocused();
+  });
 });
 
 test.describe('AutoLink', () => {

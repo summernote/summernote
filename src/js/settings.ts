@@ -126,7 +126,7 @@ $.summernote = $.extend($.summernote, {
     linkTargetBlank: true,
 
     focus: false,
-    tabDisable: false,
+    tabDisable: true,
     tabSize: 4,
     styleWithCSS: false,
     shortcuts: true,
