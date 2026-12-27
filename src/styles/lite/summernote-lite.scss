@@ -19,13 +19,13 @@
 
 // In light mode the editor shows what is behind it, and the browser draws its
 // controls. The contents keep the colors that they have.
-[data-bs-theme="dark"] {
-  .note-frame {
-    background-color: var(--note-bg, transparent);
-  }
+.note-popover, .note-modal-content {
+  color: var(--note-color, inherit);
+}
 
-  .note-popover, .note-modal-content {
-    color: var(--note-color, inherit);
+[data-bs-theme="dark"] {
+  &.note-frame, .note-frame {
+    background-color: var(--note-bg, transparent);
   }
 
   .note-toolbar, .note-popover, .note-modal-content {

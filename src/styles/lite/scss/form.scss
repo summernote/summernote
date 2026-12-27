@@ -20,6 +20,7 @@
   display: block;
   border: 1px solid var(--note-border-color, #ededef);
   background: var(--note-bg, #fff);
+  color: var(--note-color, FieldText);
   outline: 0;
   padding: 6px 4px;
   font-size: 14px;

@@ -14,6 +14,8 @@ Colors
 The colors of the editor are custom properties, which a page can set on any
 element around the editor. Without them the colors of each style apply. In the
 styles for Bootstrap, buttons, menus and dialogs have the colors of Bootstrap.
+The toolbar of Bootstrap 3 has those of its panel, unless it is outside of the
+editor (`toolbarContainer`).
 
 | Property | Used for |
 | --- | --- |

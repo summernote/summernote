@@ -322,6 +322,21 @@ for (const style of Object.keys(styles)) {
     });
 
     if (style === 'lite') {
+      test('has readable dialogs and a background with the own colors of a page', async({ editor, page }) => {
+        await editor.open({ style, options: { dialogsInBody: true } });
+        const css = (selector, name) => page.evaluate(([selector, name]) => (
+          getComputedStyle(window.$(selector)[0]).getPropertyValue(name)
+        ), [selector, name]);
+        const tag = await page.addStyleTag({ content: 'body { --note-bg: rgb(1, 1, 1); --note-color: rgb(250, 250, 250); }' });
+        for (const selector of ['.note-modal-content', '.note-popover', '.note-input']) {
+          expect(await css(selector, 'color'), selector).toBe('rgb(250, 250, 250)');
+        }
+        await tag.evaluate((node) => node.remove());
+
+        await page.evaluate(() => window.$('.note-editor').attr('data-bs-theme', 'dark'));
+        expect(await css('.note-editor', 'background-color')).not.toBe('rgba(0, 0, 0, 0)');
+      });
+
       test('has a readable main button in a dark dialog', async({ editor, page }) => {
         await editor.open({ style });
         const contrast = () => page.evaluate(() => {
