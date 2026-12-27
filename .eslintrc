@@ -1,4 +1,5 @@
 {
+  "root": true,
   "extends": "eslint:recommended",
   "plugins": [
     "chai-friendly"
@@ -35,12 +36,34 @@
       }
     },
     // Layers: core <- editing <- module, and no style imports from src/js.
-    // What needs jQuery to work on the core is in src/js/jquery, between the
-    // core and the modules.
+    // jQuery is only in src/js/jquery and in the entry files, which are listed
+    // below. The others get what they need of it from src/js/host.ts. For calls
+    // on jQuery objects, which this can not tell from others, there is
+    // scripts/check-jquery.js.
     // Only the last matching override applies to a file, so each layer
     // repeats the restrictions of the ones above it.
     {
-      "files": ["src/js/**/*.ts"],
+      "files": ["src/**/*.ts"],
+      "excludedFiles": [
+        "src/js/jquery/**",
+        "src/js/{settings,summernote,summernote-en-US,types}.ts",
+        "src/styles/{bs3,bs4,bs5,lite}/summernote-{bs3,bs4,bs5,lite}.ts",
+        "src/styles/shared/bootstrap.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
+          {"group": ["jquery", "**/jquery/*"], "message": "Only src/js/jquery and the entry files use jQuery. See src/js/host.ts."}
+        ]}],
+        "no-restricted-globals": ["error", "$", "jQuery", "JQueryStatic"],
+        "no-restricted-properties": ["error",
+          {"object": "window", "property": "$"},
+          {"object": "window", "property": "jQuery"}
+        ]
+      }
+    },
+    {
+      "files": ["src/js/{settings,summernote,summernote-en-US,types}.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."}
@@ -62,7 +85,7 @@
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."},
           {"group": ["**/module"], "message": "src/js/editing must not import src/js/module."},
-          {"group": ["jquery"], "message": "src/js/editing works without jQuery. See docs/design/modernization.md."}
+          {"group": ["jquery", "**/jquery/*", "**/host"], "message": "src/js/editing works without jQuery. See docs/design/modernization.md."}
         ]}]
       }
     },
@@ -72,7 +95,7 @@
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."},
           {"group": ["**/editing", "**/module"], "message": "src/js/core must not import src/js/editing or src/js/module."},
-          {"group": ["jquery"], "message": "src/js/core works without jQuery. See docs/design/modernization.md."}
+          {"group": ["jquery", "**/jquery/*", "**/host"], "message": "src/js/core works without jQuery. See docs/design/modernization.md."}
         ]}]
       }
     },
@@ -80,27 +103,7 @@
       "files": ["src/js/core/**/*.ts", "src/js/editing/**/*.ts"],
       "rules": {
         // these also find the types
-        "no-restricted-globals": ["error", "$", "jQuery", "JQuery", "JQueryStatic", "JQueryEventObject"],
-        "no-restricted-properties": ["error",
-          {"object": "window", "property": "$"},
-          {"object": "window", "property": "jQuery"}
-        ]
-      }
-    },
-    // These modules use the jQuery objects of layoutInfo and get events of
-    // jQuery, but need no jQuery themselves. The types stay for that reason.
-    {
-      "files": ["src/js/module/{AutoLink,AutoReplace,AutoSync,CellSelection,Clipboard,TableCaret}.ts"],
-      "rules": {
-        "no-restricted-imports": ["error", {"patterns": [
-          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["jquery"], "message": "This module works without jQuery. See docs/design/modernization.md."}
-        ]}],
-        "no-restricted-globals": ["error", "$", "jQuery", "JQueryStatic"],
-        "no-restricted-properties": ["error",
-          {"object": "window", "property": "$"},
-          {"object": "window", "property": "jQuery"}
-        ]
+        "no-restricted-globals": ["error", "$", "jQuery", "JQuery", "JQueryStatic", "JQueryEventObject"]
       }
     }
   ],

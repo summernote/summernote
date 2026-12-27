@@ -2,6 +2,7 @@ import dom from '../core/dom';
 import key from '../core/key';
 import { createElementFrom } from '../core/markup';
 import range from '../core/range';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler } from '../types';
 import type { StyleInfo } from '../editing/Style';
@@ -102,7 +103,8 @@ export default class CellSelection {
   }
 
   initialize() {
-    this.$editable.on('beforeinput.cellSelection compositionstart.cellSelection', (event) => {
+    const on = (types: string, handler: EventHandler) => getHost().on(this.editable, types, handler);
+    on('beforeinput.cellSelection compositionstart.cellSelection', (event: JQuery.TriggeredEvent) => {
       const { inputType, isComposing, data } = event.originalEvent as InputEvent;
       if (event.type === 'compositionstart') {
         this.replace();
@@ -112,12 +114,14 @@ export default class CellSelection {
         this.replace();
         document.execCommand('insertText', false, data!);
       }
-    }).on('beforecopy.cellSelection beforecut.cellSelection', (event) => {
+    });
+    on('beforecopy.cellSelection beforecut.cellSelection', (event: JQuery.TriggeredEvent) => {
       // Without selected text, WebKit has no copy event unless this asks for it.
       if (this.isActive()) {
         event.preventDefault();
       }
-    }).on('cut.cellSelection', (event) => {
+    });
+    on('cut.cellSelection', (event: JQuery.TriggeredEvent) => {
       if (this.isActive() && !event.isDefaultPrevented()) {
         this.copy(event);
         this.empty();
@@ -131,7 +135,7 @@ export default class CellSelection {
 
   destroy() {
     this.clear();
-    this.$editable.off('.cellSelection');
+    getHost().off(this.editable, '.cellSelection');
     document.removeEventListener('selectionchange', this.onSelectionChange);
   }
 

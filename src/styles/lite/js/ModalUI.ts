@@ -1,22 +1,31 @@
-import $ from 'jquery';
-import type { DialogOptions } from '@/js/types';
+import { createElementFrom } from '@/js/core/markup';
+import { getHost } from '@/js/host';
+import type { DialogOptions, EventHandler } from '@/js/types';
 
 class ModalUI {
   $modal: JQuery;
   $backdrop: JQuery;
 
-  constructor($node: JQuery, options?: DialogOptions);
-  constructor($node: JQuery /*, options */) {
-    this.$modal = $node;
-    this.$backdrop = $('<div class="note-modal-backdrop"></div>');
+  constructor(node: HTMLElement, options?: DialogOptions);
+  constructor(node: HTMLElement /*, options */) {
+    this.$modal = getHost().wrap(node);
+    this.$backdrop = getHost().wrap(createElementFrom('<div class="note-modal-backdrop"></div>'));
   }
 
   show(): void {
-    this.$backdrop.appendTo(document.body).show();
-    this.$modal.addClass('open').show();
-    this.$modal.trigger('note.modal.show');
-    this.$modal.off('click', '.close').on('click', '.close', this.hide.bind(this));
-    this.$modal.on('keydown', (event) => {
+    const host = getHost();
+    const modal = this.$modal[0];
+    const backdrop = this.$backdrop[0];
+
+    document.body.appendChild(backdrop);
+    host.show(backdrop);
+    modal.classList.add('open');
+    host.show(modal);
+    host.trigger(modal, 'note.modal.show');
+    // A selector in place of the handler removes all handlers for it, as ever.
+    host.off(modal, 'click', '.close' as unknown as EventHandler);
+    host.delegate(modal, 'click', '.close', this.hide.bind(this));
+    host.on(modal, 'keydown', (event) => {
       if (event.which === 27) {
         event.preventDefault();
         this.hide();
@@ -25,10 +34,14 @@ class ModalUI {
   }
 
   hide(): void {
-    this.$modal.removeClass('open').hide();
-    this.$backdrop.hide();
-    this.$modal.trigger('note.modal.hide');
-    this.$modal.off('keydown');
+    const host = getHost();
+    const modal = this.$modal[0];
+
+    modal.classList.remove('open');
+    host.hide(modal);
+    host.hide(this.$backdrop[0]);
+    host.trigger(modal, 'note.modal.hide');
+    host.off(modal, 'keydown');
   }
 }
 

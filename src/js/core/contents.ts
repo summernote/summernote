@@ -14,7 +14,9 @@ export function onRelease(callback: Release): void {
 export function discard(nodes: Node[]): void {
   if (release) {
     const elements = nodes.filter((node): node is Element => node.nodeType === Node.ELEMENT_NODE);
-    release(elements.concat(elements.flatMap((element) => Array.from(element.querySelectorAll('*')))));
+    const all = elements.slice(); // no flatMap(), which old browsers do not have
+    elements.forEach((element) => Array.from(element.querySelectorAll('*')).forEach((node) => all.push(node)));
+    release(all);
   }
   nodes.forEach((node) => node.parentNode?.removeChild(node));
 }
@@ -23,4 +25,9 @@ export function discard(nodes: Node[]): void {
 export function setContents(element: Element, markup: string): void {
   release?.(Array.from(element.querySelectorAll('*')));
   element.innerHTML = markup;
+}
+
+/** The value of a field. Sites may read it from any element that has an editor. */
+export function setValue(element: Element, value: unknown): void {
+  (element as HTMLInputElement).value = value === null || value === undefined ? '' : String(value);
 }

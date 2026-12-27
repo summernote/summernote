@@ -22,7 +22,7 @@ export function parseMarkup(markup: string): DocumentFragment {
   if (hasStrayEnd(markup)) {
     box.innerHTML = markup;
     const contents = document.createDocumentFragment();
-    contents.append(...Array.from(box.childNodes));
+    Array.from(box.childNodes).forEach((node) => contents.appendChild(node));
     return contents;
   }
   // The end of the markup closes it. A tag could end up in an open <textarea>.

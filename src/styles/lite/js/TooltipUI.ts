@@ -1,4 +1,10 @@
-import $ from 'jquery';
+import { discard } from '@/js/core/contents';
+import { setStyles } from '@/js/core/css';
+import func from '@/js/core/func';
+import { offsetOf, outerHeightOf, outerWidthOf } from '@/js/core/geometry';
+import { createElementFrom } from '@/js/core/markup';
+import { getHost } from '@/js/host';
+import { addClass } from '@/js/core/attributes';
 import type { Settings } from '@/js/types';
 
 export interface TooltipUIOptions {
@@ -16,22 +22,23 @@ class TooltipUI {
   $tooltip: JQuery;
   options: Required<TooltipUIOptions>;
 
-  constructor($node: JQuery, options: TooltipUIOptions) {
-    this.$node = $node;
-    this.options = $.extend({}, {
+  constructor(node: HTMLElement, options: TooltipUIOptions) {
+    const host = getHost();
+    this.$node = host.wrap(node);
+    this.options = func.merge<unknown>({
       title: '',
       target: options.container,
       trigger: 'hover focus',
       placement: 'bottom',
-    }, options);
+    }, { ...options }) as unknown as Required<TooltipUIOptions>;
 
     // create tooltip node
-    this.$tooltip = $([
+    this.$tooltip = host.wrap(createElementFrom([
       '<div class="note-tooltip">',
         '<div class="note-tooltip-arrow"></div>',
         '<div class="note-tooltip-content"></div>',
       '</div>',
-    ].join(''));
+    ].join('')));
 
     // define event
     if (this.options.trigger !== 'manual') {
@@ -41,71 +48,78 @@ class TooltipUI {
 
       this.options.trigger.split(' ').forEach(function(eventName) {
         if (eventName === 'hover') {
-          $node.off('mouseenter mouseleave');
-          $node.on('mouseenter', showCallback).on('mouseleave', hideCallback);
+          host.off(node, 'mouseenter mouseleave');
+          host.on(node, 'mouseenter', showCallback);
+          host.on(node, 'mouseleave', hideCallback);
         } else if (eventName === 'click') {
-          $node.on('click', toggleCallback);
+          host.on(node, 'click', toggleCallback);
         } else if (eventName === 'focus') {
-          $node.on('focus', showCallback).on('blur', hideCallback);
+          host.on(node, 'focus', showCallback);
+          host.on(node, 'blur', hideCallback);
         }
       });
     }
   }
 
   show(): void {
-    const $node = this.$node;
-    const offset = $node.offset()!;
-    const targetOffset = $(this.options.target as JQuery).offset()!;
+    const host = getHost();
+    const node = this.$node[0];
+    const $target = host.wrap(this.options.target);
+    const offset = offsetOf(node);
+    const targetOffset = offsetOf($target[0]);
     offset.top -= targetOffset.top;
     offset.left -= targetOffset.left;
 
-    const $tooltip = this.$tooltip;
-    const title = this.options.title || $node.attr('title') || $node.attr('data-title') || $node.data('title');
-    const placement = this.options.placement || $node.data('placement');
+    const tooltip = this.$tooltip[0];
+    const title = this.options.title || node.getAttribute('title') || node.getAttribute('data-title') || host.getData(node, 'title');
+    const placement = this.options.placement || host.getData(node, 'placement');
 
-    $tooltip.addClass(placement);
-    $tooltip.find('.note-tooltip-content').text(title);
-    $tooltip.appendTo(this.options.target);
+    addClass(tooltip, placement);
+    if (title !== undefined) {
+      tooltip.querySelector('.note-tooltip-content')!.textContent = title;
+    }
+    // The host takes a set as well, and puts copies in all but the last.
+    host.append($target, tooltip);
 
-    const nodeWidth = $node.outerWidth()!;
-    const nodeHeight = $node.outerHeight()!;
-    const tooltipWidth = $tooltip.outerWidth()!;
-    const tooltipHeight = $tooltip.outerHeight()!;
+    const nodeWidth = outerWidthOf(node);
+    const nodeHeight = outerHeightOf(node);
+    const tooltipWidth = outerWidthOf(tooltip);
+    const tooltipHeight = outerHeightOf(tooltip);
 
     if (placement === 'bottom') {
-      $tooltip.css({
+      setStyles(tooltip, {
         top: offset.top + nodeHeight,
         left: offset.left + (nodeWidth / 2 - tooltipWidth / 2),
       });
     } else if (placement === 'top') {
-      $tooltip.css({
+      setStyles(tooltip, {
         top: offset.top - tooltipHeight,
         left: offset.left + (nodeWidth / 2 - tooltipWidth / 2),
       });
     } else if (placement === 'left') {
-      $tooltip.css({
+      setStyles(tooltip, {
         top: offset.top + (nodeHeight / 2 - tooltipHeight / 2),
         left: offset.left - tooltipWidth,
       });
     } else if (placement === 'right') {
-      $tooltip.css({
+      setStyles(tooltip, {
         top: offset.top + (nodeHeight / 2 - tooltipHeight / 2),
         left: offset.left + nodeWidth,
       });
     }
 
-    $tooltip.addClass('in');
+    tooltip.classList.add('in');
   }
 
   hide(): void {
-    this.$tooltip.removeClass('in');
+    this.$tooltip[0].classList.remove('in');
     setTimeout(() => {
-      this.$tooltip.remove();
+      discard([this.$tooltip[0]]);
     }, 200);
   }
 
   toggle(): void {
-    if (this.$tooltip.hasClass('in')) {
+    if (this.$tooltip[0].classList.contains('in')) {
       this.hide();
     } else {
       this.show();

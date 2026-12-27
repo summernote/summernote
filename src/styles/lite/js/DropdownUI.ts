@@ -1,4 +1,7 @@
-import $ from 'jquery';
+import { getStyle, setStyle, setStyles } from '@/js/core/css';
+import func from '@/js/core/func';
+import { offsetOf, outerWidthOf } from '@/js/core/geometry';
+import { getHost } from '@/js/host';
 import type { Settings } from '@/js/types';
 
 export interface DropdownUIOptions {
@@ -8,63 +11,76 @@ export interface DropdownUIOptions {
 }
 
 /** Closes the dropdown of each button group. */
-function close($groups: JQuery): void {
-  $groups.removeClass('open').children('[aria-expanded]').removeClass('active').attr('aria-expanded', 'false');
+function close(groups: Element[]): void {
+  groups.forEach((group) => {
+    group.classList.remove('open');
+    Array.from(group.children).filter((child) => child.hasAttribute('aria-expanded')).forEach((button) => {
+      button.classList.remove('active');
+      button.setAttribute('aria-expanded', 'false');
+    });
+  });
 }
+
+const openGroups = () => Array.from(document.querySelectorAll('.note-btn-group.open'));
 
 class DropdownUI {
   $button: JQuery;
   options: DropdownUIOptions;
 
-  constructor($node: JQuery, options: DropdownUIOptions) {
-    this.$button = $node;
-    this.options = $.extend({}, {
+  constructor(node: HTMLElement, options: DropdownUIOptions) {
+    this.$button = getHost().wrap(node);
+    this.options = func.merge<unknown>({
       target: options.container,
-    }, options);
+    }, { ...options }) as DropdownUIOptions;
     this.setEvent();
   }
 
   setEvent(): void {
-    this.$button.on('click', (e) => {
+    getHost().on(this.$button[0], 'click', (e) => {
       this.toggle();
       e.stopImmediatePropagation();
     });
   }
 
   clear(): void {
-    close($('.note-btn-group.open'));
+    close(openGroups());
   }
 
   show(): void {
-    this.$button.addClass('active').attr('aria-expanded', 'true');
-    this.$button.parent().addClass('open');
+    const button = this.$button[0];
+    button.classList.add('active');
+    button.setAttribute('aria-expanded', 'true');
+    button.parentElement?.classList.add('open');
 
-    var $dropdown = this.$button.next();
-    var offset = $dropdown.offset()!;
-    var width = $dropdown.outerWidth()!;
-    var windowWidth = $(window).width()!;
-    var targetMarginRight = parseFloat($(this.options.target as JQuery).css('margin-right'));
+    const dropdown = button.nextElementSibling as HTMLElement;
+    const offset = offsetOf(dropdown);
+    const width = outerWidthOf(dropdown);
+    const windowWidth = document.documentElement.clientWidth;
+    const target = getHost().wrap(this.options.target)[0];
+    // without a target, nothing is larger than NaN
+    const targetMarginRight = target ? parseFloat(getStyle(target, 'margin-right')) : NaN;
 
     if (offset.left + width > windowWidth - targetMarginRight) {
-      $dropdown.css('margin-left', windowWidth - targetMarginRight - (offset.left + width));
+      setStyle(dropdown, 'margin-left', windowWidth - targetMarginRight - (offset.left + width));
     } else {
-      $dropdown.css('margin-left', '');
+      setStyle(dropdown, 'margin-left', '');
     }
 
     // Open above the button if the dropdown fits only there.
-    $dropdown.css({ top: '', bottom: '' });
-    const { bottom, height } = $dropdown[0].getBoundingClientRect();
-    if (bottom > window.innerHeight && this.$button[0].getBoundingClientRect().top > height) {
-      $dropdown.css({ top: 'auto', bottom: '100%' });
+    setStyles(dropdown, { top: '', bottom: '' });
+    const { bottom, height } = dropdown.getBoundingClientRect();
+    if (bottom > window.innerHeight && button.getBoundingClientRect().top > height) {
+      setStyles(dropdown, { top: 'auto', bottom: '100%' });
     }
   }
 
   hide(): void {
-    close(this.$button.parent());
+    const group = this.$button[0].parentElement;
+    close(group ? [group] : []);
   }
 
   toggle(): void {
-    var isOpened = this.$button.parent().hasClass('open');
+    const isOpened = !!this.$button[0].parentElement?.classList.contains('open');
 
     this.clear();
 
@@ -76,9 +92,14 @@ class DropdownUI {
   }
 }
 
-$(document).on('click.note-dropdown-menu', function(e) {
-  const $menu = $(e.target).closest('.note-dropdown-menu');
-  close($menu.length ? $menu.parent() : $('.note-btn-group.open'));
-});
+/** Closes the dropdowns by a click elsewhere, or that dropdown by a click in it. */
+export function closeOnOutsideClick(): void {
+  getHost().on(document, 'click.note-dropdown-menu', (e) => {
+    // the target is the document itself if a site triggers the event there
+    const menu = (e.target as Partial<Element>).closest?.('.note-dropdown-menu');
+    const group = menu?.parentElement;
+    close(menu ? (group ? [group] : []) : openGroups());
+  });
+}
 
 export default DropdownUI;

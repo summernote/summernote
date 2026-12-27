@@ -1,20 +1,38 @@
-import $ from 'jquery';
 import func from '../core/func';
 import lists from '../core/lists';
 import env from '../core/env';
+import { addClass, setAttribute } from '../core/attributes';
+import { setStyle, setStyles } from '../core/css';
+import { offsetOf } from '../core/geometry';
+import { find, findAll } from '../elements';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { ButtonOptions, Component, LangInfo, Settings, StyleTag, ToolbarGroup, UI } from '../types';
 import type { StyleInfo } from '../editing/Style';
 
 /** Gives a custom color to a chip of the palette. */
-const paintChip = ($chip: JQuery, color: string): void => {
-  $chip.css('background-color', color).attr({ 'aria-label': color, 'data-value': color });
+const paintChip = (chip: HTMLElement, color: string): void => {
+  setStyle(chip, 'background-color', color);
+  chip.setAttribute('aria-label', color);
+  chip.setAttribute('data-value', color);
   // Bootstrap 3 and 4, Bootstrap 5, and lite. Bootstrap moves the title of the
   // element to its own attribute when the tooltip is first shown.
   ['data-original-title', 'data-bs-original-title', 'data-title', 'title'].forEach((name) => {
-    if ($chip.attr(name)) {
-      $chip.attr(name, color);
+    if (chip.getAttribute(name)) {
+      chip.setAttribute(name, color);
     }
+  });
+};
+
+/** Methods that sites can call or replace get `undefined`, not null, for what is missing. */
+const attributeOf = (node: Element, name: string): string | undefined => node.getAttribute(name) ?? undefined;
+
+/** Checks the item of a dropdown that has the current value. */
+const checkItems = (items: Element[], isCurrent: (value: unknown) => boolean): void => {
+  items.forEach((item) => {
+    const isChecked = isCurrent(getHost().getData(item, 'value'));
+    item.classList.toggle('checked', isChecked);
+    item.setAttribute('aria-checked', String(isChecked));
   });
 };
 
@@ -29,7 +47,7 @@ export default class Buttons {
   fontInstalledMap?: Record<string, boolean>;
 
   constructor(context: Context) {
-    this.ui = context.ui || $.summernote.ui;
+    this.ui = context.ui || getHost().statics.ui;
     this.context = context;
     this.$toolbar = context.layoutInfo.toolbar;
     this.options = context.options;
@@ -62,8 +80,8 @@ export default class Buttons {
       // Without its tooltip an icon still needs a name. A text is one.
       const { tooltip, callback } = o;
       o.callback = ($button) => {
-        if (!$button.text().trim()) {
-          $button.attr('aria-label', tooltip);
+        if (!$button[0].textContent!.trim()) {
+          $button[0].setAttribute('aria-label', tooltip);
         }
         callback?.($button);
       };
@@ -107,34 +125,35 @@ export default class Buttons {
           contents: this.ui.icon(this.options.icons.font || ''),
           tooltip: tooltip,
           click: (event) => {
-            const $button = $(event.currentTarget);
+            const button = event.currentTarget;
             if (backColor && foreColor) {
               this.context.invoke('editor.color', {
-                backColor: $button.attr('data-backColor'),
-                foreColor: $button.attr('data-foreColor'),
+                backColor: attributeOf(button, 'data-backColor'),
+                foreColor: attributeOf(button, 'data-foreColor'),
               });
             } else if (backColor) {
               this.context.invoke('editor.color', {
-                backColor: $button.attr('data-backColor'),
+                backColor: attributeOf(button, 'data-backColor'),
               });
             } else if (foreColor) {
               this.context.invoke('editor.color', {
-                foreColor: $button.attr('data-foreColor'),
+                foreColor: attributeOf(button, 'data-foreColor'),
               });
             }
           },
           callback: ($button) => {
             // Not passed to `ui.icon`, which takes a class name or markup.
-            const $recentColor = $button.children().addClass('note-recent-color');
+            const icons = Array.from($button[0].children) as HTMLElement[];
+            icons.forEach((node) => node.classList.add('note-recent-color'));
             if (backColor) {
-              $recentColor.css('background-color', this.options.colorButton.backColor);
-              $button.attr('data-backColor', this.options.colorButton.backColor);
+              icons.forEach((node) => setStyle(node, 'background-color', this.options.colorButton.backColor));
+              setAttribute($button[0], 'data-backColor', this.options.colorButton.backColor);
             }
             if (foreColor) {
-              $recentColor.css('color', this.options.colorButton.foreColor);
-              $button.attr('data-foreColor', this.options.colorButton.foreColor);
+              icons.forEach((node) => setStyle(node, 'color', this.options.colorButton.foreColor));
+              setAttribute($button[0], 'data-foreColor', this.options.colorButton.foreColor);
             } else {
-              $recentColor.css('color', 'transparent');
+              icons.forEach((node) => setStyle(node, 'color', 'transparent'));
             }
           },
         }),
@@ -184,12 +203,11 @@ export default class Buttons {
             '</div>',
           ].join('') : ''),
           callback: ($dropdown) => {
-            $dropdown.find('.note-holder').each((idx, item) => {
-              const $holder = $(item);
-              $holder.append(this.ui.palette({
+            findAll($dropdown, '.note-holder').forEach((holder) => {
+              getHost().append(holder, this.ui.palette({
                 colors: this.options.colors,
                 colorsName: this.options.colorsName,
-                eventName: $holder.data('event'),
+                eventName: getHost().getData(holder, 'event'),
                 container: this.options.container,
                 tooltip: this.options.tooltip,
               }).render());
@@ -198,54 +216,57 @@ export default class Buttons {
             var customColors = [
               ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF'],
             ];
-            $dropdown.find('.note-holder-custom').each((idx, item) => {
-              const $holder = $(item);
-              $holder.append(this.ui.palette({
+            findAll($dropdown, '.note-holder-custom').forEach((holder) => {
+              getHost().append(holder, this.ui.palette({
                 colors: customColors,
                 colorsName: customColors,
-                eventName: $holder.data('event'),
+                eventName: getHost().getData(holder, 'event'),
                 container: this.options.container,
                 tooltip: this.options.tooltip,
               }).render());
             });
-            $dropdown.find('input[type=color]').each((idx, item) => {
-              $(item).attr('aria-label', this.lang.color[item.id.startsWith('backColor') ? 'background' : 'foreground']);
-              $(item).on("change", function() {
-                const $chip = $dropdown.find('#' + $(this).data('event')).find('.note-color-btn').first();
-                const color = (this as HTMLInputElement).value.toUpperCase();
-                paintChip($chip, color);
-                $chip.trigger('click');
+            findAll($dropdown, 'input[type=color]').forEach((item) => {
+              setAttribute(item, 'aria-label', this.lang.color[item.id.startsWith('backColor') ? 'background' : 'foreground']);
+              getHost().on(item, 'change', function(this: HTMLInputElement) {
+                const [chip] = findAll($dropdown, `#${getHost().getData(this, 'event')} .note-color-btn`);
+                if (chip) {
+                  paintChip(chip, this.value.toUpperCase());
+                  getHost().trigger(chip, 'click');
+                }
               });
             });
           },
           click: (event) => {
             event.stopPropagation();
 
-            const $parent = $('.' + className).find('.note-dropdown-menu');
-            const $button = $(event.target);
-            const eventName = $button.data('event');
-            const value = $button.attr('data-value')!;
+            const button: Element = event.target;
+            const eventName = getHost().getData(button, 'event');
+            const value = attributeOf(button, 'data-value');
 
             if (eventName === 'openPalette') {
-              const $picker = $parent.find('#' + value);
-              const $palette = $($parent.find('#' + $picker.data('event')).find('.note-color-row')[0]);
+              // All editors of the page have the class, but the ids are of this one.
+              const menu = `.${className} .note-dropdown-menu`;
+              const pickers = document.querySelectorAll<HTMLInputElement>(`${menu} #${value}`);
+              const palette = pickers.length
+                ? document.querySelector(`${menu} #${getHost().getData(pickers[0], 'event')} .note-color-row`)
+                : null;
+              const chip = palette && lists.last(findAll([palette], '.note-color-btn'));
 
               // Shift palette chips
-              const $chip = $palette.find('.note-color-btn').last().detach();
-
-              // Set chip attributes
-              const color = $picker.val() as string;
-              paintChip($chip, color);
-              $palette.prepend($chip);
-              $picker.trigger('click');
+              if (chip) {
+                paintChip(chip, pickers[0].value);
+                palette.insertBefore(chip, palette.firstChild);
+              }
+              getHost().trigger(pickers, 'click');
             } else {
               if (lists.contains(['backColor', 'foreColor'], eventName)) {
                 const key = eventName === 'backColor' ? 'background-color' : 'color';
-                const $color = $button.closest('.note-color').find('.note-recent-color');
-                const $currentButton = $button.closest('.note-color').find('.note-current-color-button');
+                const group = button.closest('.note-color');
 
-                $color.css(key, value);
-                $currentButton.attr('data-' + eventName, value);
+                if (group && value !== undefined) {
+                  findAll([group], '.note-recent-color').forEach((node) => setStyle(node, key, value));
+                  findAll([group], '.note-current-color-button').forEach((node) => node.setAttribute('data-' + eventName, value));
+                }
               }
               this.context.invoke('editor.' + eventName, value);
             }
@@ -311,8 +332,9 @@ export default class Buttons {
           click: isPlain ? this.context.createInvokeHandler('editor.formatBlock') : (event) => {
             event.preventDefault();
             // formatBlock takes the class from the target
-            const $target = $(document.createElement(tag)).addClass(item.className || '');
-            this.context.invoke('editor.formatBlock', item.value || tag, $target);
+            const target = document.createElement(tag);
+            addClass(target, item.className);
+            this.context.invoke('editor.formatBlock', item.value || tag, getHost().wrap(target));
           },
         }).render();
       });
@@ -385,7 +407,7 @@ export default class Buttons {
 
       if (this.options.addDefaultFonts) {
         // Add 'default' fonts into the fontnames array if not exist
-        $.each(styleInfo['font-family'].split(',') as string[], (idx, fontname) => {
+        (styleInfo['font-family'].split(',') as string[]).forEach((fontname) => {
           fontname = fontname.trim().replace(/['"]+/g, '');
           if (this.isFontDeservedToAdd(fontname)) {
             if (this.options.fontNames.indexOf(fontname) === -1) {
@@ -599,13 +621,14 @@ export default class Buttons {
         }),
       ], {
         callback: ($node) => {
-          const $catcher = $node.find('.note-dimension-picker-mousecatcher');
-          $catcher.css({
+          const catchers = findAll($node, '.note-dimension-picker-mousecatcher');
+          catchers.forEach((catcher) => setStyles(catcher, {
             width: this.options.insertTableMaxSize.col + 'em',
             height: this.options.insertTableMaxSize.row + 'em',
-          }).on('mousedown', (event) => event.preventDefault()) // keep the caret in the editor
-            .on('mouseup', this.context.createInvokeHandler('editor.insertTable'))
-            .on('mousemove', this.tableMoveHandler.bind(this));
+          }));
+          getHost().on(catchers, 'mousedown', (event) => event.preventDefault()); // keep the caret in the editor
+          getHost().on(catchers, 'mouseup', this.context.createInvokeHandler('editor.insertTable'));
+          getHost().on(catchers, 'mousemove', this.tableMoveHandler.bind(this));
         },
       }).render();
     });
@@ -871,19 +894,21 @@ export default class Buttons {
       for (let idx = 0, len = buttons.length; idx < len; idx++) {
         const btn = this.context.memo('button.' + buttons[idx]);
         if (btn) {
-          $group.append(typeof btn === 'function' ? btn(this.context) : btn);
+          getHost().append($group[0], typeof btn === 'function' ? btn(this.context) : btn);
         }
       }
-      $group.appendTo($container);
+      getHost().appendTo($group, $container);
     }
   }
 
   /** Shows the current value on its button, and says it if no tooltip names the button. */
   showCurrent($value: JQuery, name: string, value: string | number = ''): void {
-    $value.text(value);
-    if (!this.options.tooltip) {
-      $value.closest('button').attr('aria-label', `${name} ${value}`.trim());
-    }
+    Array.from($value).forEach((node) => {
+      node.textContent = value as string; // null empties it
+      if (!this.options.tooltip) {
+        node.closest('button')?.setAttribute('aria-label', `${name} ${value}`.trim());
+      }
+    });
   }
 
   /**
@@ -922,66 +947,54 @@ export default class Buttons {
       });
       const fontName = lists.find(fontNames, this.isFontInstalled.bind(this));
 
-      $cont.find('.dropdown-fontname a').each((idx, item) => {
-        const $item = $(item);
-        // always compare string to avoid creating another func.
-        const isChecked = ($item.data('value') + '') === (fontName + '');
-        $item.toggleClass('checked', isChecked).attr('aria-checked', String(isChecked));
-      });
-      const $fontName = $cont.find('.note-current-fontname').css('font-family', fontName || '');
-      this.showCurrent($fontName, this.lang.font.name, fontName || '');
+      // always compare strings, as the data may be a number
+      checkItems(findAll($cont, '.dropdown-fontname a'), (value) => String(value) === String(fontName));
+      const currents = findAll($cont, '.note-current-fontname');
+      currents.forEach((node) => setStyle(node, 'font-family', fontName || ''));
+      this.showCurrent(getHost().wrap(currents), this.lang.font.name, fontName || '');
     }
 
     if (styleInfo['font-size']) {
       const fontSize = styleInfo['font-size'];
-      $cont.find('.dropdown-fontsize a').each((idx, item) => {
-        const $item = $(item);
-        // compare numbers, as an entry may be written like 2.0
-        const isChecked = Number($item.data('value')) === fontSize;
-        $item.toggleClass('checked', isChecked).attr('aria-checked', String(isChecked));
-      });
-      this.showCurrent($cont.find('.note-current-fontsize'), this.lang.font.size, fontSize);
+      // compare numbers, as an entry may be written like 2.0
+      checkItems(findAll($cont, '.dropdown-fontsize a'), (value) => Number(value) === fontSize);
+      this.showCurrent(find($cont, '.note-current-fontsize'), this.lang.font.size, fontSize);
 
       const fontSizeUnit = styleInfo['font-size-unit'];
-      $cont.find('.dropdown-fontsizeunit a').each((idx, item) => {
-        const $item = $(item);
-        const isChecked = ($item.data('value') + '') === (fontSizeUnit + '');
-        $item.toggleClass('checked', isChecked).attr('aria-checked', String(isChecked));
-      });
-      this.showCurrent($cont.find('.note-current-fontsizeunit'), this.lang.font.sizeunit, fontSizeUnit?.[0]);
+      checkItems(findAll($cont, '.dropdown-fontsizeunit a'), (value) => String(value) === String(fontSizeUnit));
+      this.showCurrent(find($cont, '.note-current-fontsizeunit'), this.lang.font.sizeunit, fontSizeUnit?.[0]);
     }
 
     if (styleInfo['line-height']) {
       const lineHeight = styleInfo['line-height'];
-      $cont.find('.dropdown-line-height a').each((idx, item) => {
-        const $item = $(item);
-        const value = String($item.data('value'));
+      checkItems(findAll($cont, '.dropdown-line-height a'), (value) => (
         // the style may have 2 for the entry 2.0
-        const isChecked = value === String(lineHeight) || Number(value) === Number(lineHeight);
-        $item.toggleClass('checked', isChecked).attr('aria-checked', String(isChecked));
+        String(value) === String(lineHeight) || Number(String(value)) === Number(lineHeight)
+      ));
+      findAll($cont, '.note-current-line-height').forEach((node) => {
+        node.textContent = lineHeight;
       });
-      $cont.find('.note-current-line-height').text(lineHeight);
     }
   }
 
   updateBtnStates($container: JQuery, infos: Record<string, () => boolean>): void {
-    $.each(infos, (selector, pred) => {
-      this.ui.toggleBtnActive($container.find(selector), pred());
+    Object.keys(infos).forEach((selector) => {
+      this.ui.toggleBtnActive(getHost().find($container, selector), infos[selector]());
     });
   }
 
   tableMoveHandler(event: JQuery.TriggeredEvent): void {
     const PX_PER_EM = 18;
-    const $picker = $(event.target.parentNode); // target is mousecatcher
-    const $dimensionDisplay = $picker.next();
-    const $catcher = $picker.find('.note-dimension-picker-mousecatcher');
-    const $highlighted = $picker.find('.note-dimension-picker-highlighted');
-    const $unhighlighted = $picker.find('.note-dimension-picker-unhighlighted');
+    const picker = event.target.parentNode as HTMLElement; // target is mousecatcher
+    const dimensionDisplay = picker.nextElementSibling;
+    const catchers = findAll([picker], '.note-dimension-picker-mousecatcher');
+    const highlighted = findAll([picker], '.note-dimension-picker-highlighted');
+    const unhighlighted = findAll([picker], '.note-dimension-picker-unhighlighted');
 
     let posOffset;
     // HTML5 with jQuery - e.offsetX is undefined in Firefox
     if (event.offsetX === undefined) {
-      const posCatcher = $(event.target).offset()!;
+      const posCatcher = offsetOf(event.target);
       posOffset = {
         x: event.pageX! - posCatcher.left,
         y: event.pageY! - posCatcher.top,
@@ -998,17 +1011,19 @@ export default class Buttons {
       r: Math.ceil(posOffset.y / PX_PER_EM) || 1,
     };
 
-    $highlighted.css({ width: dim.c + 'em', height: dim.r + 'em' });
-    $catcher.data('value', dim.c + 'x' + dim.r);
+    highlighted.forEach((node) => setStyles(node, { width: dim.c + 'em', height: dim.r + 'em' }));
+    catchers.forEach((node) => getHost().setData(node, 'value', dim.c + 'x' + dim.r));
 
     if (dim.c > 3 && dim.c < this.options.insertTableMaxSize.col) {
-      $unhighlighted.css({ width: dim.c + 1 + 'em' });
+      unhighlighted.forEach((node) => setStyle(node, 'width', dim.c + 1 + 'em'));
     }
 
     if (dim.r > 3 && dim.r < this.options.insertTableMaxSize.row) {
-      $unhighlighted.css({ height: dim.r + 1 + 'em' });
+      unhighlighted.forEach((node) => setStyle(node, 'height', dim.r + 1 + 'em'));
     }
 
-    $dimensionDisplay.html(dim.c + ' x ' + dim.r);
+    if (dimensionDisplay) {
+      dimensionDisplay.textContent = dim.c + ' x ' + dim.r;
+    }
   }
 }

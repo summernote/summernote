@@ -1,8 +1,18 @@
-import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
+import { discard } from '../core/contents';
+import { createElementFrom } from '../core/markup';
+import { find, getValue } from '../elements';
+import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';
+
+/** Users get the attributes in this order in their documents. */
+function createVideo(markup: string, attributes: Record<string, string>): HTMLElement {
+  const video = createElementFrom(markup);
+  Object.keys(attributes).forEach((name) => video.setAttribute(name, attributes[name]));
+  return video;
+}
 
 export default class VideoDialog {
   context: Context;
@@ -16,8 +26,8 @@ export default class VideoDialog {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = context.ui || $.summernote.ui;
-    this.$body = $(document.body);
+    this.ui = context.ui || getHost().statics.ui;
+    this.$body = getHost().wrap(document.body);
     this.$editor = context.layoutInfo.editor;
     this.options = context.options;
     this.lang = this.options.langInfo;
@@ -34,25 +44,26 @@ export default class VideoDialog {
     const buttonClass = 'btn btn-primary note-btn note-btn-primary note-video-btn';
     const footer = `<button type="button" class="${buttonClass}" disabled>${this.lang.video.insert}</button>`;
 
-    this.$dialog = this.ui.dialog({
+    const $dialog = this.ui.dialog({
       title: this.lang.video.insert,
       fade: this.options.dialogsFade,
       body: body,
       footer: footer,
       lang: this.lang,
-    }).render().appendTo($container!);
+    }).render();
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {
     this.ui.hideDialog(this.$dialog);
-    this.$dialog.remove();
+    discard(Array.from(this.$dialog));
   }
 
   bindEnterKey($input: JQuery, $btn: JQuery): void {
-    $input.on('keypress', (event) => {
+    getHost().on($input, 'keypress', (event: JQuery.KeyPressEvent) => {
       if (event.keyCode === key.code.ENTER) {
         event.preventDefault();
-        $btn.trigger('click');
+        getHost().trigger($btn, 'click');
       }
     });
   }
@@ -102,7 +113,7 @@ export default class VideoDialog {
     const fbRegExp = /(?:www\.|\/\/)facebook\.com\/([^\/]+)\/videos\/([0-9]+)/;
     const fbMatch = url.match(fbRegExp);
 
-    let $video: JQuery;
+    let video: HTMLElement;
     if (ytMatch && ytMatch[1].length === 11) {
       const youtubeId = ytMatch[1];
       var start = 0;
@@ -116,80 +127,99 @@ export default class VideoDialog {
           start = parseInt(ytMatch[2], 10);
         }
       }
-      $video = $('<iframe>')
-        .attr('frameborder', 0)
-        .attr('src', '//www.youtube.com/embed/' + youtubeId + (start > 0 ? '?start=' + start : ''))
-        .attr('width', '640').attr('height', '360');
+      video = createVideo('<iframe>', {
+        frameborder: '0',
+        src: '//www.youtube.com/embed/' + youtubeId + (start > 0 ? '?start=' + start : ''),
+        width: '640',
+        height: '360',
+      });
     } else if (gdMatch && gdMatch[0].length) {
-      $video = $('<iframe>')
-        .attr('frameborder', 0)
-        .attr('src', 'https://drive.google.com/file/d/' + gdMatch[1] + '/preview')
-        .attr('width', '640').attr('height', '480');
+      video = createVideo('<iframe>', {
+        frameborder: '0',
+        src: 'https://drive.google.com/file/d/' + gdMatch[1] + '/preview',
+        width: '640',
+        height: '480',
+      });
     } else if (igMatch && igMatch[0].length) {
-      $video = $('<iframe>')
-        .attr('frameborder', 0)
-        .attr('src', 'https://instagram.com/p/' + igMatch[2] + '/embed/')
-        .attr('width', '612').attr('height', '710')
-        .attr('scrolling', 'no')
-        .attr('allowtransparency', 'true');
+      video = createVideo('<iframe>', {
+        frameborder: '0',
+        src: 'https://instagram.com/p/' + igMatch[2] + '/embed/',
+        width: '612',
+        height: '710',
+        scrolling: 'no',
+        allowtransparency: 'true',
+      });
     } else if (vMatch && vMatch[0].length) {
-      $video = $('<iframe>')
-        .attr('frameborder', 0)
-        .attr('src', vMatch[0] + '/embed/simple')
-        .attr('width', '600').attr('height', '600')
-        .attr('class', 'vine-embed');
+      video = createVideo('<iframe>', {
+        frameborder: '0',
+        src: vMatch[0] + '/embed/simple',
+        width: '600',
+        height: '600',
+        class: 'vine-embed',
+      });
     } else if (vimMatch && vimMatch[3].length) {
-      $video = $('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>')
-        .attr('frameborder', 0)
-        .attr('src', '//player.vimeo.com/video/' + vimMatch[3])
-        .attr('width', '640').attr('height', '360');
+      video = createVideo('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>', {
+        frameborder: '0',
+        src: '//player.vimeo.com/video/' + vimMatch[3],
+        width: '640',
+        height: '360',
+      });
     } else if (dmMatch && dmMatch[2].length) {
-      $video = $('<iframe>')
-        .attr('frameborder', 0)
-        .attr('src', '//www.dailymotion.com/embed/video/' + dmMatch[2])
-        .attr('width', '640').attr('height', '360');
+      video = createVideo('<iframe>', {
+        frameborder: '0',
+        src: '//www.dailymotion.com/embed/video/' + dmMatch[2],
+        width: '640',
+        height: '360',
+      });
     } else if (youkuMatch && youkuMatch[1].length) {
-      $video = $('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>')
-        .attr('frameborder', 0)
-        .attr('height', '498')
-        .attr('width', '510')
-        .attr('src', '//player.youku.com/embed/' + youkuMatch[1]);
+      video = createVideo('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>', {
+        frameborder: '0',
+        height: '498',
+        width: '510',
+        src: '//player.youku.com/embed/' + youkuMatch[1],
+      });
     } else if (peerTubeMatch && peerTubeMatch[0].length){
       const params = ['start', 'stop', 'loop', 'autoplay', 'muted'].map((name) => {
         const param = peerTubeMatch[3].match(new RegExp('[?&](' + name + '=\\w+)'));
         return param && param[1];
       }).filter(Boolean);
-      $video = $('<iframe allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups">')
-        .attr('frameborder', 0)
-        .attr('src', '//' + peerTubeMatch[1] + '/videos/embed/' + peerTubeMatch[2] + (params.length ? '?' + params.join('&') : ''))
-        .attr('width', '560')
-        .attr('height', '315');
+      video = createVideo('<iframe allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups">', {
+        frameborder: '0',
+        src: '//' + peerTubeMatch[1] + '/videos/embed/' + peerTubeMatch[2] + (params.length ? '?' + params.join('&') : ''),
+        width: '560',
+        height: '315',
+      });
     }else if ((qqMatch && qqMatch[1].length) || (qqMatch2 && qqMatch2[2].length)) {
       const vid = ((qqMatch && qqMatch[1].length) ? qqMatch[1] : qqMatch2![2]);
-      $video = $('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>')
-        .attr('frameborder', 0)
-        .attr('height', '310')
-        .attr('width', '500')
-        .attr('src', 'https://v.qq.com/txp/iframe/player.html?vid=' + vid + '&amp;auto=0');
+      video = createVideo('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>', {
+        frameborder: '0',
+        height: '310',
+        width: '500',
+        src: 'https://v.qq.com/txp/iframe/player.html?vid=' + vid + '&amp;auto=0',
+      });
     } else if (mp4Match || oggMatch || webmMatch) {
-      $video = $('<video controls>')
-        .attr('src', url)
-        .attr('width', '640').attr('height', '360');
+      video = createVideo('<video controls>', {
+        src: url,
+        width: '640',
+        height: '360',
+      });
     } else if (fbMatch && fbMatch[0].length) {
-      $video = $('<iframe>')
-        .attr('frameborder', 0)
-        .attr('src', 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(fbMatch[0]) + '&show_text=0&width=560')
-        .attr('width', '560').attr('height', '301')
-        .attr('scrolling', 'no')
-        .attr('allowtransparency', 'true');
+      video = createVideo('<iframe>', {
+        frameborder: '0',
+        src: 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(fbMatch[0]) + '&show_text=0&width=560',
+        width: '560',
+        height: '301',
+        scrolling: 'no',
+        allowtransparency: 'true',
+      });
     } else {
       // this is not a known video link. Now what, Cat? Now what?
       return false;
     }
 
-    $video.addClass('note-video-clip');
+    video.classList.add('note-video-clip');
 
-    return $video[0];
+    return video;
   }
 
   show(): void {
@@ -220,39 +250,40 @@ export default class VideoDialog {
    * @return {Promise}
    */
   showVideoDialog(/* text */): JQuery.Promise<string> {
-    return $.Deferred<string>((deferred) => {
-      const $videoUrl = this.$dialog.find('.note-video-url');
-      const $videoBtn = this.$dialog.find('.note-video-btn');
+    const deferred = getHost().deferred<string>();
+    const $videoUrl = find(this.$dialog, '.note-video-url');
+    const $videoBtn = find(this.$dialog, '.note-video-btn');
 
-      this.ui.onDialogShown(this.$dialog, () => {
-        this.context.triggerEvent('dialog.shown');
+    this.ui.onDialogShown(this.$dialog, () => {
+      this.context.triggerEvent('dialog.shown');
 
-        $videoUrl.on('input paste propertychange', () => {
-          this.ui.toggleBtn($videoBtn, $videoUrl.val());
-        });
-
-        if (!env.isSupportTouch) {
-          $videoUrl.trigger('focus');
-        }
-
-        $videoBtn.on('click', (event) => {
-          event.preventDefault();
-          deferred.resolve($videoUrl.val() as string);
-        });
-
-        this.bindEnterKey($videoUrl, $videoBtn);
+      getHost().on($videoUrl, 'input paste propertychange', () => {
+        this.ui.toggleBtn($videoBtn, getValue($videoUrl));
       });
 
-      this.ui.onDialogHidden(this.$dialog, () => {
-        $videoUrl.off();
-        $videoBtn.off();
+      if (!env.isSupportTouch) {
+        getHost().trigger($videoUrl, 'focus');
+      }
 
-        if (deferred.state() === 'pending') {
-          deferred.reject();
-        }
+      getHost().on($videoBtn, 'click', (event: JQuery.TriggeredEvent) => {
+        event.preventDefault();
+        deferred.resolve(getValue($videoUrl) as string);
       });
 
-      this.ui.showDialog(this.$dialog);
+      this.bindEnterKey($videoUrl, $videoBtn);
     });
+
+    this.ui.onDialogHidden(this.$dialog, () => {
+      getHost().off($videoUrl);
+      getHost().off($videoBtn);
+
+      if (deferred.state() === 'pending') {
+        deferred.reject();
+      }
+    });
+
+    this.ui.showDialog(this.$dialog);
+
+    return deferred;
   }
 }

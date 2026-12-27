@@ -1,4 +1,8 @@
-import $ from 'jquery';
+import { discard, setContents } from '@/js/core/contents';
+import { hide } from '@/js/core/css';
+import { parseMarkup } from '@/js/core/markup';
+import { getHost } from '@/js/host';
+import { setAttribute } from '@/js/core/attributes';
 import renderer from '@/js/renderer';
 import { addKeyboard, updateTabStop } from './keyboard';
 import type {
@@ -44,7 +48,7 @@ export interface StyleAdapter {
 
   /** The arrow comes first. */
   popover: string;
-  placePopover($popover: JQuery, direction: string): void;
+  placePopover(popover: HTMLElement, direction: string): void;
 
   /** Attributes of the label and the input of a checkbox, and what is before its text. */
   checkbox(text: string): { label: string; input: string; gap: string };
@@ -54,15 +58,15 @@ export interface StyleAdapter {
   /** Whether a palette that does not say so shows tooltips. */
   swatchTooltips: boolean;
 
-  addTooltip($button: JQuery, title: string, container: Container, isToggle: boolean): void;
-  addSwatchTooltips($palette: JQuery, container: Container): void;
+  addTooltip(button: HTMLElement, title: string, container: Container, isToggle: boolean): void;
+  addSwatchTooltips(palette: HTMLElement, container: Container): void;
   /** Lets the button open the dropdown next to it, unless the page does so. */
-  addDropdown?($button: JQuery, container: Container): void;
+  addDropdown?(button: HTMLElement, container: Container): void;
   /** Called with the links of a dropdown that has a list of items. */
-  bindItems?($dropdown: JQuery, $links: JQuery[], options: DropdownOptions): void;
-  addModal?($dialog: JQuery, options: DialogOptions): void;
-  onModal($dialog: JQuery, event: 'shown' | 'hidden', handler: EventHandler): void;
-  toggleModal($dialog: JQuery, method: 'show' | 'hide'): void;
+  bindItems?(dropdown: HTMLElement, links: HTMLElement[], options: DropdownOptions): void;
+  addModal?(dialog: HTMLElement, options: DialogOptions): void;
+  onModal(dialogs: HTMLElement[], event: 'shown' | 'hidden', handler: EventHandler): void;
+  toggleModal(dialogs: HTMLElement[], method: 'show' | 'hide'): void;
 }
 
 const icon = function(iconClassName: string, tagName?: string): string {
@@ -100,67 +104,70 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
   const airEditable = renderer.create(`<div class="note-editable"${editableAttributes}></div>${output}`);
   const buttonGroup = div(classes.buttonGroup);
 
-  const createDropdown = (markup: string, isCheck: boolean) => renderer.create<DropdownOptions>(markup, ($node, options) => {
+  const createDropdown = (markup: string, isCheck: boolean) => renderer.create<DropdownOptions>(markup, (node, options) => {
     if (Array.isArray(options.items)) {
-      const $links: JQuery[] = [];
-      $node.empty().append(options.items.map((item) => {
+      const links: HTMLElement[] = [];
+      setContents(node, '');
+      options.items.forEach((item) => {
         const value = typeof item === 'string' ? item : item.value || '';
         const option = typeof item === 'object' && !isCheck ? item.option : undefined;
         const content = options.template ? options.template(item) : item;
 
-        const $item = $(style.dropdownItem([
+        const contents = parseMarkup(style.dropdownItem([
           `data-value="${value}" aria-label="${value}"`,
           option !== undefined ? `data-option="${option}"` : '',
           isCheck ? 'role="menuitemradio" aria-checked="false"' : 'role="menuitem"',
         ].join(' ')));
-        const $link = $item.is('a') ? $item : $item.find('a');
-        $link.html((isCheck ? [icon(options.checkClassName!), ' ', content] : content) as JQuery.htmlString);
-        $links.push($link);
-        return $item;
-      }));
-      style.bindItems?.($node, $links, options);
+        const link = contents.querySelector('a')!;
+        getHost().setContents(link, isCheck ? [icon(options.checkClassName!), ' ', content] : content);
+        links.push(link);
+        node.appendChild(contents);
+      });
+      style.bindItems?.(node, links, options);
     } else {
-      $node.html(options.items!);
+      getHost().setContents(node, options.items);
     }
     // Only a list of items is a menu, as others hold groups, palettes and such.
-    $node.attr({ role: Array.isArray(options.items) ? 'menu' : 'group', 'aria-label': options.title });
+    node.setAttribute('role', Array.isArray(options.items) ? 'menu' : 'group');
+    setAttribute(node, 'aria-label', options.title);
 
     if (options.codeviewKeepButton) {
-      $node.addClass('note-codeview-keep');
+      node.classList.add('note-codeview-keep');
     }
   });
 
   const dialog = renderer.create<DialogOptions>(
     `<div class="${style.modal}" aria-hidden="false" tabindex="-1" role="dialog"></div>`,
-    ($node, options) => {
+    (node, options) => {
       const part = (name: string, content?: string) => `<div class="${style.modalPart}${name}">${content}</div>`;
       const [open, close] = style.modalWrapper;
 
       if (options.fade) {
-        $node.addClass('fade');
+        node.classList.add('fade');
       }
-      $node.attr({ 'aria-label': options.title });
-      $node.html(open + part('content', [
+      setAttribute(node, 'aria-label', options.title);
+      getHost().setContents(node, open + part('content', [
         options.title ? part('header', style.modalHeader(options.title, options.lang?.modal?.close ?? 'Close')) : '',
         part('body', options.body),
         options.footer ? part('footer', options.footer) : '',
       ].join('')) + close);
-      style.addModal?.($node, options);
+      style.addModal?.(node, options);
     }
   );
 
-  const popover = renderer.create<PopoverOptions>(style.popover, ($node, options) => {
-    style.placePopover($node, options.direction !== undefined ? options.direction : 'bottom');
-    if (options.hideArrow) {
-      $node.children().first().hide();
+  const popover = renderer.create<PopoverOptions>(style.popover, (node, options) => {
+    style.placePopover(node, options.direction !== undefined ? options.direction : 'bottom');
+    // `contents` replaces the arrow as well
+    if (options.hideArrow && node.firstElementChild) {
+      hide(node.firstElementChild as HTMLElement);
     }
   });
 
-  const checkbox = renderer.create<CheckboxOptions>(`<div class="${classes.checkbox}"></div>`, ($node, options) => {
+  const checkbox = renderer.create<CheckboxOptions>(`<div class="${classes.checkbox}"></div>`, (node, options) => {
     const text = options.text || '';
     const { label, input, gap } = style.checkbox(text);
     const id = options.id ? `note-${options.id}` : '';
-    $node.html([
+    getHost().setContents(node, [
       `<label${label}${id && ` for="${id}"`}>`,
         `<input type="checkbox"${input}${id && ` id="${id}"`}${options.checked ? ' checked' : ''}`,
         ` aria-checked="${options.checked ? 'true' : 'false'}"/>`,
@@ -190,8 +197,8 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
     icon,
     options: editorOptions,
 
-    palette: renderer.create<PaletteOptions>('<div class="note-color-palette"></div>', ($node, options) => {
-      $node.html(options.colors.map((colors, row) => (
+    palette: renderer.create<PaletteOptions>('<div class="note-color-palette"></div>', (node, options) => {
+      setContents(node, options.colors.map((colors, row) => (
         '<div class="note-color-row">' + colors.map((color, col) => {
           const name = options.colorsName[row][col];
           return `<button type="button" class="${classes.swatch}" style="background-color:${color}"` +
@@ -201,47 +208,53 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
       )).join(''));
 
       if (options.tooltip ?? style.swatchTooltips) {
-        style.addSwatchTooltips($node, options.container || editorOptions.container);
+        style.addSwatchTooltips(node, options.container || editorOptions.container);
       }
     }),
 
     button: renderer.create<ButtonOptions>(
       `<button type="button" class="${classes.button}" tabindex="-1"></button>`,
-      ($node, options = {}) => {
+      (node, options = {}) => {
         const isToggle = options.data?.toggle === 'dropdown';
         const container = options.container || editorOptions.container;
         // Lite: a click hides the tooltip before the dropdown stops the event.
         if (options.tooltip) {
-          style.addTooltip($node, options.tooltip, container, isToggle);
+          style.addTooltip(node, options.tooltip, container, isToggle);
         }
         if (isToggle) {
-          $node.attr('aria-expanded', 'false');
-          style.addDropdown?.($node, container);
+          node.setAttribute('aria-expanded', 'false');
+          style.addDropdown?.(node, container);
         }
         if (options.codeviewButton || options.codeviewKeepButton) {
-          $node.addClass('note-codeview-keep');
+          node.classList.add('note-codeview-keep');
         }
       }
     ),
 
     toggleBtn($btn, isEnable) {
-      $btn.toggleClass('disabled', !isEnable);
-      // jQuery 4 would write "true" for a boolean
-      $btn.attr('disabled', isEnable ? null : 'disabled');
-      $btn.closest('.note-toolbar').each((idx, toolbar) => updateTabStop($(toolbar)));
+      const buttons = Array.from($btn);
+      buttons.forEach((button) => {
+        button.classList.toggle('disabled', !isEnable);
+        setAttribute(button, 'disabled', isEnable ? null : 'disabled');
+      });
+      const toolbars = buttons.map((button) => button.closest('.note-toolbar'));
+      new Set(toolbars).forEach((toolbar) => toolbar && updateTabStop([toolbar]));
     },
 
-    updateTabStop,
+    updateTabStop: ($toolbar) => updateTabStop(Array.from($toolbar)),
 
     toggleBtnActive($btn, isActive) {
-      $btn.toggleClass('active', isActive)
-        .attr('aria-pressed', (idx) => String($btn.eq(idx).hasClass('active')));
+      // whatever is not a boolean switches the state
+      const force = typeof isActive === 'boolean' ? isActive : undefined;
+      Array.from($btn).forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.classList.toggle('active', force)));
+      });
     },
 
-    onDialogShown: ($dialog, handler) => style.onModal($dialog, 'shown', handler),
-    onDialogHidden: ($dialog, handler) => style.onModal($dialog, 'hidden', handler),
-    showDialog: ($dialog) => style.toggleModal($dialog, 'show'),
-    hideDialog: ($dialog) => style.toggleModal($dialog, 'hide'),
+    onDialogShown: ($dialog, handler) => style.onModal(Array.from($dialog), 'shown', handler),
+    onDialogHidden: ($dialog, handler) => style.onModal(Array.from($dialog), 'hidden', handler),
+    showDialog: ($dialog) => style.toggleModal(Array.from($dialog), 'show'),
+    hideDialog: ($dialog) => style.toggleModal(Array.from($dialog), 'hide'),
 
     createLayout($note) {
       const $editor = (editorOptions.airMode
@@ -251,23 +264,29 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
           : editor([toolbar(), editingArea([codable(), editable()]), statusbar()])
       ).render();
 
-      $editor.insertAfter($note);
+      const editorNode = $editor[0];
+      const find = (selector: string) => getHost().wrap(editorNode.querySelectorAll<HTMLElement>(selector));
+
+      const note = $note[$note.length - 1];
+      note?.parentNode?.insertBefore(editorNode, note.nextSibling);
 
       return {
         note: $note,
         editor: $editor,
-        toolbar: $editor.find('.note-toolbar'),
-        editingArea: $editor.find('.note-editing-area'),
-        editable: $editor.find('.note-editable'),
-        codable: $editor.find('.note-codable'),
-        statusbar: $editor.find('.note-statusbar'),
+        toolbar: find('.note-toolbar'),
+        editingArea: find('.note-editing-area'),
+        editable: find('.note-editable'),
+        codable: find('.note-codable'),
+        statusbar: find('.note-statusbar'),
       };
     },
 
     removeLayout($note, layoutInfo) {
-      $note.html(layoutInfo.editable.html());
-      layoutInfo.editor.remove();
-      $note.show();
+      const notes = Array.from($note);
+      const markup = layoutInfo.editable[0]?.innerHTML;
+      notes.forEach((note) => getHost().setContents(note, markup));
+      discard(Array.from(layoutInfo.editor));
+      notes.forEach((note) => getHost().show(note));
     },
   });
 }
