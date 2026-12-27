@@ -1,7 +1,7 @@
 import { discard } from '../core/contents';
 import { setStyles } from '../core/css';
 import { heightOf, offsetOf, outerHeightOf, widthOf } from '../core/geometry';
-import { appendTo, find } from '../elements';
+import { find } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, Settings, UI } from '../types';
@@ -72,7 +72,7 @@ export default class Toolbar {
     }
 
     if (this.options.toolbarContainer) {
-      appendTo(this.$toolbar, this.options.toolbarContainer);
+      getHost().appendTo(this.$toolbar, this.options.toolbarContainer);
     }
 
     this.changeContainer(false);
@@ -150,7 +150,7 @@ export default class Toolbar {
       Array.from(this.$toolbar).forEach((toolbar) => toolbar !== first && editor.insertBefore(toolbar, first));
     } else {
       if (this.options.toolbarContainer) {
-        appendTo(this.$toolbar, this.options.toolbarContainer);
+        getHost().appendTo(this.$toolbar, this.options.toolbarContainer);
       }
     }
     if (this.options.followingToolbar) {

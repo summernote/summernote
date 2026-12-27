@@ -53,6 +53,8 @@ export interface Host {
   setContents(targets: Targets, contents: Contents): void;
   /** Moves the contents to the end. If there are several targets, all but the last get a copy. */
   append(targets: Targets, contents: Contents): void;
+  /** The same for elements. Returns all that is there now, with the copies. */
+  appendTo($node: JQuery, target: Wrappable): JQuery;
   /** Removes what runs scripts when setContents() gets the markup. See jquery/disarm.ts. */
   disarm(markup: string, isForbidden: IsForbidden): string;
 

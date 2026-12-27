@@ -3,7 +3,7 @@ import dom from '../core/dom';
 import { discard } from '../core/contents';
 import { hide } from '../core/css';
 import { offsetOf, type Offset } from '../core/geometry';
-import { appendTo, find, offsetOfContainer, setAllStyles } from '../elements';
+import { find, offsetOfContainer, setAllStyles } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, Settings, UI } from '../types';
@@ -49,7 +49,7 @@ export default class ImagePopover {
   }
 
   initialize(): void {
-    this.$popover = appendTo(this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-image-popover',
     }).render(), this.options.container);
     const $content = find(this.$popover, '.popover-content,.note-popover-content');

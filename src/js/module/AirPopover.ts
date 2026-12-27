@@ -3,7 +3,7 @@ import func from '../core/func';
 import { discard } from '../core/contents';
 import { hide } from '../core/css';
 import { getHost } from '../host';
-import { appendTo, find, offsetOfContainer, setAllStyles } from '../elements';
+import { find, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';
@@ -80,7 +80,7 @@ export default class AirPopover {
   }
 
   initialize(): void {
-    this.$popover = appendTo(this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-air-popover',
     }).render(), this.options.container);
     const $content = find(this.$popover, '.popover-content,.note-popover-content');

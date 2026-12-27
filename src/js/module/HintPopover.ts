@@ -6,7 +6,7 @@ import { hide, show } from '../core/css';
 import { innerHeightOf, isVisible, outerHeightOf } from '../core/geometry';
 import { createElementFrom } from '../core/markup';
 import { getHost } from '../host';
-import { appendTo, find, findAll, offsetOfContainer, setAllStyles } from '../elements';
+import { find, findAll, offsetOfContainer, setAllStyles } from '../elements';
 import range from '../core/range';
 import key from '../core/key';
 import type Context from '../Context';
@@ -73,7 +73,7 @@ export default class HintPopover {
   initialize(): void {
     this.lastWordRange = null;
     this.matchingWord = null;
-    this.$popover = appendTo(this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-hint-popover',
       hideArrow: true,
       direction: '',
@@ -267,7 +267,7 @@ export default class HintPopover {
           this.lastWordRange = wordRange;
           this.hints.forEach((hint, idx) => {
             if (matchOf(hint).test(keyword)) {
-              appendTo(this.createGroup(idx, keyword), this.$content);
+              getHost().appendTo(this.createGroup(idx, keyword), this.$content);
             }
           });
           // select first .note-hint-item

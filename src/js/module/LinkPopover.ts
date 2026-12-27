@@ -5,7 +5,7 @@ import { hide } from '../core/css';
 import { belowOf } from '../core/geometry';
 import { parseMarkup } from '../core/markup';
 import { getHost } from '../host';
-import { appendTo, find, findAll, offsetOfContainer, setAllStyles } from '../elements';
+import { find, findAll, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';
@@ -46,7 +46,7 @@ export default class LinkPopover {
   }
 
   initialize(): void {
-    this.$popover = appendTo(this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-link-popover',
       callback: ($node) => {
         findAll($node, '.popover-content,.note-popover-content').forEach((content) => {

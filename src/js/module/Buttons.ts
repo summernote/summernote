@@ -4,7 +4,7 @@ import env from '../core/env';
 import { addClass, setAttribute } from '../core/attributes';
 import { setStyle, setStyles } from '../core/css';
 import { offsetOf } from '../core/geometry';
-import { appendTo, find, findAll } from '../elements';
+import { find, findAll } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { ButtonOptions, Component, LangInfo, Settings, StyleTag, ToolbarGroup, UI } from '../types';
@@ -897,7 +897,7 @@ export default class Buttons {
           getHost().append($group[0], typeof btn === 'function' ? btn(this.context) : btn);
         }
       }
-      appendTo($group, $container);
+      getHost().appendTo($group, $container);
     }
   }
 

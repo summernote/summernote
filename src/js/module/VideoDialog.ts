@@ -2,7 +2,7 @@ import env from '../core/env';
 import key from '../core/key';
 import { discard } from '../core/contents';
 import { createElementFrom } from '../core/markup';
-import { appendTo, find, getValue } from '../elements';
+import { find, getValue } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';
@@ -51,7 +51,7 @@ export default class VideoDialog {
       footer: footer,
       lang: this.lang,
     }).render();
-    this.$dialog = appendTo($dialog, $container);
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {

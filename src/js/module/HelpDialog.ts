@@ -2,7 +2,6 @@ import env from '../core/env';
 import { discard } from '../core/contents';
 import { setStyles } from '../core/css';
 import { createElementFrom } from '../core/markup';
-import { appendTo } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';
@@ -50,7 +49,7 @@ export default class HelpDialog {
         });
       },
     }).render();
-    this.$dialog = appendTo($dialog, $container);
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {

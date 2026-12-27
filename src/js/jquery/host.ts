@@ -38,6 +38,7 @@ const host: Host = {
 
   setContents: (targets, contents: Contents) => void wrap(targets).html(contents as JQuery.htmlString),
   append: (targets, contents: Contents) => void wrap(targets).append(contents as JQuery.htmlString),
+  appendTo: ($node, target) => $node.appendTo(wrap(target)),
   disarm,
 
   hide: (element) => void wrap(element).hide(),

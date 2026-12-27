@@ -5,7 +5,7 @@ import { discard } from '../core/contents';
 import { getStyle, hide } from '../core/css';
 import { belowOf } from '../core/geometry';
 import { getHost } from '../host';
-import { appendTo, find, offsetOfContainer, setAllStyles } from '../elements';
+import { find, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
 import type Editor from './Editor';
 import type { EventHandler, Settings, UI } from '../types';
@@ -51,7 +51,7 @@ export default class TablePopover {
   }
 
   initialize(): void {
-    this.$popover = appendTo(this.ui.popover({
+    this.$popover = getHost().appendTo(this.ui.popover({
       className: 'note-table-popover',
     }).render(), this.options.container);
     const $content = find(this.$popover, '.popover-content,.note-popover-content');

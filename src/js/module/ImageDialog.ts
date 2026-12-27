@@ -1,7 +1,7 @@
 import env from '../core/env';
 import key from '../core/key';
 import { discard, setValue } from '../core/contents';
-import { appendTo, find, getValue, setValues } from '../elements';
+import { find, getValue, setValues } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';
@@ -56,7 +56,7 @@ export default class ImageDialog {
       footer: footer,
       lang: this.lang,
     }).render();
-    this.$dialog = appendTo($dialog, $container);
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {

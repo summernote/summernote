@@ -22,14 +22,6 @@ export function findAll(roots: ArrayLike<Element>, selector: string): HTMLElemen
 /** The same as sites get them, also if there are none. */
 export const find = (roots: ArrayLike<Element>, selector: string): JQuery => getHost().wrap(findAll(roots, selector));
 
-/** Appends to every target, with copies for all but the last. Returns what is there now. */
-export function appendTo($node: JQuery, target: Settings['container'] | undefined): JQuery {
-  const host = getHost();
-  const $targets = host.wrap(target);
-  host.append($targets, $node);
-  return $targets.length === 1 ? $node : host.wrap(Array.from($targets, (element) => element.lastElementChild!));
-}
-
 export function setAllStyles(elements: ArrayLike<HTMLElement>, styles: Record<string, string | number>): void {
   Array.from(elements).forEach((element) => setStyles(element, styles));
 }

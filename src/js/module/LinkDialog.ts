@@ -2,7 +2,7 @@ import env from '../core/env';
 import key from '../core/key';
 import func from '../core/func';
 import { discard } from '../core/contents';
-import { appendTo, find, getValue, setValues } from '../elements';
+import { find, getValue, setValues } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
@@ -76,7 +76,7 @@ export default class LinkDialog {
       footer: footer,
       lang: this.lang,
     }).render();
-    this.$dialog = appendTo($dialog, $container);
+    this.$dialog = getHost().appendTo($dialog, $container);
   }
 
   destroy(): void {
