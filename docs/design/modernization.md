@@ -96,7 +96,9 @@ What to know when more code moves:
 - `dom.isEditable`, `dom.isControlSizing` and `range.scrollIntoView` take jQuery
   objects too. They unwrap them without needing jQuery.
 - `.html('<tr>')` keeps the row, but `innerHTML` of a `<div>` drops it. Use
-  `parseMarkup()`, which parses in a `<template>`.
+  `parseMarkup()`, which parses into a `<template>` that belongs to the page. In
+  the document of a template or of `createHTMLDocument()` there are no scripts,
+  so the text in a `<noscript>` becomes elements, and there is no quirks mode.
 - `.html()` runs the scripts of an element that is in the page. `innerHTML` and
   `parseMarkup()` do not, which is safer. Undo did it in rare cases up to
   v0.10.1. `codeview` and `editor.code` still use `.html()`.

@@ -23,12 +23,12 @@ const contentTypes = {
   '.eot': 'application/vnd.ms-fontobject',
 };
 
-function pageHtml({ file, css, js }) {
+function pageHtml({ file, css, js }, isQuirky) {
   const styleTag = (href) => `<link rel="stylesheet" href="/${href}">`;
   const scriptTag = (src) => `<script src="/${src}"></script>`;
 
   return [
-    '<!DOCTYPE html>',
+    isQuirky ? '' : '<!DOCTYPE html>',
     '<html lang="en">',
     '<head>',
     '<meta charset="utf-8">',
@@ -50,8 +50,9 @@ function pageHtml({ file, css, js }) {
  *
  * @param {import('@playwright/test').BrowserContext} context
  * @param {Object} style - an entry of `styles`
+ * @param {Boolean} [isQuirky] - leave out the doctype, as old sites do
  */
-export async function serve(context, style) {
+export async function serve(context, style, isQuirky = false) {
   await context.route('**/*', async(route) => {
     const url = new URL(route.request().url());
 
@@ -59,7 +60,7 @@ export async function serve(context, style) {
       return route.abort('blockedbyclient');
     }
     if (url.pathname === '/') {
-      return route.fulfill({ contentType: 'text/html', body: pageHtml(style) });
+      return route.fulfill({ contentType: 'text/html', body: pageHtml(style, isQuirky) });
     }
 
     const file = path.join(root, decodeURIComponent(url.pathname));

@@ -1,5 +1,3 @@
-import { parseMarkup } from './markup';
-
 type Release = (elements: Element[]) => void;
 
 let release: Release | null = null;
@@ -24,6 +22,5 @@ export function discard(nodes: Node[]): void {
 /** Replace all that is in the element. Scripts in the markup do not run. */
 export function setContents(element: Element, markup: string): void {
   release?.(Array.from(element.querySelectorAll('*')));
-  element.textContent = '';
-  element.appendChild(parseMarkup(markup));
+  element.innerHTML = markup;
 }

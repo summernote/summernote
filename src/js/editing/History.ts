@@ -102,6 +102,11 @@ function patch(root: HTMLElement, from: string, to: string): boolean {
   // In a document of its own nothing runs or loads before the markup is known
   // to be parsed as it is written.
   const markup = to.slice(left, to.length - right);
+  // It has no scripts, so what is text in a <noscript> of the page would become
+  // elements, which may load something and run handlers.
+  if (parent.nodeName === 'NOSCRIPT' || /<noscript/i.test(markup)) {
+    return false;
+  }
   const holder = document.implementation.createHTMLDocument('').importNode(parent, false);
   holder.innerHTML = markup;
   if (holder.innerHTML !== markup) {
