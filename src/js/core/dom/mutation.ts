@@ -1,4 +1,5 @@
 import lists from '../lists';
+import { createElementFrom } from '../markup';
 import { blankHTML, isEditable, isLi, isList, isVoid, nodeLength } from './predicates';
 import type { MaybeNode, NodePredicate, TagElement } from './predicates';
 
@@ -17,12 +18,12 @@ export function paddingBlankHTML(node: Node) {
 /**
  * wrap node with new tag.
  *
- * @param wrapperName - tagName of wrapper
+ * @param wrapperName - tagName of wrapper, which plugins may give attributes: 'span class="a"'
  * @return wrapper
  */
 export function wrap<Name extends string>(node: Node, wrapperName: Name): TagElement<Name> {
   const parent = node.parentNode!;
-  const wrapper = create(wrapperName);
+  const wrapper = (/\s/.test(wrapperName) ? createElementFrom(`<${wrapperName}>`) : create(wrapperName)) as TagElement<Name>;
 
   parent.insertBefore(wrapper, node);
   wrapper.appendChild(node);

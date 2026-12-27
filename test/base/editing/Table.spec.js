@@ -34,7 +34,7 @@ describe('base:editing.Table', () => {
     });
 
     it.each([
-      [' table  striped table ', 'table striped'], [['table', 'striped'], 'table striped'],
+      [' table  striped table ', 'table striped'], [['table', 'striped'], 'table striped'], [() => 'table striped', 'table striped'],
     ])('should give the table the class names %j', (tableClassName, expected) => {
       expect(table.createTable(2, 1, { tableClassName }).outerHTML)
         .toBe(`<table class="${expected}"><tbody><tr><td><br></td><td><br></td></tr></tbody></table>`);
