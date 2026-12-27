@@ -582,6 +582,17 @@ export default class Table {
     return listCells(grid, getArea(grid, cells)).length === cells.length;
   }
 
+  /**
+   * Whether a cell touches an outer edge of its table.
+   *
+   * @param isEnd - the last row, else the first one
+   */
+  isInEdgeRow(cell: HTMLTableCellElement, isEnd: boolean): boolean {
+    const grid = createGrid(cell.closest('table')!);
+    const area = getArea(grid, [cell]);
+    return isEnd ? area.bottom === grid.length - 1 : area.top === 0;
+  }
+
   /** Create a table of the given cells, which form a rectangle. */
   copyCells(cells: HTMLTableCellElement[]): HTMLTableElement {
     const table = cells[0].closest('table')!;

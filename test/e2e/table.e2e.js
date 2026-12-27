@@ -349,3 +349,94 @@ for (const style of Object.keys(styles)) {
     await editor.expectHtml(merged);
   });
 }
+
+test.describe('leaving a table', () => {
+  const only = table(row('aa', 'bb'), row('cc', 'dd'));
+
+  for (const [key, from, expected] of [
+    ['ArrowDown', 'cc', `${only}<p>x</p>`],
+    ['ArrowDown', 'dd', `${only}<p>x</p>`],
+    ['ArrowRight', 'dd', `${only}<p>x</p>`],
+    ['ArrowUp', 'bb', `<p>x</p>${only}`],
+    ['ArrowLeft', 'aa', `<p>x</p>${only}`],
+  ]) {
+    test(`${key} from ${from}`, async({ editor }) => {
+      await editor.open({ html: only });
+      await cell(editor, from).click();
+      // the click was behind the two letters
+      await editor.press(...(key === 'ArrowLeft' ? [key, key, key] : [key]));
+      await editor.type('x');
+      await editor.expectHtml(expected);
+      await editor.undo();
+      await editor.expectHtml(only);
+    });
+  }
+
+  test('a paragraph that stays empty is removed', async({ editor }) => {
+    await editor.open({ html: only, record: ['onChange'] });
+    await cell(editor, 'dd').click();
+    await editor.press('ArrowDown');
+    await editor.expectHtml(`${only}<p><br></p>`);
+    await editor.press('ArrowUp');
+    await editor.expectHtml(only);
+    expect(await editor.calls('onChange')).toEqual([]);
+  });
+
+  test('a click below the table', async({ editor }) => {
+    await editor.open({ html: only, options: { height: 300 } });
+    const area = await editor.editable.boundingBox();
+    await editor.page.mouse.click(area.x + 50, area.y + area.height - 20);
+    await editor.type('x');
+    await editor.expectHtml(`${only}<p>x</p>`);
+  });
+
+  test('arrows move within the table and its lines first', async({ editor }) => {
+    await editor.open({ html: table(row('one<br>two', 'bb'), row('cc', 'dd<br>ee')) });
+    const html = await editor.html();
+    await cell(editor, 'one').click({ position: { x: 14, y: 14 } });
+    await editor.press('ArrowDown', 'ArrowDown');
+    await editor.expectHtml(html);
+    await cell(editor, 'dd').click({ position: { x: 14, y: 14 } });
+    await editor.press('ArrowDown');
+    await editor.expectHtml(html);
+    await editor.press('ArrowDown');
+    await editor.expectHtml(`${html}<p><br></p>`);
+  });
+
+  test('arrows follow the direction from right to left', async({ editor }) => {
+    const rtl = only.replace('<table', '<table dir="rtl"').replace('dd', '\u05d0\u05d1');
+    await editor.open({ html: rtl });
+    await cell(editor, '\u05d0\u05d1').click({ position: { x: 3, y: 14 } });
+    await editor.press('ArrowLeft');
+    await editor.type('x');
+    await expect(editor.editable.locator('p')).toHaveText(['x']);
+    await expect(editor.editable.locator('table + p')).toHaveCount(1);
+  });
+
+  test('nothing is added while there is text after the table', async({ editor }) => {
+    await editor.open({ html: grid });
+    await cell(editor, 'ff').click();
+    await editor.press('ArrowDown');
+    await editor.expectHtml(grid);
+    await editor.type('x');
+    await expect(editor.editable.locator('p').last()).toHaveText(/x/);
+  });
+
+  test('Backspace behind a table keeps the text out of it', async({ editor }) => {
+    await editor.open({ html: grid });
+    await editor.editable.locator('p').last().click({ position: { x: 1, y: 8 } });
+    await editor.press('Backspace');
+    await editor.expectHtml(grid);
+    await editor.type('x');
+    await expect(cell(editor, 'ff')).toHaveText('ffx');
+  });
+
+  test('Backspace removes an empty paragraph behind a table', async({ editor }) => {
+    await editor.open({ html: `${only}<p><br></p>` });
+    await editor.editable.locator('p').click();
+    await editor.press('Backspace');
+    await editor.expectHtml(only);
+    await editor.undo();
+    await editor.expectHtml(`${only}<p><br></p>`);
+  });
+});

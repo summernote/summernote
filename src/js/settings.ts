@@ -28,6 +28,7 @@ import HelpDialog from './module/HelpDialog';
 import AirPopover from './module/AirPopover';
 import HintPopover from './module/HintPopover';
 import CellSelection from './module/CellSelection';
+import TableCaret from './module/TableCaret';
 import type { Settings } from './types';
 
 $.summernote = $.extend($.summernote, {
@@ -68,6 +69,7 @@ $.summernote = $.extend($.summernote, {
       'airPopover': AirPopover,
       // behind the modules whose popovers it shows, and that end a key or a click
       'cellSelection': CellSelection,
+      'tableCaret': TableCaret,
     },
 
     buttons: {},
