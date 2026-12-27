@@ -53,6 +53,19 @@ describe('Fullscreen', () => {
     expect(heights).to.deep.equal([height, '150px']);
   });
 
+  it('should keep the fullscreen height when leaving code view', () => {
+    const { editor, editable } = context.layoutInfo;
+    editor.appendTo('body');
+    fullscreen.toggle();
+    const height = editable[0].style.height;
+    context.invoke('codeview.activate');
+    context.invoke('codeview.deactivate');
+    const restoredHeight = editable[0].style.height;
+    fullscreen.toggle();
+    editor.remove();
+    expect(restoredHeight).to.equal(height);
+  });
+
   it('should restore the height while the code view is active', () => {
     const { editor, editable } = context.layoutInfo;
     editor.appendTo('body');

@@ -221,7 +221,10 @@ export default class CodeView {
     const isChange = this.$editable.html() !== value;
 
     this.$editable.html(value);
-    this.$editable.height(this.options.height ? this.$codable.height()! : 'auto');
+    // Fullscreen sizes both panes, even while the editable is hidden.
+    if (!this.context.invoke('fullscreen.isFullscreen')) {
+      this.$editable.height(this.options.height ? this.$codable.height()! : 'auto');
+    }
     this.$editor.removeClass('codeview');
 
     if (isChange) {
