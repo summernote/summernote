@@ -18,6 +18,8 @@
 - Undo has a separate step for `code(html)`, the code view, AutoLink, AutoReplace, a hint and resizing an image. AutoReplace now fires `change`, and all of these fire `before.command`.
 - Undo replaces only the nodes that changed, instead of all of them.
 - Turning off a list affects only the selected items. A new list next to one of the other kind no longer joins it. With `tabDisable: false`, Tab and Shift+Tab at the start of a list item change its level instead of inserting spaces.
+- Indenting the first item of a list does nothing, as there is no item to nest it into. It used to add an empty item around it. Items selected together with it in the same list stay as well, and `change` does not fire if nothing moved.
+- `font-size` in `currentStyle()` can be a fraction, with up to three decimals. The line height in the toolbar is computed with the real font size, so it can differ by 0.1, and by more for sizes in pt, rem, em or %.
 - Dragging over cells of a table selects the cells instead of their text. The popover of a table has two more buttons: if you set `popover.table`, add `['merge', ['mergeCells', 'splitCell']]` to get them.
 - The lite build grows from 44 KB to 63 KB (gzip).
 - The code points of some icons in the font changed. Use the `note-icon-*` classes instead of the code points.
@@ -36,6 +38,9 @@
 - #4640, #4668, #4784: Fix errors, invalid HTML and lost carets when editing nested lists (@hackerwins)
 - #4761: Nest list items with Tab, if `tabDisable` is `false` (@hackerwins)
 - #4713, #4733, #4790, #4807: Fix lost formats, split links and leftover styles when formatting and joining text (@hackerwins)
+- #4786: Paste a line that was copied with a triple click without an empty line behind it (@hackerwins)
+- #4749, #4782: Keep the fraction of font sizes such as 10.5pt and 1.25vw (@joelamos)
+- #4791: Fix the empty item when indenting the first item of a list (@mondjunge)
 - #1759: Fix an error of AutoLink when the text changed since the key was pressed (@hackerwins)
 - Name the code view, the color pickers, and the toolbar buttons without tooltips for screen readers (@hackerwins)
 - Let Tab leave the editor when `maxTextLength` is reached (@hackerwins)

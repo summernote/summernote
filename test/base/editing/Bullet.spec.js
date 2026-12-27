@@ -30,8 +30,8 @@ describe('Bullet', () => {
         .replace('one</li>\n<li>two</li>', 'one<ul><li>two</li></ul></li>\n'));
     });
 
-    it('should ignore whitespace before the first item', () => {
-      expect(indent('<ul>\n<li>one</li>\n</ul>', 'one')).toBe('<ul>\n<li><ul><li>one</li></ul></li>\n</ul>');
+    it('should leave the first item despite whitespace before it', () => {
+      expect(indent('<ul>\n<li>one</li>\n</ul>', 'one')).toBe('<ul>\n<li>one</li>\n</ul>');
     });
 
     it('should append to the list of the previous item despite whitespace', () => {
@@ -147,6 +147,28 @@ describe('Bullet', () => {
     ['indent', 'move an item with paragraphs in it', '<ul><li><p>a</p></li><li><p>|b</p></li></ul>', '<ul><li><p>a</p><ul><li><p>|b</p></li></ul></li></ul>'],
     ['indent', 'move an item behind a list right in the list', '<ul><li>a</li><ul><li>b</li></ul><li>|c</li></ul>', '<ul><li>a<ul><li>b</li><li>|c</li></ul></li></ul>'],
     ['indent', 'indent paragraphs and items', '<ul><li>a</li><li>|b</li></ul><p>c|</p>', '<ul><li>a<ul><li>|b</li></ul></li></ul><p style="margin-left: 25px;">c|</p>'],
+    ['indent', 'add an item to a list right in the list before it', '<ul><ul><li>a</li></ul><li>|b</li></ul>', '<ul><ul><li>a</li><li>|b</li></ul></ul>'],
+
+    // indent without an item to nest into
+    ...[
+      ['the only item', '<ul><li>|a</li></ul>'],
+      ['the first item of an ordered list', '<ol><li>|a</li><li>b</li></ol>'],
+      ['the first item with its sublist', '<ul><li>|a<ul><li>b|</li></ul></li><li>c</li></ul>'],
+      ['the first nested item', '<ul><li>a<ol><li>|b</li><li>c</li></ol></li></ul>'],
+      ['the first item with paragraphs in it', '<ul><li><p>|a</p><p>b|</p></li><li><p>c</p></li></ul>'],
+      ['the first item in a list right in a list', '<ul><li>a</li><ul><li>|b</li></ul></ul>'],
+      ['the first item in a cell', '<table><tbody><tr><td><ul><li>|a</li></ul></td></tr></tbody></table>'],
+      ['the first item and the ones selected with it', '<ul><li>|a</li><li>b</li><li>c|</li><li>d</li></ul>'],
+      ['the first nested item and the next one of its parent', '<ul><li>a<ul><li>|b</li></ul></li><li>c|</li></ul>'],
+      ['the item in an empty one', '<ul><li>a</li><li><ul><li>|b</li></ul></li></ul>'],
+      ['two lists', '<ul><li>|a</li></ul><ol><li>b|</li></ol>'],
+    ].map(([name, html]) => ['indent', `leave ${name}`, html, html]),
+    [
+      'indent', 'treat each of two lists on its own',
+      '<ul><li>a</li><li>|b</li></ul><ol><li>c</li><li>d|</li></ol>',
+      '<ul><li>a<ul><li>|b</li></ul></li></ul><ol><li>c</li><li>d|</li></ol>',
+    ],
+    ['indent', 'indent a paragraph next to a list that stays', '<p>|a</p><ul><li>b|</li></ul>', '<p style="margin-left: 25px;">|a</p><ul><li>b|</li></ul>'],
 
     // outdent
     ['outdent', 'keep the order of nested items', '<ul><li>a<ul><li>|b</li><li>c|</li><li>d</li></ul></li></ul>', '<ul><li>a</li><li>|b</li><li>c|<ul><li>d</li></ul></li></ul>'],
@@ -158,6 +180,12 @@ describe('Bullet', () => {
       '<ol><li>a</li><li>|b<ol><li>c</li><li>d</li></ol></li></ol>',
     ],
     ['outdent', 'keep the text after a sublist in its place', '<ul><li>a<ul><li>|b</li></ul>c</li></ul>', '<ul><li>a</li><li>|b<br>c</li></ul>'],
+    ['outdent', 'remove an empty item around the first one', '<ul><li><ul><li>|a</li></ul></li></ul>', '<ul><li>|a</li></ul>'],
+    [
+      'outdent', 'remove an empty item around several',
+      '<ol><li><ol><li>|a</li><li>b</li></ol></li><li>c</li></ol>',
+      '<ol><li>|a<ol><li>b</li></ol></li><li>c</li></ol>',
+    ],
   ].forEach(([command, name, html, expected]) => {
     it(`${command} should ${name}`, () => {
       expect(run(command, html)).toBe(expected);

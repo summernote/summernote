@@ -137,6 +137,48 @@ test.describe('toolbar', () => {
   });
 });
 
+test.describe('indent', () => {
+  const button = (editor) => editor.page.locator('.note-btn:has(.note-icon-align-indent)').first();
+
+  test('leaves the first item and keeps the selection', async({ editor }) => {
+    const html = '<ul><li>one</li><li>two</li></ul>';
+    await editor.open({ html, record: ['onChange'], options: { toolbar: [['para', ['indent', 'outdent']]] } });
+    await selectText(editor, 'one', 'two');
+    const changes = (await editor.calls('onChange')).length;
+    await button(editor).click();
+    expect(await editor.html()).toBe(html);
+    expect(await editor.calls('onChange')).toHaveLength(changes);
+    expect(await editor.selectedText()).toMatch(/^one\s+two$/);
+  });
+
+  for (const [name, second, expected, count] of [
+    ['does nothing in selected cells with a first item each', '<ul><li>two</li></ul>', '<ul><li>two</li></ul>', 0],
+    ['reports a change in one of the selected cells', '<p>two</p>', '<p style="margin-left: 25px;">two</p>', 1],
+  ]) {
+    test(name, async({ editor }) => {
+      const table = (cell) => (
+        `<table><tbody><tr><td><ul><li>one</li></ul></td><td>${cell}</td></tr></tbody></table>`
+      );
+      await editor.open({
+        html: table(second), record: ['onChange'], options: { toolbar: [['para', ['indent', 'outdent']]] },
+      });
+      const cells = editor.editable.locator('td');
+      await cells.nth(0).hover();
+      await editor.page.mouse.down();
+      await cells.nth(1).hover();
+      await editor.page.mouse.up();
+      const changes = (await editor.calls('onChange')).length;
+      await button(editor).click();
+      const html = await editor.editable.locator('table').evaluate((node) => {
+        node.querySelectorAll('td').forEach((cell) => cell.removeAttribute('class'));
+        return node.outerHTML;
+      });
+      expect(html).toBe(table(expected));
+      expect(await editor.calls('onChange')).toHaveLength(changes + count);
+    });
+  }
+});
+
 test.describe('Tab without tabDisable', () => {
   test('nests an item at its start and moves it back', async({ editor }) => {
     await editor.open({ html: '<ul><li>one</li><li>two</li></ul>', options: { tabDisable: false } });
@@ -145,6 +187,29 @@ test.describe('Tab without tabDisable', () => {
     await editor.expectHtml('<ul><li>one<ul><li>two</li></ul></li></ul>');
     await editor.press('Shift+Tab');
     await editor.expectHtml('<ul><li>one</li><li>two</li></ul>');
+  });
+
+  test('leaves the first item, without an undo step', async({ editor }) => {
+    const html = '<ul><li>one</li><li>two</li></ul>';
+    await editor.open({ html, options: { tabDisable: false }, record: ['onChange'] });
+    await caretAt(editor, 'two');
+    await editor.press('Tab');
+    const nested = '<ul><li>one<ul><li>two</li></ul></li></ul>';
+    await editor.expectHtml(nested);
+    const changes = (await editor.calls('onChange')).length;
+
+    await caretAt(editor, 'one');
+    await editor.press('Tab');
+    await expect(editor.editable).toBeFocused();
+    expect(await editor.html()).toBe(nested);
+    expect(await editor.calls('onChange')).toHaveLength(changes);
+
+    await editor.type('-');
+    await editor.expectHtml(nested.replace('one', '-one'));
+    await editor.undo();
+    await editor.expectHtml(nested);
+    await editor.undo();
+    await editor.expectHtml(html);
   });
 
   test('inserts spaces elsewhere, also at the start of a styled line', async({ editor }) => {

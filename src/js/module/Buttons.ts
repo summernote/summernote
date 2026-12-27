@@ -929,8 +929,8 @@ export default class Buttons {
       const fontSize = styleInfo['font-size'];
       $cont.find('.dropdown-fontsize a').each((idx, item) => {
         const $item = $(item);
-        // always compare with string to avoid creating another func.
-        const isChecked = ($item.data('value') + '') === (fontSize + '');
+        // compare numbers, as an entry may be written like 2.0
+        const isChecked = Number($item.data('value')) === fontSize;
         $item.toggleClass('checked', isChecked);
       });
       this.showCurrent($cont.find('.note-current-fontsize'), this.lang.font.size, fontSize);
