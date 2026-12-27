@@ -704,7 +704,8 @@ export default class Editor {
     } else {
       this.lastRange = range.create(this.editable);
 
-      if ($(this.lastRange.sc as HTMLElement).closest('.note-editable').length === 0) {
+      // The selection may be outside, or in another editor of the page.
+      if (!this.editable.contains(this.lastRange.sc)) {
         this.lastRange = range.createFromBodyElement(this.editable);
       }
     }
