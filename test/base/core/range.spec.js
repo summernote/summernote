@@ -1,9 +1,28 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import $ from 'jquery';
 import dom from '@/js/core/dom';
 import range from '@/js/core/range';
 
 describe('base:core.range', () => {
+  it('should keep the caret in the pasted text when WebKit returns a range on the document', () => {
+    const text = $('<p>ab<font face="Impact">cd</font></p>').find('font')[0].firstChild;
+    const selection = vi.spyOn(document, 'getSelection').mockReturnValue({
+      rangeCount: 1,
+      isCollapsed: true,
+      anchorNode: text,
+      anchorOffset: 4,
+      getRangeAt: () => document.createRange(),
+    });
+    try {
+      const rng = range.create();
+      expect(rng.sc).toBe(text);
+      expect(rng.so).toBe(2);
+      expect(rng.isCollapsed()).toBe(true);
+    } finally {
+      selection.mockRestore();
+    }
+  });
+
   describe('nodes', () => {
     describe('1 depth', () => {
       var $para;
