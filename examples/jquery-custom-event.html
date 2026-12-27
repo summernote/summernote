@@ -26,6 +26,11 @@
         console.log('check enter key ');
       }).summernote({ height : 500 });
 
+      // The same events without jQuery. The arguments are in event.detail.
+      document.querySelector('.summernote').addEventListener('summernote.change', function(event) {
+        console.log(' changed content, without jQuery ', event.detail[0])
+      });
+
     });
   </script>
 </head>
@@ -53,6 +58,23 @@
       <div class="highlight highlight-javascript"><pre>$(<span class="pl-s1"><span class="pl-pds">"</span>.summernote<span class="pl-pds">"</span></span>).on(<span class="pl-s1"><span class="pl-pds">"</span>summernote.focus<span class="pl-pds">"</span></span>, <span class="pl-st">function</span>(<span class="pl-vpf">e</span>) {
   <span class="pl-c">// to do something</span>
 });</pre></div>
+
+      <h2>
+        <a name="user-content-without-jquery" class="anchor" href="#without-jquery" rel="noreferrer"><span class="octicon octicon-link"></span></a>without jquery</h2>
+
+      <div class="highlight highlight-javascript"><pre>element.addEventListener("summernote.focus", function(event) {
+  // to do something
+  // event.detail has the arguments that a handler of jQuery gets after the event,
+  // here the focus event of jQuery: event.detail[0]
+});</pre></div>
+
+      <ul>
+        <li>The events have the names of the list below. They bubble, so you can also listen on a parent or on the document.</li>
+        <li>The callback runs first, then the handlers of jQuery, then these.</li>
+        <li><code>event.preventDefault()</code> works for both kinds. To stop a key, call <code>event.detail[0].preventDefault()</code> in <code>summernote.keydown</code>. <code>stopPropagation()</code> only stops listeners of the same kind.</li>
+        <li>Remove these listeners yourself. <code>destroy</code> leaves them, also in the lite style, where it removes the handlers of jQuery.</li>
+        <li>An event that you trigger yourself reaches only listeners of its own kind: <code>.trigger()</code> those of jQuery, <code>dispatchEvent()</code> these.</li>
+      </ul>
 
       <h1>
         <a name="user-content-event-list" class="anchor" href="#event-list" rel="noreferrer"><span class="octicon octicon-link"></span></a>Event List</h1>

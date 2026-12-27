@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import env from '../core/env';
 import lists from '../core/lists';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import type Context from '../Context';
 import type Editor from './Editor';
 import type { EventHandler, Settings, UI } from '../types';
@@ -17,7 +17,7 @@ export default class TablePopover {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.options = context.options;
     this.onSelectionChange = () => this.updateButtons();
     this.events = {

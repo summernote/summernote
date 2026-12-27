@@ -21,7 +21,8 @@
 
       // ui has renders to build ui elements.
       //  - you can create a button with `ui.button`
-      var ui = $.summernote.ui;
+      // $.summernote.ui belongs to the last editor, and older versions have only that
+      var ui = context.ui || $.summernote.ui;
 
       // add hello button
       context.memo('button.hello', function() {

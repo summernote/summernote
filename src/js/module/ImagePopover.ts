@@ -19,7 +19,7 @@ export default class ImagePopover {
 
   constructor(context: Context) {
     this.context = context;
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
 
     this.editable = context.layoutInfo.editable[0];
     this.options = context.options;

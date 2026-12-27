@@ -1,6 +1,6 @@
 import $ from 'jquery';
 import lists from '../core/lists';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings, UI } from '../types';
@@ -15,7 +15,7 @@ export default class LinkPopover {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.options = context.options;
     this.events = {
       'summernote.keyup summernote.mouseup summernote.change summernote.scroll': () => {

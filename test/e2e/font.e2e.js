@@ -148,6 +148,7 @@ test.describe('font of the text to come', () => {
     await editor.paste();
     await expect(editor.editable).toHaveText('abcd');
     expect(await editor.html()).not.toContain(FILLER);
+    await expect(editor.toolbar.locator('.note-current-fontname')).toHaveText('Impact');
   });
 
   test('composes Hangul', async({ editor, page, context, browserName }) => {

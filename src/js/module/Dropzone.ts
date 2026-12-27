@@ -157,5 +157,6 @@ export default class Dropzone {
       this.$eventListener.off(key.slice(2).toLowerCase(), this.documentEventHandlers[key]);
     });
     this.documentEventHandlers = {};
+    this.$dropzone.remove();
   }
 }

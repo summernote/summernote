@@ -27,7 +27,7 @@
 
 .note-modal-header {
   padding: 10px 20px;
-  border: 1px solid #ededef;
+  border: 1px solid var(--note-border-color, #ededef);
 }
 
 .note-modal-body {
@@ -53,13 +53,13 @@
 }
 
 .note-modal-footer a {
-  color: #337ab7;
+  color: var(--note-primary-color, #337ab7);
   text-decoration: none
 }
 
 .note-modal-footer a:hover,
 .note-modal-footer a:focus {
-  color: #23527c;
+  color: var(--note-primary-color, #23527c);
   text-decoration: underline
 }
 
@@ -69,7 +69,7 @@
 
 .note-modal-title {
   font-size: 20px;
-  color: #42515f;
+  color: var(--note-color, #42515f);
   margin: 0;
   line-height: 1.4;
 }
@@ -112,7 +112,7 @@
     display: block;
     margin-top: 5px;
     margin-bottom: 10px;
-    color: #737373;
+    color: var(--note-muted-color, #737373);
   }
 
   .note-nav {
@@ -128,7 +128,7 @@
   .note-nav-link {
     display: block;
     padding: 0.5rem 1rem;
-    color: #007bff;
+    color: var(--note-primary-color, #007bff);
     text-decoration: none;
     background-color: transparent;
     -webkit-text-decoration-skip: objects;
@@ -136,16 +136,16 @@
 
   .note-nav-link:focus,
   .note-nav-link:hover {
-    color: #0056b3;
+    color: var(--note-primary-color, #0056b3);
     text-decoration: none;
   }
 
   .note-nav-link.disabled {
-    color: #868e96;
+    color: var(--note-muted-color, #868e96);
   }
 
   .note-nav-tabs {
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--note-border-color, #ddd);
   }
 
   .note-nav-tabs .note-nav-item {
@@ -160,19 +160,19 @@
 
   .note-nav-tabs .note-nav-link:focus,
   .note-nav-tabs .note-nav-link:hover {
-    border-color: #e9ecef #e9ecef #ddd;
+    border-color: var(--note-border-color, #e9ecef) var(--note-border-color, #e9ecef) var(--note-border-color, #ddd);
   }
 
   .note-nav-tabs .note-nav-link.disabled {
-    color: #868e96;
+    color: var(--note-muted-color, #868e96);
     background-color: transparent;
     border-color: transparent;
   }
 
   .note-nav-tabs .note-nav-item.show .note-nav-link {
-    color: #495057;
-    background-color: #fff;
-    border-color: #ddd #ddd #fff;
+    color: var(--note-color, #495057);
+    background-color: var(--note-bg, #fff);
+    border-color: var(--note-border-color, #ddd) var(--note-border-color, #ddd) var(--note-bg, #fff);
   }
 
   .note-tab-content {

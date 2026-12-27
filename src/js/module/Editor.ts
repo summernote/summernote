@@ -1,12 +1,11 @@
 import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
-import func from '../core/func';
 import lists from '../core/lists';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import range from '../core/range';
 import { isForbiddenLink } from '../core/disarm';
-import { readFileAsDataURL, createImage } from '../core/async';
+import { readFileAsDataURL, createImage } from '../jquery/async';
 import History from '../editing/History';
 import Style from '../editing/Style';
 import * as format from '../editing/Format';
@@ -67,6 +66,40 @@ const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const TEL_PATTERN = /^(\+?\d{1,3}[\s-]?)?(\d{1,4})[\s-]?(\d{1,4})[\s-]?(\d{1,4})$/;
 const URL_SCHEME_PATTERN = /^([A-Za-z][A-Za-z0-9+-.]*\:|#|\/)/;
 
+/** The selection of the browser, or null if it is not in the editable. */
+function getSelection(editable: HTMLElement): WrappedRange | null {
+  const rng = range.create();
+  return rng && editable.contains(rng.sc) && editable.contains(rng.ec) ? rng : null;
+}
+
+/**
+ * Make the selection the last range if it moved since that was set. It also
+ * moves without a key or mouse event in the editable. One that did not move is
+ * left alone, as the last range may have been set to something else since.
+ */
+function followSelection(editor: Editor) {
+  const rng = editor.hasFocus() ? getSelection(editor.editable) : null;
+  const last = editor.lastSelection;
+  if (rng && !(last && rng.sc === last.sc && rng.so === last.so && rng.ec === last.ec && rng.eo === last.eo)) {
+    editor.setLastRange(rng);
+  }
+}
+
+/**
+ * Set the focus for a command. If a field of a dropdown or of the page took the
+ * selection, or iOS dropped it, the browser would put the caret at the start.
+ */
+function focusSelection(editor: Editor) {
+  const { context, editable, lastRange: last } = editor;
+  if (last && editor.lastSelection && !editor.hasFocus() && !getSelection(editable) &&
+      editable.contains(last.sc) && editable.contains(last.ec) &&
+      !context.isDisabled() && !context.invoke('codeview.isActivated')) {
+    last.select();
+  }
+  editor.focus();
+  followSelection(editor);
+}
+
 /**
  * @class Editor
  */
@@ -79,6 +112,10 @@ export default class Editor {
   lang: LangInfo;
   editable: HTMLElement;
   lastRange: WrappedRange | null;
+  /** The selection of the browser in the editable when the last range was set. */
+  lastSelection: WrappedRange | null;
+  /** An object, as sites can call functions of a module by name. */
+  selectionListener: EventListenerObject;
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
   filler?: Node | null;
@@ -86,6 +123,8 @@ export default class Editor {
   cleanJoin?: (() => void) | null;
   /** Whether an input event comes from a command that triggers change itself. */
   isChangeTriggered?: boolean;
+  /** Runs while a change that the input event told about is still to be triggered. */
+  changeTimer: number | null;
 
   style: Style;
   table: Table;
@@ -150,7 +189,10 @@ export default class Editor {
 
     this.editable = this.$editable[0];
     this.lastRange = null;
+    this.lastSelection = null;
+    this.selectionListener = { handleEvent: () => followSelection(this) };
     this.snapshot = null;
+    this.changeTimer = null;
 
     this.style = new Style();
     this.table = new Table();
@@ -647,12 +689,10 @@ export default class Editor {
       this.$editable.html(dom.html(this.$note) || dom.emptyPara);
     }
 
-    const triggerChange = func.debounce(() => {
-      this.context.triggerEvent('change', this.history.html(), this.$editable);
-    }, 10);
     this.$editable.on(env.inputEventName, () => {
       if (!this.isChangeTriggered) {
-        triggerChange();
+        clearTimeout(this.changeTimer!);
+        this.changeTimer = window.setTimeout(() => this.flushChange(), 10);
       }
     });
 
@@ -664,7 +704,7 @@ export default class Editor {
 
     if (this.options.airMode) {
       if (this.options.overrideContextMenu) {
-        this.$editor.on('contextmenu', (event) => {
+        this.$editor.on('contextmenu.editor', (event) => {
           this.context.triggerEvent('contextmenu', event);
           return false;
         });
@@ -684,12 +724,28 @@ export default class Editor {
       }
     }
 
+    document.addEventListener('selectionchange', this.selectionListener);
+
     this.history.recordUndo();
     this.setLastRange();
   }
 
+  /**
+   * Trigger change now if it is still to come after an input event.
+   */
+  flushChange() {
+    if (this.changeTimer !== null) {
+      clearTimeout(this.changeTimer);
+      this.changeTimer = null;
+      this.context.triggerEvent('change', this.history.html(), this.$editable);
+    }
+  }
+
   destroy() {
+    this.flushChange();
+    document.removeEventListener('selectionchange', this.selectionListener);
     this.$editable.off();
+    this.$editor.off('.editor');
     this.history.destroy();
   }
 
@@ -812,6 +868,7 @@ export default class Editor {
         this.lastRange = range.createFromBodyElement(this.editable);
       }
     }
+    this.lastSelection = getSelection(this.editable);
   }
 
   getLastRange(ignored?: JQuery): WrappedRange;
@@ -875,11 +932,11 @@ export default class Editor {
    * @return {Object|Boolean} unfocus
    */
   currentStyle() {
-    let rng = range.create();
-    if (rng) {
-      rng = rng.normalize();
-    }
-    return rng ? this.style.current(rng) : this.style.fromNode(this.$editable);
+    const rng = range.create();
+    // WebKit may select the document itself, which has no style
+    return rng && rng.sc !== document
+      ? this.style.current(rng.normalize())
+      : this.style.fromNode(this.editable);
   }
 
   /**
@@ -889,7 +946,7 @@ export default class Editor {
    * @return {Object}
    */
   styleFromNode($node: JQuery) {
-    return this.style.fromNode($node);
+    return this.style.fromNode($node[0]);
   }
 
   /**
@@ -939,7 +996,7 @@ export default class Editor {
     document.execCommand('styleWithCSS', false, this.options.styleWithCSS as unknown as string);
 
     // keep focus on editable before command execution
-    this.focus();
+    focusSelection(this);
 
     // record what was typed since the last record, so that undoing the command
     // does not take it back as well

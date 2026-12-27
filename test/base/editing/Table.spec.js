@@ -33,6 +33,13 @@ describe('base:editing.Table', () => {
       expect(1).to.deep.equal(resultTable.rows[0].cells.length);
     });
 
+    it.each([
+      [' table  striped table ', 'table striped'], [['table', 'striped'], 'table striped'], [() => 'table striped', 'table striped'],
+    ])('should give the table the class names %j', (tableClassName, expected) => {
+      expect(table.createTable(2, 1, { tableClassName }).outerHTML)
+        .toBe(`<table class="${expected}"><tbody><tr><td><br></td><td><br></td></tr></tbody></table>`);
+    });
+
     it('should delete simple 1x1 table', () => {
       var $cont = $('<div class="note-editable"><table><tr><td>content</td></tr></table></div>');
       var $cell = $cont.find('td');

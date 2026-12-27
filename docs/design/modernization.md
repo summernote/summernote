@@ -1,13 +1,14 @@
 # Modernization
 
-Status: In progress. The editing part of the design is done, the jQuery part is
-not started.
+Status: In progress. Editing without `execCommand` is done, and `src/js/core` and
+`src/js/editing` work without jQuery, and so do six modules. The other modules,
+`Context` and the styles still use it.
 
 ## Problem
 
 Summernote is built on two things that are going away.
 
-- **jQuery.** Every layer uses it, including `src/js/core`, so the editor cannot
+- **jQuery.** Every layer used it, including `src/js/core`, so the editor cannot
   be used without it. Some calls no longer exist in jQuery 4.
 - **`document.execCommand`.** It is deprecated and its output differs between
   browsers. Bold, italic, alignment, colors, block format and unlink used it.
@@ -34,10 +35,12 @@ Replace the parts in place, behind the current API, and release as we go.
 
 1. **jQuery-free core.** Move `src/js/core`, then `src/js/editing`, then the
    modules to plain DOM APIs. Imports only go one way (core, editing, module),
-   so each layer can be finished before the next.
+   so each layer can be finished before the next. The first two are done, and
+   ESLint keeps them so. The modules are done in part, see "The modules".
+   `Context` and the UI are not.
 2. **jQuery adapter.** `$().summernote()` stays as a thin layer over the core. It
    keeps passing jQuery objects where callbacks, events and plugins get them
-   today.
+   today. See "The adapter".
 3. **TypeScript.** Done for all of `src` at once, as types only: without them,
    every file has the same code as before. Tests, languages and plugins stay
    JavaScript, and the published bundles do not change.
@@ -70,6 +73,108 @@ These still use `execCommand`, each for a reason:
   the DOM under the composition.
 - `insertText`, which types like the user does.
 
+### The adapter
+
+`src/js/jquery` holds what the public API needs jQuery for. It imports only the
+core. The core and `src/js/editing` never import it or name a type of jQuery, and
+get what they need from outside.
+
+| File | What it is for |
+| --- | --- |
+| `dom.ts` | `$.summernote.dom`: the core helpers, and `value`, `html`, `attachEvents`, `detachEvents` and `posFromPlaceholder`, which take jQuery objects or measure with it |
+| `async.ts` | `insertImage()` returns a promise of jQuery, with `.fail()` and `.done()` |
+| `accessibleName.ts` | Names the editing area after `$note` |
+| `disarm.ts` | Gives `core/disarm.ts` the parser of `.html()`. The check has to read markup like what renders it, so this stays while anything here or on a site uses `.html()` |
+| `events.ts` | Triggers an event for listeners of jQuery and of the browser, see "Events" |
+| `release.ts` | Drops handlers and data of nodes that are removed for good, as `.remove()` does and the browser does not |
+
+What to know when more code moves:
+
+- `$.summernote.dom` is the object of the core, not a copy. Sites change it, for
+  example `$.summernote.dom.emptyPara = '<div><br></div>'`, and commands have to
+  notice.
+- `dom.isEditable`, `dom.isControlSizing` and `range.scrollIntoView` take jQuery
+  objects too. They unwrap them without needing jQuery.
+- `.html('<tr>')` keeps the row, but `innerHTML` of a `<div>` drops it. Use
+  `parseMarkup()`, which parses into a `<template>` that belongs to the page. In
+  the document of a template or of `createHTMLDocument()` there are no scripts,
+  so the text in a `<noscript>` becomes elements, and there is no quirks mode.
+- `.html()` runs the scripts of an element that is in the page. `innerHTML` and
+  `parseMarkup()` do not, which is safer. Undo did it in rare cases up to
+  v0.10.1. `codeview` and `editor.code` still use `.html()`.
+- `.css()` adds `px` to numbers and works on detached nodes. `core/css.ts` does
+  both.
+
+The adapter stays as long as `$(el).summernote()` does: there is no plan to
+remove either. A build without jQuery would be another entry next to it, and
+only then can what is in the adapter be left out of a bundle.
+
+### Events
+
+`Context.triggerEvent('change')` calls `callbacks.onChange` and then
+`$note.trigger('summernote.change')`. To jQuery that is the event `summernote`
+with the namespace `change`, not an event with a dot in its name. So
+
+- it never reaches `note.addEventListener('summernote.change', ...)`, and
+- a native event named `summernote.change` never reaches
+  `$note.on('summernote.change', ...)`, which listens to `summernote` and looks
+  for a namespace that a native event does not have.
+
+Code without jQuery could not listen. `src/js/jquery/events.ts` connects them now.
+`triggerEvent()` calls the callback, then `$note.trigger()` as before, and then
+dispatches a `CustomEvent` with the same name on the note. Neither kind of
+listener hears the other event, for the reasons above, so there is nothing to
+filter. The rules, which `test/contract/events.spec.js` checks:
+
+- One `triggerEvent()` reaches the listeners of both kinds, each exactly once,
+  also if the event bubbles, if two editors are on a page, or if one is destroyed
+  and created again.
+- Handlers of jQuery get what they got before: the event and then the arguments,
+  in the same order, with jQuery objects where they were. Namespaces such as
+  `.on('summernote.change.myplugin')` and `.off('.myplugin')` keep working, and
+  so do `events` of modules and plugins.
+- Native listeners get the arguments in `event.detail`, an array.
+- The native event bubbles as the one of jQuery does, and can be cancelled.
+  `triggerEvent()` returns `false` if a listener of either kind prevented the
+  default, like `dispatchEvent()`. It returned nothing before. A native listener
+  sees in `defaultPrevented` what jQuery did. The handlers of jQuery have run by
+  then, so only an event that one kept shows what a native listener did.
+- `stopPropagation()` stops only listeners of the same kind.
+- The callback in `options.callbacks` is called once, before both, and without an
+  event.
+- An event that a site triggers itself is not carried over.
+- `destroy()` leaves native listeners alone, as there is no way to list them. In
+  the Lite style it removes all handlers of `summernote.*` that were bound to the
+  note with jQuery, as before. The Bootstrap styles leave those as well.
+
+The `events` of modules are still bound with jQuery, on purpose: sites call
+`$note.trigger('summernote.change')`, and a textarea takes the contents then.
+
+### The modules
+
+`AutoLink`, `AutoReplace`, `AutoSync`, `CellSelection`, `Clipboard` and
+`TableCaret` do not import jQuery, and ESLint keeps them so. They still get jQuery
+objects from `layoutInfo` and events of jQuery from `Context`, and `Clipboard` and
+`CellSelection` bind to the editable with them.
+
+The others keep it for what sites can see, so replacing calls inside of them would
+be a risk without getting rid of the import:
+
+| What | Where | Why it stays |
+| --- | --- | --- |
+| Listeners on the note, the editable, the code view and the window | `Context`, `Editor`, `Codeview`, `Fullscreen`, `Toolbar` | Sites call `.trigger('input')` on the editable or `$(window).trigger('resize')`. `addEventListener()` does not hear that. `test/contract/events.spec.js` checks it, and fails for `Fullscreen` with a native listener |
+| `.trigger('focus')` | `Editor`, `Codeview` | It calls the handlers of jQuery even if the element has the focus already, so `summernote.focus` is triggered. `focus()` does nothing then |
+| Fields with jQuery objects | `$dropzone`, `$handle`, `$placeholder`, `$window`, `$document` | Reachable by `context.modules`, and jQuery is what creates them |
+| `.data()` | `cmEditor` on the code view, `target` and `ratio` for images | Sites read `$('.note-codable').data('cmEditor')`. The image popover and `resizeTo()` take jQuery objects |
+| Arguments of callbacks | `Editor`: `media.delete`, `onApplyCustomStyle`, `insertImage()` | They are jQuery objects, also empty ones |
+| Calls on nothing | `Editor`: `resize()`, `floatMe()`, `removeMedia()` | Without a target, jQuery does nothing where the DOM throws. `attr('href', undefined)` leaves the link alone if `onCreateLink` returns nothing |
+| `.height()`, `.width()` | `Statusbar`, `Dropzone`, `Codeview`, `Fullscreen` | They leave out padding and borders, and measure hidden elements |
+| `$.extend(true, ...)`, `.data('value')` | `Context` | How options are copied and `"5"` becomes `5` for a button |
+
+So the next step is not one module after the other. It is to create these objects
+in the adapter and hand them in, once the UI of the styles does not return jQuery
+objects any more. The dialogs and popovers wait for the same.
+
 ### Order
 
 1. Fix the packaging (file names and module format) and support jQuery 4 next
@@ -79,7 +184,11 @@ These still use `execCommand`, each for a reason:
    the source in the code view.
 3. Edit without the help of the browser, with browser tests for real typing,
    paste and shortcuts in place first. Done, see "Editing in place".
-4. Take jQuery out of the core.
+4. Take jQuery out of the core and of `src/js/editing`. Done, together with
+   [one definition of blocks](block-rules.md).
+5. Bridge the events, which is done, and take jQuery out of the modules that only
+   use it inside, see "The modules". The others and `Context` follow step 6.
+6. Take it out of the UI of the styles. Bootstrap 3 and 4 need it themselves.
 
 ### Risks
 
@@ -94,7 +203,7 @@ These still use `execCommand`, each for a reason:
 
 | Alternative | Why not |
 | --- | --- |
-| Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized. In a trial, a stock ProseMirror schema changed or lost 74 of 81 fragments of HTML; one that tolerates unknown HTML lost 2. Plugins that change the DOM would break, and a build has 117 KB instead of 44 KB (gzip). Most of the open editing issues could be fixed in place |
+| Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized. In a trial, a stock ProseMirror schema changed or lost 74 of 81 fragments of HTML; one that tolerates unknown HTML lost 2. Plugins that change the DOM would break, and a build had 117 KB instead of 44 KB (gzip). Editing in place has since brought ours to 62-65 KB. Most of the open editing issues could be fixed in place |
 | ProseMirror as a separate build | Two engines to maintain. Worth another look if collaborative editing becomes a goal |
 | New package written from scratch | Two code bases to maintain, and current users get nothing until it is complete |
 | Convert to TypeScript file by file | Types are only reliable once the files below them have some, and two languages side by side need rules for both. Few pull requests were open when everything was converted |

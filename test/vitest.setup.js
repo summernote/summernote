@@ -1,6 +1,11 @@
 import $ from 'jquery';
 import { expect } from 'vitest';
 
+// Most specs pass with either version, so they would not notice the wrong one.
+if (!$.fn.jquery.startsWith(`${import.meta.env.JQUERY}.`)) {
+  throw new Error(`The tests should run with jQuery ${import.meta.env.JQUERY}, but got ${$.fn.jquery}`);
+}
+
 expect.extend({
   /**
    * compare two markup strings regardless of their case

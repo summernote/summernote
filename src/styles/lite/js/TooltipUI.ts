@@ -60,7 +60,7 @@ class TooltipUI {
     offset.left -= targetOffset.left;
 
     const $tooltip = this.$tooltip;
-    const title = this.options.title || $node.attr('title') || $node.data('title');
+    const title = this.options.title || $node.attr('title') || $node.attr('data-title') || $node.data('title');
     const placement = this.options.placement || $node.data('placement');
 
     $tooltip.addClass(placement);

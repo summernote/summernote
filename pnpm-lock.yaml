@@ -53,6 +53,9 @@ importers:
       jquery:
         specifier: 3.6.0
         version: 3.6.0
+      jquery4:
+        specifier: npm:jquery@^4.1.0
+        version: jquery@4.1.0
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -1156,6 +1159,9 @@ packages:
 
   jquery@3.6.0:
     resolution: {integrity: sha512-JVzAR/AjBvVt2BmYhxRCSYysDsPcssdmTFnzyLEts9qNwmjmu4JTAMYubEfwVOSwpQ1I1sKKFcxhZCI2buerfw==}
+
+  jquery@4.1.0:
+    resolution: {integrity: sha512-tnN2N83S+xD3yhmdBP4nnJ1XOO0Fl586rG23FA5h/JAe8XN3W9a1zGwDMltBptn+UpcqEKicnO61+jQ0EiF2fw==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -2767,6 +2773,8 @@ snapshots:
   isexe@2.0.0: {}
 
   jquery@3.6.0: {}
+
+  jquery@4.1.0: {}
 
   js-tokens@4.0.0: {}
 

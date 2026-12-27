@@ -1,10 +1,28 @@
 import $ from 'jquery';
 import func from './core/func';
 import lists from './core/lists';
-import dom from './core/dom';
+import dom from './jquery/dom';
+import { triggerEvent } from './jquery/events';
 import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from './types';
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;
+
+/**
+ * Triggers a change that is still to come, while the modules that pass it on are
+ * there. What the site does in it must not stop the work of the caller, unless
+ * it destroyed the editor: then there is nothing left to do, and this is false.
+ */
+function endChanges(context: Context, hadEditor = !!context.modules.editor): boolean {
+  try {
+    context.invoke('editor.flushChange');
+  } catch (error) {
+    // where it would be without the hurry: in a timer
+    setTimeout(() => {
+      throw error;
+    });
+  }
+  return !hadEditor || !!context.modules.editor;
+}
 
 /** One editor. Modules and plugins get it as their first argument. */
 export default class Context {
@@ -48,6 +66,9 @@ export default class Context {
    * destroy modules and other resources and remove layout
    */
   destroy(): void {
+    if (!endChanges(this)) {
+      return;
+    }
     this._destroy();
     this.$note.removeData('summernote');
     this.ui.removeLayout(this.$note, this.layoutInfo);
@@ -58,7 +79,11 @@ export default class Context {
    */
   reset(): void {
     const disabled = this.isDisabled();
-    this.code(dom.emptyPara);
+    const hadEditor = !!this.modules.editor;
+    this.code(dom.emptyPara); // tells about a change as well
+    if (!endChanges(this, hadEditor)) {
+      return;
+    }
     this._destroy();
     this._initialize();
 
@@ -158,16 +183,18 @@ export default class Context {
     this.triggerEvent('disable', true);
   }
 
-  triggerEvent(namespace: string, ...args: unknown[]): void;
-  triggerEvent() {
-    const namespace: string = lists.head(arguments);
-    const args = lists.tail(lists.from(arguments));
-
+  /**
+   * Calls the callback `onImageUpload` for `image.upload`, and then the listeners
+   * of `summernote.image.upload`, bound with jQuery or with addEventListener().
+   *
+   * @return {Boolean} false if a listener prevented the default
+   */
+  triggerEvent(namespace: string, ...args: unknown[]): boolean {
     const callback = this.options.callbacks[func.namespaceToCamel(namespace, 'on') as `on${string}`];
     if (callback) {
       callback.apply(this.$note[0], args);
     }
-    this.$note.trigger('summernote.' + namespace, args);
+    return triggerEvent(this.$note, 'summernote.' + namespace, args);
   }
 
   initializeModule(key: string): void {

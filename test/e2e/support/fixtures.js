@@ -23,10 +23,11 @@ class EditorPage {
    * @param {String} [setup.style] - key of `styles`
    * @param {String} [setup.html] - initial content
    * @param {Object} [setup.options] - summernote options, JSON only
+   * @param {Boolean} [setup.isQuirky] - a page without a doctype
    * @param {String[]} [setup.record] - callbacks to record, read by calls()
    */
-  async open({ style = 'lite', html = '', options = {}, record = [] } = {}) {
-    await serve(this.context, styles[style]);
+  async open({ style = 'lite', html = '', options = {}, record = [], isQuirky = false } = {}) {
+    await serve(this.context, styles[style], isQuirky);
     await this.page.goto(origin);
     await this.page.evaluate(({ html, options, record }) => {
       window.calls = {};

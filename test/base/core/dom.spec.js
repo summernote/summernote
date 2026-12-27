@@ -379,4 +379,13 @@ describe('base:core.dom', () => {
       expect(result).to.be.true;
     });
   });
+
+  it('should wrap a node with the name of a tag, and its attributes', () => {
+    const box = document.createElement('div');
+    box.innerHTML = 'a<b>b</b>c';
+    expect(dom.wrap(box.children[0], 'span').outerHTML).toBe('<span><b>b</b></span>');
+    expect(dom.wrap(document.createElement('div').appendChild(document.createElement('b')), 'u/').outerHTML).toBe('<u><b></b></u>');
+    dom.wrap(box.querySelector('b'), 'i class="z" title="a b"');
+    expect(box.innerHTML).toBe('a<span><i class="z" title="a b"><b>b</b></i></span>c');
+  });
 });

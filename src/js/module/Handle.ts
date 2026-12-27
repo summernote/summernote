@@ -11,6 +11,8 @@ export default class Handle {
   lang: LangInfo;
   events: Record<string, EventHandler>;
   $handle!: JQuery;
+  /** Removes the listeners of the drag that is under way. */
+  endDrag?: () => void;
 
   constructor(context: Context) {
     this.context = context;
@@ -57,6 +59,7 @@ export default class Handle {
       if (dom.isControlSizing(event.target)) {
         event.preventDefault();
         event.stopPropagation();
+        this.endDrag?.();
         this.context.invoke('editor.beforeCommand');
 
         const $target: JQuery = this.$handle.find('.note-control-selection').data('target');
@@ -72,13 +75,17 @@ export default class Handle {
           this.update($target[0], event);
         };
 
-        this.$document
-          .on('mousemove', onMouseMove)
-          .one('mouseup', (e) => {
-            e.preventDefault();
-            this.$document.off('mousemove', onMouseMove);
-            this.context.invoke('editor.afterCommand');
-          });
+        const onMouseUp = (event: JQuery.MouseUpEvent) => {
+          event.preventDefault();
+          this.endDrag?.();
+          this.context.invoke('editor.afterCommand');
+        };
+
+        this.endDrag = () => {
+          this.$document.off('mousemove', onMouseMove).off('mouseup', onMouseUp);
+          this.endDrag = undefined;
+        };
+        this.$document.on('mousemove', onMouseMove).on('mouseup', onMouseUp);
 
         if (!$target.data('ratio')) { // original ratio.
           $target.data('ratio', $target.height()! / $target.width()!);
@@ -94,6 +101,7 @@ export default class Handle {
   }
 
   destroy() {
+    this.endDrag?.();
     this.$handle.remove();
   }
 
