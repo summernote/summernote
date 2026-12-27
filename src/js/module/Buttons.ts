@@ -6,6 +6,18 @@ import type Context from '../Context';
 import type { ButtonOptions, Component, LangInfo, Settings, StyleTag, ToolbarGroup, UI } from '../types';
 import type { StyleInfo } from '../editing/Style';
 
+/** Gives a custom color to a chip of the palette. */
+const paintChip = ($chip: JQuery, color: string): void => {
+  $chip.css('background-color', color).attr({ 'aria-label': color, 'data-value': color });
+  // Bootstrap 3 and 4, Bootstrap 5, and lite. Bootstrap moves the title of the
+  // element to its own attribute when the tooltip is first shown.
+  ['data-original-title', 'data-bs-original-title', 'data-title', 'title'].forEach((name) => {
+    if ($chip.attr(name)) {
+      $chip.attr(name, color);
+    }
+  });
+};
+
 export default class Buttons {
   ui: UI;
   context: Context;
@@ -200,10 +212,7 @@ export default class Buttons {
               $(item).on("change", function() {
                 const $chip = $dropdown.find('#' + $(this).data('event')).find('.note-color-btn').first();
                 const color = (this as HTMLInputElement).value.toUpperCase();
-                $chip.css('background-color', color)
-                  .attr('aria-label', color)
-                  .attr('data-value', color)
-                  .attr('data-original-title', color);
+                paintChip($chip, color);
                 $chip.trigger('click');
               });
             });
@@ -225,10 +234,7 @@ export default class Buttons {
 
               // Set chip attributes
               const color = $picker.val() as string;
-              $chip.css('background-color', color)
-                .attr('aria-label', color)
-                .attr('data-value', color)
-                .attr('data-original-title', color);
+              paintChip($chip, color);
               $palette.prepend($chip);
               $picker.trigger('click');
             } else {

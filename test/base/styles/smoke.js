@@ -137,6 +137,10 @@ export default function describeStyle(name, classNames) {
         $node[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       }
 
+      function pick($input, color) {
+        $input.val(color).trigger('change');
+      }
+
       it('should show the name', async() => {
         $note.summernote();
         hover($note.next().find('.note-color-btn[data-value="#FF0000"]').first());
@@ -148,6 +152,19 @@ export default function describeStyle(name, classNames) {
         hover($note.next().find('.note-color-btn').first());
         await new Promise((resolve) => setTimeout(resolve, 50));
         expect($(TOOLTIP)).toHaveLength(0);
+      });
+
+      it('should follow a custom color', async() => {
+        $note.summernote();
+        const $chip = $note.next().find('.note-holder-custom .note-color-btn').first();
+        const $input = $note.next().find('input[type=color]').first();
+        for (const color of ['#112233', '#445566']) {
+          pick($input, color);
+          hover($chip);
+          await vi.waitFor(() => expect($(TOOLTIP).last().text().trim()).toBe(color));
+          $chip[0].dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+          await vi.waitFor(() => expect($(TOOLTIP)).toHaveLength(0));
+        }
       });
     });
 
