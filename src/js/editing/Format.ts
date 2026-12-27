@@ -1,6 +1,7 @@
 import dom from '../core/dom';
 import lists from '../core/lists';
 import range from '../core/range';
+import { isBlockElement, isPart } from '../core/blocks';
 import type { WrappedRange } from '../core/range';
 
 /** The formats that a text has or has not. */
@@ -41,9 +42,6 @@ interface Wrapper {
   isDone?: (leaf: Node) => boolean;
 }
 
-const BLOCK = /^(?:ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|CAPTION|CENTER|COL|COLGROUP|D[DLT]|DETAILS|DIALOG|DIR|DIV|FIELDSET|FIGCAPTION|FIGURE|FOOTER|FORM|H[1-6R]|HEADER|HGROUP|LEGEND|LI|MAIN|MENU|NAV|[OU]L|P|PRE|SEARCH|SECTION|SUMMARY|TABLE|T[DHR]|TBODY|TFOOT|THEAD)$/;
-/** Blocks that another block goes into, instead of replacing them. */
-const CONTAINER = /^(?:CAPTION|D[DT]|DETAILS|FIELDSET|FIGCAPTION|FIGURE|FORM|LEGEND|LI|SUMMARY|T[DH])$/;
 /** Blocks that hold only text and inline elements. */
 const TEXT_BLOCK = /^(?:H[1-6]|P|PRE)$/;
 /** What the formatBlock command of the browsers takes. */
@@ -82,7 +80,7 @@ function isRoot(node: Node): boolean {
 }
 
 function isBlock(node: Node): boolean {
-  return BLOCK.test(node.nodeName) && !isRoot(node);
+  return isBlockElement(node) && !isRoot(node);
 }
 
 function isLocked(node: Node): boolean {
@@ -784,7 +782,8 @@ export function formatBlock(rng: WrappedRange, tagName: string): WrappedRange | 
   let previous: HTMLElement | null = null;
   let changed: HTMLElement | null = null;
   lines.forEach(({ parent, nodes, before, after, isAlone }) => {
-    const isReplaced = isAlone && isBlock(parent) && !CONTAINER.test(parent.nodeName);
+    const isKept = isPart(parent) || dom.isLi(parent) || dom.isCell(parent); // the block goes into it
+    const isReplaced = isAlone && isBlock(parent) && !isKept;
     if (isReplaced && parent.nodeName === name) {
       previous = null;
       return;

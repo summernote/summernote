@@ -1,27 +1,20 @@
 import lists from '../core/lists';
 import dom from '../core/dom';
 import range from '../core/range';
+import { BLOCK_SELECTOR, STRUCTURE_SELECTOR } from '../core/blocks';
 import { getStyle, setStyle } from '../core/css';
 import { createElementFrom } from '../core/markup';
 import type { BoundaryPoint } from '../core/dom';
 import type { WrappedRange } from '../core/range';
 
-/** Elements that cannot be in a paragraph, so they end a line of text. */
-const BLOCKS = 'address,article,aside,blockquote,caption,colgroup,dd,details,dialog,div,dl,dt,fieldset,' +
-  'figcaption,figure,footer,form,h1,h2,h3,h4,h5,h6,header,hr,li,main,menu,nav,ol,p,pre,section,summary,' +
-  'table,tbody,td,tfoot,th,thead,tr,ul';
-
-/** Elements that take only certain children, so no paragraph or list. */
-const STRICT_PARENTS = 'colgroup,dl,menu,ol,table,tbody,tfoot,thead,tr,ul';
-
 /** Whether the node is a block or has one in it. */
 function isBlock(node: Node | null | undefined): boolean {
-  return dom.isElement(node) && (node.matches(BLOCKS) || !!node.querySelector(BLOCKS));
+  return dom.isElement(node) && (node.matches(BLOCK_SELECTOR) || !!node.querySelector(BLOCK_SELECTOR));
 }
 
 /** Whether the node is a paragraph that has only text and inline elements in it. */
 function isLeafPara(node: Node | null | undefined): node is HTMLElement {
-  return dom.isPurePara(node) && !node.querySelector(BLOCKS);
+  return dom.isPurePara(node) && !node.querySelector(BLOCK_SELECTOR);
 }
 
 /** Whether the node shows nothing between blocks: a comment or the whitespace of the source. */
@@ -197,10 +190,10 @@ function wrapText(node: Node): HTMLElement {
 function blockOf(leaf: Node): HTMLElement | null {
   const parent = leaf.parentNode!;
   if (isBlank(leaf) && (!dom.isText(leaf) || isBlock(leaf.previousSibling) || isBlock(leaf.nextSibling) ||
-      (parent as Element).matches(STRICT_PARENTS))) {
+      (parent as Element).matches(STRUCTURE_SELECTOR))) {
     return null;
   }
-  if (dom.isElement(leaf) && leaf.matches(BLOCKS) && !dom.isPara(leaf)) {
+  if (dom.isElement(leaf) && leaf.matches(BLOCK_SELECTOR) && !dom.isPara(leaf)) {
     return dom.isCell(leaf) ? leaf.appendChild(dom.create('P')) : null;
   }
 
@@ -226,7 +219,7 @@ function blockOf(leaf: Node): HTMLElement | null {
   if (isLeafPara(node.parentNode) && !dom.isEditable(node.parentNode)) {
     return node.parentNode;
   }
-  return isBlank(node) || (node.parentNode as Element).matches(STRICT_PARENTS) ? null : wrapText(node);
+  return isBlank(node) || (node.parentNode as Element).matches(STRUCTURE_SELECTOR) ? null : wrapText(node);
 }
 
 /** The node without children at the point, or in front of it if there is none. */
@@ -549,7 +542,7 @@ export default class Bullet {
     // a line may only have the <br> that holds it open
     const leaves = dom.listDescendant(para, (node) => !node.firstChild && !isBlank(node));
     if (leaves.filter(dom.isBR).length > 1 || leaves.some((node) => dom.isVoid(node) && !dom.isBR(node)) ||
-        (para as Element).querySelector(BLOCKS + ',svg,canvas,object,math,select,textarea')) {
+        (para as Element).querySelector(BLOCK_SELECTOR + ',svg,canvas,object,math,select,textarea')) {
       return null;
     }
 

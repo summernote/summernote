@@ -1,5 +1,6 @@
 import $ from 'jquery';
 import dom from '../core/dom';
+import { isParagraphName } from '../core/blocks';
 import type { EventHandler } from '../types';
 
 /**
@@ -25,7 +26,7 @@ function html($node: JQuery, isNewlineOnBlock?: boolean): string {
     const regexTag = /<(\/?)(\b(?!!)[^>\s]*)(.*?)(\s*\/?>)/g;
     markup = markup.replace(regexTag, function(match, endSlash: string, name: string) {
       name = name.toUpperCase();
-      const isEndOfInlineContainer = /^DIV|^TD|^TH|^P|^LI|^H[1-7]/.test(name) &&
+      const isEndOfInlineContainer = (/^TD|^TH/.test(name) || isParagraphName(name)) &&
                                    !!endSlash;
       const isBlockNode = /^BLOCKQUOTE|^TABLE|^TBODY|^TR|^HR|^UL|^OL/.test(name);
 

@@ -1,4 +1,5 @@
 import $ from 'jquery';
+import { isSection } from '../core/blocks';
 import dom from '../core/dom';
 import key from '../core/key';
 import lists from '../core/lists';
@@ -206,7 +207,7 @@ export default class TableCaret {
       return; // in a text
     }
     while (!previous) {
-      if (!dom.isPurePara(node) && !dom.isInline(node)) {
+      if (!dom.isPurePara(node) && !dom.isInline(node) && !isSection(node)) {
         return; // a list item, a quote or a cell, which have a behaviour of their own
       }
       previous = sibling(node, false);

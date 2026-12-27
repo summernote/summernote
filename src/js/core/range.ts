@@ -1,6 +1,7 @@
 import func from './func';
 import lists from './lists';
 import dom from './dom';
+import { isSection } from './blocks';
 import { createElementFrom, parseMarkup } from './markup';
 import type { BoundaryPoint, NodePredicate } from './dom';
 
@@ -89,7 +90,7 @@ function toRuns(container: Node): Run[] {
  */
 function wrapPointWithPara(point: BoundaryPoint): BoundaryPoint {
   const isPhrasing = (node: Node) => dom.isInline(node) && !dom.listDescendant(node, dom.isBlock).length;
-  // such as a <section>, which is unknown here and so taken for inline
+  // a custom element that has blocks in it
   const isWrapper = (node: Node) => dom.isInline(node) && !isPhrasing(node) && !/^T/i.test(node.nodeName);
   const container = dom.ancestor(point.node, (node) => dom.isBodyContainer(node) || isWrapper(node));
   if (!container) {
@@ -112,9 +113,9 @@ function wrapPointWithPara(point: BoundaryPoint): BoundaryPoint {
     return point.node === container ? { node: para, offset } : point;
   }
 
-  // between the items of a list or the cells of a table: move to the closest one
+  // between the items of a list, also one with terms, or the cells of a table: move to the closest one
   if (child) {
-    const items = dom.listDescendant(child, (node) => dom.isLi(node) || dom.isCell(node));
+    const items = dom.listDescendant(child, (node) => dom.isLi(node) || dom.isCell(node) || /^D[DT]$/.test(node.nodeName));
     const rng = document.createRange();
     rng.setStart(point.node, point.offset);
     const next = items.find((item) => rng.comparePoint(item, 0) >= 0);
@@ -555,7 +556,7 @@ class WrappedRange {
      */
     const rng = this.normalize();
     // an item or a <div> around a table is not the paragraph of the text in a cell
-    const isInPara = (node: Node) => dom.isPara(dom.ancestor(node, (node) => dom.isPara(node) || dom.isCell(node)));
+    const isInPara = (node: Node) => dom.isPara(dom.ancestor(node, (node) => dom.isPara(node) || dom.isCell(node) || isSection(node)));
     if (isInPara(this.sc) || isInPara(rng.sc)) {
       return rng;
     }

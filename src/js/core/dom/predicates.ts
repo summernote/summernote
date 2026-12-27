@@ -1,5 +1,6 @@
 import lists from '../lists';
 import env from '../env';
+import { isBlockElement, isParagraphElement, isPicture, isSection } from '../blocks';
 
 export type NodePredicate = (node: Node) => unknown;
 
@@ -85,7 +86,7 @@ export function isElement(node: MaybeNode): node is Element {
  * @see http://www.w3.org/html/wg/drafts/html/master/syntax.html#void-elements
  */
 export function isVoid(node: MaybeNode) {
-  return node && /^BR|^IMG|^HR|^IFRAME|^BUTTON|^INPUT|^AUDIO|^VIDEO|^EMBED/.test(node.nodeName.toUpperCase());
+  return node && (isPicture(node) || /^BR|^IMG|^HR|^IFRAME|^BUTTON|^INPUT|^AUDIO|^VIDEO|^EMBED/.test(node.nodeName.toUpperCase()));
 }
 
 export function isPara(node: MaybeNode): node is Para {
@@ -94,7 +95,7 @@ export function isPara(node: MaybeNode): node is Para {
   }
 
   // Chrome(v31.0), FF(v25.0.1) use DIV for paragraph
-  return (node && /^DIV|^P|^LI|^H[1-7]/.test(node.nodeName.toUpperCase())) as boolean;
+  return isParagraphElement(node);
 }
 
 export function isHeading(node: MaybeNode): node is HeadingElement {
@@ -116,18 +117,14 @@ export const isData = makePredByNodeName('DATA');
 export function isInline(node: MaybeNode): boolean {
   return !isBodyContainer(node) &&
          !isList(node) &&
-         !isHr(node) &&
          !isPara(node) &&
-         !isTable(node) &&
-         !isBlockquote(node) &&
+         !isBlockElement(node) &&
          !isData(node);
 }
 
 export function isList(node: MaybeNode): node is List {
   return (node && /^UL|^OL/.test(node.nodeName.toUpperCase())) as boolean;
 }
-
-const isHr = makePredByNodeName('HR');
 
 export function isCell(node: MaybeNode): node is Cell {
   return (node && /^T[DH]$/.test(node.nodeName.toUpperCase())) as boolean;
@@ -136,7 +133,7 @@ export function isCell(node: MaybeNode): node is Cell {
 export const isBlockquote = makePredByNodeName('BLOCKQUOTE');
 
 export function isBodyContainer(node: MaybeNode) {
-  return isCell(node) || isBlockquote(node) || isEditable(node);
+  return isCell(node) || isBlockquote(node) || isSection(node) || isEditable(node);
 }
 
 export const isAnchor = makePredByNodeName('A');

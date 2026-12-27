@@ -1,6 +1,7 @@
 import dom from '../core/dom';
 import lists from '../core/lists';
 import range from '../core/range';
+import { isSection } from '../core/blocks';
 import { createElementFrom } from '../core/markup';
 import Bullet from '../editing/Bullet';
 import type Context from '../Context';
@@ -64,8 +65,8 @@ export default class Typing {
     rng = rng.wrapBodyInlineWithPara();
 
     // finding paragraph
-    const paraOrCell = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node));
-    const splitRoot = dom.isPara(paraOrCell) ? paraOrCell : null;
+    const paraOrParent = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node) || isSection(node));
+    const splitRoot = dom.isPara(paraOrParent) ? paraOrParent : null;
 
     let nextPara: Node;
     // on paragraph: split paragraph

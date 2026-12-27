@@ -9,5 +9,7 @@ as a normal pull request.
 
 ## Contents
 
-- [Modernization](modernization.md) (Proposed): replace jQuery and `execCommand`
+- [Modernization](modernization.md) (In progress): replace jQuery and `execCommand`
   step by step without breaking `$().summernote()`
+- [Block rules](block-rules.md) (Done): which elements are paragraphs, which hold
+  paragraphs, and which are inline

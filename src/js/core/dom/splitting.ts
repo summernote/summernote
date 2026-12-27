@@ -1,5 +1,6 @@
 import func from '../func';
 import lists from '../lists';
+import { isPicture } from '../blocks';
 import { isBodyContainer, isEmpty, isPara, isText, nodeLength } from './predicates';
 import { listAncestor, listNext, position } from './traversal';
 import { isEdgePoint, isLeftEdgePoint, isRightEdgePoint } from './points';
@@ -101,9 +102,9 @@ export function splitTree(root: Node, point: BoundaryPoint, options?: SplitOptio
     if (ifHasNextSibling && point.offset != 0 && isRightEdgePoint(point)) {
       let nestSibling = ifHasNextSibling.nextSibling!;
       let textNode;
-      if (nestSibling.nodeType == 1 && !nestSibling.firstChild) {
+      if (nestSibling.nodeType == 1 && (!nestSibling.firstChild || isPicture(nestSibling))) {
         // An element without children, e.g. <br> or <img>, has no first child
-        // to move to, so split right before it instead
+        // to move to, and a <picture> has to stay whole, so split right before it
         point = {
           node: nestSibling.parentNode!,
           offset: position(nestSibling),
