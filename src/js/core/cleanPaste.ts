@@ -57,6 +57,16 @@ function styleSheets(source: Document): CSSStyleSheet[] {
     .filter((sheet): sheet is CSSStyleSheet => !!sheet);
 }
 
+/** Split at the commas that are not in brackets, as in :is(a, b). */
+function splitSelectors(text: string): string[] {
+  const count = (part: string, bracket: string) => part.split(bracket).length;
+  const isOpen = (part: string) => count(part, '(') !== count(part, ')') || count(part, '[') !== count(part, ']');
+  return text.split(',').reduce<string[]>((parts, part) => {
+    const last = parts[parts.length - 1];
+    return last && isOpen(last) ? [...parts.slice(0, -1), `${last},${part}`] : [...parts, part];
+  }, []);
+}
+
 /** The specificity of a selector without a comma, as a number to compare. */
 function specificityOf(selector: string): number {
   const count = (pattern: RegExp) => (selector.match(pattern) || []).length;
@@ -67,9 +77,8 @@ function specificityOf(selector: string): number {
 function inlineStyles(contents: HTMLElement, sheets: CSSStyleSheet[], isUsed?: (selector: string) => boolean) {
   const rules = sheets.reduce<CSSRule[]>((all, sheet) => all.concat(Array.from(sheet.cssRules)), [])
     .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && (!isUsed || isUsed(rule.selectorText)))
-    // a comma in brackets, as in :is(a, b), does not separate selectors
     .reduce<{ selector: string; style: CSSStyleDeclaration }[]>((all, { selectorText, style }) => (
-      all.concat(selectorText.split(/,(?![^([]*[)\]])/).map((selector) => ({ selector: selector.trim(), style })))
+      all.concat(splitSelectors(selectorText).map((selector) => ({ selector, style })))
     ), []);
   // The first to set a property wins: the important rules, then the style of the element, then the others.
   rules.reverse().sort((a, b) => specificityOf(b.selector) - specificityOf(a.selector));
