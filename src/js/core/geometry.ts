@@ -1,4 +1,4 @@
-import { setStyle } from './css';
+import { relativeOf, setStyle } from './css';
 
 /** Sizes and positions as sites know them from jQuery, in pixels. */
 export interface Offset {
@@ -97,10 +97,10 @@ function setSize(element: HTMLElement, side: Side, value: number | string, isOut
   const isBorderBox = style.boxSizing === 'border-box';
   const extra = isBorderBox === isOuter ? 0 : (paddingOf(style, side) + borderOf(style, side)) * (isBorderBox ? 1 : -1);
 
-  const change = /^([+-])=([\d.]+)(?:px)?$/.exec(String(value));
-  if (change) {
-    value = sizeOf(element, side, isBorderBox ? 'border' : 'content') + Number(change[1] + change[2]);
-  } else if (/^[+-]=/.test(String(value))) {
+  const change = relativeOf(value);
+  if (change && /^(?:px)?$/.test(change[2])) {
+    value = sizeOf(element, side, isBorderBox ? 'border' : 'content') + change[1];
+  } else if (change) {
     setStyle(element, side, value); // it knows other units
     value = element.style[side];
   }

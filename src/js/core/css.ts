@@ -8,6 +8,12 @@ export function getStyle(element: HTMLElement, name: string): string {
 const UNITLESS = new RegExp('^(?:line-?height|font-?weight|opacity|orphans|widows|z-?index|zoom|order|column-?count|animation-?iteration-?count|' +
   'aspect-?ratio|scale|flex-?(?:grow|shrink)|grid-?(?:area|column|column-?end|column-?start|row|row-?end|row-?start))$', 'i');
 
+/** Reads `+=5px` like jQuery: what to add, and the unit. */
+export function relativeOf(value: string | number): [string, number, string] | undefined {
+  const match = /^([+-])=([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(String(value));
+  return match ? [match[0], Number(match[1] + 1) * Number(match[2]), match[3]] : undefined;
+}
+
 /**
  * Set a property, or remove it with ''. A number is in pixels if the property has
  * units. '+=5' and '-=5' change the computed value, in its unit or the given one.
@@ -18,12 +24,12 @@ export function setStyle(element: HTMLElement, name: string, value: string | num
     element.style.setProperty(name, String(value));
     return;
   }
-  const change = /^([+-])=([\d.]+)([a-z%]*)$/i.exec(String(value));
+  const change = relativeOf(value);
   if (change) {
     const cssName = name.replace(/[A-Z]/g, '-$&').toLowerCase();
     const read = () => /^(-?[\d.]+)(.*)$/.exec(getStyle(element, cssName)) || ['', '0', ''];
     const [, number, unit] = read();
-    const newUnit = change[3] || unit;
+    const newUnit = change[2] || unit;
     let current = Number(number);
     if (current && newUnit !== unit) {
       // how much the unit is in the one that the browser computes
@@ -34,7 +40,7 @@ export function setStyle(element: HTMLElement, name: string, value: string | num
       element.style.setProperty(cssName, before);
     }
     // browsers round what they compute
-    const sum = Math.round((current + Number(change[1] + change[2])) * 1000) / 1000;
+    const sum = Math.round((current + change[1]) * 1000) / 1000;
     value = newUnit ? sum + newUnit : sum;
   }
   const size = /^(?:width|height)$/.test(name) && /^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(String(value));

@@ -31,7 +31,7 @@ const isJQueryMember = (symbol) => symbol?.name !== 'length' && (symbol?.declara
 
 // Names that only jQuery has, for objects without a type such as `event.target`.
 const jqueryNames = new Set(['addClass', 'removeClass', 'toggleClass', 'hasClass', 'attr', 'removeAttr', 'css', 'html',
-  'appendTo', 'prependTo', 'insertAfter', 'outerHeight', 'outerWidth', 'trigger', 'fadeIn', 'fadeOut']);
+  'appendTo', 'prependTo', 'insertAfter', 'outerHeight', 'outerWidth', 'trigger', 'fadeIn', 'fadeOut', 'on', 'off', 'one', 'data']);
 const isUntyped = (node) => !!(checker.getTypeAtLocation(node).flags & ts.TypeFlags.Any);
 const memberOf = (node) => checker.getPropertyOfType(checker.getTypeAtLocation(node.expression), node.argumentExpression.text);
 

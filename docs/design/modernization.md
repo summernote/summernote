@@ -75,7 +75,7 @@ These still use `execCommand`, each for a reason:
 ### The adapter
 
 `src/js/jquery` holds what the public API needs jQuery for. It imports only the
-core. The core and `src/js/editing` never import it or name a type of jQuery, and
+core and `src/js/host.ts`. The core and `src/js/editing` never import it or name a type of jQuery, and
 get what they need from outside.
 
 | File | What it is for |
@@ -102,7 +102,8 @@ What to know when more code moves:
   so the text in a `<noscript>` becomes elements, and there is no quirks mode.
 - `.html()` runs the scripts of an element that is in the page. `innerHTML` and
   `parseMarkup()` do not, which is safer. Undo did it in rare cases up to
-  v0.10.1. `codeview` and `editor.code` still use `.html()`.
+  v0.10.1. The contents that
+  sites give still go through `.html()`, see "The host".
 - `.css()` adds `px` to numbers and works on detached nodes. `core/css.ts` does
   both.
 
@@ -163,6 +164,10 @@ Sites see more of the modules than their methods. These have to stay as they are
 | `.data()` | Sites read `$('.note-codable').data('cmEditor')`. `"5"` becomes `5` for a button |
 | `.html()` and `.append()` of what a site gave | They take markup, nodes, arrays and jQuery objects, and run scripts |
 | Promises of dialogs and `insertImage()` | `.fail()` and `.done()` |
+| Selectors that sites give | They may have what only jQuery knows, such as `:visible` |
+| `$.summernote` and copies of the options | Sites change the first, and `$.extend()` decides what a copy shares |
+| Showing and hiding the note, the toolbar, an image and the dialogs of Lite | `.show()` brings back what `.hide()` of a site has saved |
+| Checking the source in the code view | The check has to read markup like `.html()` |
 
 `src/js/host.ts` names just that, and `src/js/jquery/host.ts` implements it with
 jQuery. `settings.ts` connects the two. `Context`, the modules and the components
@@ -171,7 +176,8 @@ the elements out of what a site gives. Rules for code there:
 
 - Work on elements. Use the host only for what is in the table.
 - Do not call methods of jQuery objects. `pnpm lint` runs
-  `scripts/check-jquery.js`, which finds the calls by their types.
+  `scripts/check-jquery.js`, which finds the calls by their types, and in untyped objects only the
+  usual names.
 - A set can be empty or have several elements, for example if `container` matches
   several. `src/js/elements.ts` has what the popovers and dialogs need for that.
 - `core/geometry.ts` and `core/css.ts` measure, resize, show and hide like jQuery.

@@ -35,6 +35,7 @@ describe('base:core.css', () => {
   it.each([
     ['margin-left', '+=5'], ['marginLeft', '-=5px'], ['font-size', '+=2px'], ['opacity', '-=.5'],
     ['text-indent', '+=1px'], ['font-size', '+=1em'], ['margin-left', '+=1em'], ['margin-left', '-=12pt'],
+    ['margin-left', '+=1e1'], ['margin-left', '+=-5'], ['margin-left', '-=+5px'], ['margin-left', '+=5.'],
   ])('should add to %s with %s like jQuery', (name, value) => {
     ['<p>a</p>', '<p style="margin-left: 10px; line-height: 2; font-size: 20px">a</p>'].forEach((markup) => {
       const [element, expected] = [$(markup).appendTo('body')[0], $(markup).appendTo('body')];

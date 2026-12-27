@@ -54,7 +54,8 @@ describe('base:core.geometry', () => {
     });
 
     it.each([[50], ['50'], ['50px'], [2], ['50%'], ['4em'], ['auto'], [''], [0],
-      ['+=30'], ['-=5'], ['-=5000'], ['12e1'], ['1e2px']])('should be resized to %o like jQuery does', (value) => {
+      ['+=30'], ['-=5'], ['-=5000'], ['12e1'], ['1e2px'],
+      ['+=1e1'], ['-=1e1px'], ['+=-5'], ['-=+5'], ['+=5.']])('should be resized to %o like jQuery does', (value) => {
       if (name === 'an inline element' && value === '50%') {
         return; // has no width: jQuery writes 42%, which means nothing
       }

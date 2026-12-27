@@ -29,7 +29,8 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
 - `Context`, the modules, `renderer.ts` and the shared UI work on elements. What
   sites can notice, such as jQuery objects, listeners that hear `.trigger()` and
   `.data()`, they get from `getHost()` in `src/js/host.ts`. Do not call methods of
-  jQuery objects there: `pnpm lint` fails. The entry files of the styles may.
+  jQuery objects there: `pnpm lint` fails. The entry files of the
+  styles and `src/styles/shared/bootstrap.ts` may.
 - `Context` is one editor instance. It holds the `modules`, `memos` (lazy
   buttons and help text) and `layoutInfo` (the DOM parts).
   `context.invoke('module.method', ...)` calls a module; a name without a dot
