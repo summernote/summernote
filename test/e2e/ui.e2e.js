@@ -299,5 +299,26 @@ for (const style of Object.keys(styles)) {
       await setTheme('.note-editor', 'light');
       expect(await surfaces()).toEqual(light);
     });
+
+    test('takes its colors from the page in any theme', async({ editor, page }) => {
+      await editor.open({ style });
+      const bar = () => editor.root.locator('.note-statusbar').evaluate((node) => getComputedStyle(node).backgroundColor);
+      const color = 'rgb(1, 2, 3)';
+      for (const selector of ['html', ':root', 'body', '.note-editor']) {
+        const tag = await page.addStyleTag({ content: `${selector} { --note-bar-bg: ${color}; }` });
+        for (const theme of [null, 'light', 'dark']) {
+          await page.evaluate((theme) => window.$('html').attr('data-bs-theme', theme), theme);
+          expect(await bar(), `${selector}, ${theme}`).toBe(color);
+        }
+        // a light part of a light page changes nothing either
+        await page.evaluate(() => {
+          window.$('html').attr('data-bs-theme', 'light');
+          window.$('.note-editor').attr('data-bs-theme', 'light');
+        });
+        expect(await bar(), `${selector}, light twice`).toBe(color);
+        await page.evaluate(() => window.$('.note-editor').removeAttr('data-bs-theme'));
+        await tag.evaluate((node) => node.remove());
+      }
+    });
   });
 }
