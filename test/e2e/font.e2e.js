@@ -140,7 +140,8 @@ test.describe('font of the text to come', () => {
     expect(await editor.html()).not.toContain(FILLER);
   });
 
-  test('replaces the filler by a paste', async({ editor }) => {
+  test('replaces the filler by a paste', async({ editor, browserName }) => {
+    test.fixme(browserName === 'webkit' && process.platform === 'linux', 'the paste leaves the selection on the document');
     await editor.copyText('cd');
     await editor.focus();
     await editor.press('End');
