@@ -320,5 +320,25 @@ for (const style of Object.keys(styles)) {
         await tag.evaluate((node) => node.remove());
       }
     });
+
+    if (style === 'lite') {
+      test('has a readable main button in a dark dialog', async({ editor, page }) => {
+        await editor.open({ style });
+        const contrast = () => page.evaluate(() => {
+          const { color, backgroundColor } = getComputedStyle(window.$('.note-btn-primary')[0]);
+          const [a, b] = [color, backgroundColor].map((value) => {
+            const [r, g, b] = value.match(/[\d.]+/g).map((part) => {
+              const c = part / 255;
+              return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+          });
+          return Math.max(a, b) / Math.min(a, b);
+        });
+        expect(await contrast()).toBeCloseTo(2.99, 1);
+        await page.evaluate(() => window.$('html').attr('data-bs-theme', 'dark'));
+        expect(await contrast()).toBeGreaterThan(4.5);
+      });
+    }
   });
 }
