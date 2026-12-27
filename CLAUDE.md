@@ -10,7 +10,7 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
 | Command | When |
 | --- | --- |
 | `pnpm test test/base/core/dom.spec.js` | while editing: one spec, in headless Chromium |
-| `pnpm verify` | before every push: lint, type check and all unit tests, about 15s |
+| `pnpm verify` | before every push: lint, type check and all unit tests, about 25s |
 | `pnpm verify:full` | after touching typing, paste, shortcuts, toolbar, dialogs, styles, or the build: adds build, package check and e2e |
 | `pnpm test:jquery4`, `pnpm test:e2e:jquery4` | after changing how jQuery is used: the same tests with jQuery 4, without Bootstrap 3 and 4, which refuse it |
 | `pnpm dev` | to look at it: open `/examples/summernote-bs5.html` on the printed port |
@@ -25,7 +25,11 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
   `src/styles`. ESLint enforces both for static imports.
 - `core` and `editing` work without jQuery, which ESLint enforces as well.
   `src/js/jquery` holds what the public API needs jQuery for. It imports only
-  `core`, and `core` and `editing` never import it.
+  `core` and `host.ts`.
+- `Context`, the modules, `renderer.ts` and the shared UI work on elements. What
+  sites can notice, such as jQuery objects, listeners that hear `.trigger()` and
+  `.data()`, they get from `getHost()` in `src/js/host.ts`. Do not call methods of
+  jQuery objects there: `pnpm lint` fails. The entry files of the styles may.
 - `Context` is one editor instance. It holds the `modules`, `memos` (lazy
   buttons and help text) and `layoutInfo` (the DOM parts).
   `context.invoke('module.method', ...)` calls a module; a name without a dot
