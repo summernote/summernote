@@ -52,6 +52,20 @@ export default function describePlugins(style) {
       expect($editor.find('.note-toolbar .note-mine button')).toHaveLength(3);
     });
 
+    it('should use the ui of their own editor after another one was created', () => {
+      const $other = $('<div></div>').appendTo('body').summernote();
+      const { ui } = $note.data('summernote');
+      expect($.summernote.ui).not.toBe(ui);
+      const names = ['button', 'dialog'];
+      const own = names.map((name) => vi.spyOn(ui, name));
+      const last = names.map((name) => vi.spyOn($.summernote.ui, name));
+      $note.summernote('reset');
+      own.forEach((spy) => expect(spy).toHaveBeenCalled());
+      last.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+      $other.summernote('destroy');
+      own.forEach((spy) => spy.mockRestore());
+    });
+
     it('hello should insert text and follow the events', () => {
       const [message, event, layoutInfo] = log.mock.calls[0];
       expect(message).toBe('summernote initialized');
