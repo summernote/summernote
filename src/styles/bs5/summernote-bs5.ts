@@ -15,6 +15,15 @@ const nativeOf = <Name extends keyof Bootstrap5>(name: Name): Bootstrap5[Name] |
   return typeof native?.getInstance === 'function' ? native : undefined;
 };
 
+/**
+ * Native events that came by jQuery before. A handler may open the dialog again,
+ * and what it waits for then is not the second half of the same event.
+ */
+const delivered = new WeakSet<Event>();
+const setDelivered = (event: Event) => {
+  delivered.add(event);
+};
+
 register('bs5', {
   ...bootstrap,
   classes: { ...card, button: 'note-btn btn btn-outline-secondary btn-sm' },
@@ -66,6 +75,12 @@ register('bs5', {
 
     $dialog.each((idx, node) => {
       const run = (event: Event | JQuery.TriggeredEvent) => {
+        if (delivered.has(event as Event)) {
+          return;
+        }
+        if (!(event instanceof Event)) {
+          node.addEventListener(name, setDelivered, { once: true });
+        }
         $(node).off(name, run);
         node.removeEventListener(name, run);
         handler.call(node, event instanceof Event ? $.Event(event as unknown as string) : event);
