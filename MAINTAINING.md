@@ -25,7 +25,7 @@ Create a new release in [GitHub](https://github.com/summernote/summernote/releas
 5. Run `pnpm install --frozen-lockfile && pnpm build` on a checkout of the tag, and attach the `/dist/summernote-<version>-dist.zip` file to the release.
 6. Click on the `Publish release` button.
 
-After creating the release, summernote will be published to [npm](https://www.npmjs.com/package/summernote) by the [npm-publish](./.github/workflows/npm-publish.yml) GitHub action. It runs the lint, the type check, the unit tests, the build and `pnpm check:package` first, and publishes nothing if one of them fails. The workflow has no npm token. npm accepts it as the [trusted publisher](https://docs.npmjs.com/trusted-publishers) of the package, which is set on npmjs.com for the repository `summernote/summernote` and the file name `npm-publish.yml`. Also, the release will be published to [cdnjs](https://cdnjs.com/libraries/summernote).
+After publishing the release, summernote will be published to [npm](https://www.npmjs.com/package/summernote) by the [npm-publish](./.github/workflows/npm-publish.yml) GitHub action. It runs the lint, the type check, the unit tests, the build and `pnpm check:package` first, and publishes nothing if one of them fails. The workflow has no npm token. npm accepts it as the [trusted publisher](https://docs.npmjs.com/trusted-publishers) of the package, which is set on npmjs.com for the repository `summernote/summernote` and the file name `npm-publish.yml`. If the workflow does not start, run it by hand on the tag: `gh workflow run npm-publish.yml --ref v<version>`. npm may take several minutes to show the new version. Also, the release will be published to [cdnjs](https://cdnjs.com/libraries/summernote).
 
 ### 5. Update summernote.github.io
 
