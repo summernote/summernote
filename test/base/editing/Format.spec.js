@@ -161,6 +161,25 @@ describe('Format', () => {
     });
   });
 
+  describe('createLink', () => {
+    it.each([
+      ['around other elements (#4733)', '<p>[a<b>b</b><span style="font-size: 24px;">c</span>]</p>',
+        '<p><a href="http://a.b">a<b>b</b><span style="font-size: 24px;">c</span></a></p>'],
+      ['for each paragraph', '<p>a[b</p><p>c]d</p>',
+        '<p>a<a href="http://a.b">b</a></p><p><a href="http://a.b">c</a>d</p>'],
+      ['instead of the one inside', '<p>[a<a href="#">b</a>c]</p>', '<p><a href="http://a.b">abc</a></p>'],
+      ['and keep one with its attributes', '<p>a<a href="#" class="k">[bc]</a></p>',
+        '<p>a<a href="http://a.b" class="k">bc</a></p>'],
+      ['and none inside another', '<p>[a<a href="#">b]c</a></p>',
+        '<p><a href="http://a.b">ab</a><a href="#">c</a></p>'],
+    ])('should make one link %s', (_, before, after) => {
+      run('setLastRange', null, before);
+      const rng = editor.getLastRange();
+      editor.createLink({ url: 'http://a.b', text: rng.toString(), range: rng });
+      expect(editable.innerHTML).toBe(after);
+    });
+  });
+
   describe('isOn', () => {
     it('should not change the contents', () => {
       run('underline', null, '<p>[abc]</p>');

@@ -613,6 +613,25 @@ export function removeFormat(rng: WrappedRange): WrappedRange | null {
   return selected && selected.toRange();
 }
 
+/**
+ * Put the text in links: one for each paragraph, as far as possible.
+ *
+ * @return the links, none if there is no text
+ */
+export function wrapWithLink(rng: WrappedRange): HTMLElement[] {
+  const selected = select(rng.splitText());
+  if (!selected || !selected.leaves.some((leaf) => dom.isText(leaf) && isContent(leaf))) {
+    return [];
+  }
+  // keep a link that is there already, with its attributes
+  clear(selected, LINK, (el) => !selected.covers(el));
+  return wrap(selected, LINK, {
+    tag: 'a',
+    isReusable: dom.isAnchor,
+    isDone: (leaf) => !dom.isText(leaf),
+  });
+}
+
 /** Lines of text next to each other in a block. */
 interface Lines {
   /** The block, or an element around blocks. */

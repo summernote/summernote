@@ -361,11 +361,7 @@ export default class Editor {
         const anchor = rng.insertNode($('<A></A>').text(linkText)[0]);
         anchors.push(anchor);
       } else {
-        anchors = this.style.styleNodes(rng, {
-          nodeName: 'A',
-          expandClosestSibling: true,
-          onlyPartialContains: true,
-        });
+        anchors = format.wrapWithLink(rng);
       }
 
       $.each(anchors as HTMLElement[], (idx, anchor) => {
