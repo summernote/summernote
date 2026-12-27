@@ -7,7 +7,7 @@ import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from '
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;
 
-/** The editors whose modules are being destroyed, for good or for a reset. */
+/** The editors that are being taken apart, for good or for a reset. */
 const ending = new WeakSet<Context>();
 
 /**
@@ -69,7 +69,8 @@ export default class Context {
    * destroy modules and other resources and remove layout
    */
   destroy(): void {
-    if (!endChanges(this)) {
+    // A module or onDestroy may call this while it runs.
+    if (ending.has(this) || !endChanges(this)) {
       return;
     }
     this._destroy();
@@ -128,15 +129,15 @@ export default class Context {
         .forEach((key) => {
           this.removeModule(key);
         });
+
+      Object.keys(this.memos).forEach((key) => {
+        this.removeMemo(key);
+      });
+      // trigger custom onDestroy callback
+      this.triggerEvent('destroy', this);
     } finally {
       ending.delete(this);
     }
-
-    Object.keys(this.memos).forEach((key) => {
-      this.removeMemo(key);
-    });
-    // trigger custom onDestroy callback
-    this.triggerEvent('destroy', this);
   }
 
   code(html?: undefined): string;
@@ -306,7 +307,7 @@ export default class Context {
     const methodName = (hasSeparator ? lists.last(splits) : lists.head(splits)) as string;
 
     const module = this.modules[moduleName || 'editor'];
-    if (module && moduleName === 'editor' && methodName === 'destroy' && !ending.has(this)) {
+    if (module && moduleName === 'editor' && methodName === 'destroy') {
       return this.destroy();
     }
     if (!moduleName && typeof (this as unknown as Methods)[methodName] === 'function') {

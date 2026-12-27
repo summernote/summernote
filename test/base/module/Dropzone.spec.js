@@ -361,6 +361,17 @@ describe('Dropzone', () => {
       expect(isRefused($editable[0])).toBe(true);
     });
 
+    it('should know its own drag if the page stops the events', () => {
+      createEditor({ disableDragAndDrop: true });
+      $editable.on('dragstart dragend', (event) => event.stopPropagation());
+      const text = $editable.find('p')[0].firstChild;
+
+      drag('dragstart', text);
+      expect(isRefused($editable[0])).toBe(false);
+      drag('dragend', text);
+      expect(isRefused($editable[0])).toBe(true);
+    });
+
     it('should refuse the selection of another editor', () => {
       createEditor({ disableDragAndDrop: true });
       const other = new Context($('<div><p>other</p></div>').appendTo('body'), context.options);

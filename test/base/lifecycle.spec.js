@@ -615,18 +615,20 @@ describe('editor.destroy', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  ['destroy', 'reset'].forEach((method) => {
-    it(`should not start over if a module or a callback calls it in ${method}`, () => {
+  [
+    ['destroy', 'editor.destroy'], ['destroy', 'destroy'], ['reset', 'editor.destroy'], ['reset', 'destroy'],
+  ].forEach(([method, name]) => {
+    it(`should not start over if a module or a callback calls ${name} in ${method}`, () => {
       const destroy = vi.fn();
       class Plugin {
         constructor(context) {
           this.destroy = () => {
             destroy();
-            context.invoke('editor.destroy');
+            context.invoke(name);
           };
         }
       }
-      onDestroy.mockImplementation((context) => context.invoke('editor.destroy'));
+      onDestroy.mockImplementation((context) => context.invoke(name));
       const modules = { ...$.summernote.options.modules, plugin: Plugin };
       const $note = open({ modules, callbacks: { onDestroy } });
       const context = $note.data('summernote');

@@ -104,7 +104,7 @@ export default class Buttons {
       children: [
         this.button({
           className: 'note-current-color-button',
-          contents: this.ui.icon(this.options.icons.font),
+          contents: this.ui.icon(this.options.icons.font || ''),
           tooltip: tooltip,
           click: (event) => {
             const $button = $(event.currentTarget);

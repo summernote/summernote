@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
 import '@/styles/lite/summernote-lite';
 import Context from '@/js/Context';
@@ -105,6 +105,27 @@ describe('$.summernote.dom', () => {
     it('should strip none of a pre or a comment without an end', () => {
       expect(stripBlockLinebreaks('<p>a</p>\n<pre>b\nc')).toBe('<p>a</p><pre>b\nc');
       expect(stripBlockLinebreaks('<p>a</p>\n<!-- b\nc')).toBe('<p>a</p><!-- b\nc');
+    });
+
+    it('should read long markup at once, also if it is broken', () => {
+      const tags = '<a'.repeat(100000);
+      const start = performance.now();
+      expect(stripBlockLinebreaks(tags) === tags).toBe(true);
+      expect(performance.now() - start).toBeLessThan(1000); // was over 8 s
+
+      const image = `<p><img src=data:image/png;base64,${'A'.repeat(1e7)}></p>`;
+      expect(stripBlockLinebreaks(image) === image).toBe(true);
+    });
+
+    it('should work without matchAll, as in Safari 12', () => {
+      const matchAll = vi.spyOn(String.prototype, 'matchAll').mockImplementation(() => {
+        throw new TypeError('matchAll is not a function');
+      });
+      try {
+        expect(added('<p>a</p>')).toBe('<p>a</p>');
+      } finally {
+        matchAll.mockRestore();
+      }
     });
   });
 

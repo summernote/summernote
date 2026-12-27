@@ -12,6 +12,7 @@ export default class Dropzone {
   lang: LangInfo;
   documentEventHandlers: Record<string, (event: JQuery.TriggeredEvent) => void>;
   $dropzone: JQuery;
+  ownDragHandler: ((event: Event) => void) | null;
 
   constructor(context: Context) {
     this.context = context;
@@ -21,6 +22,7 @@ export default class Dropzone {
     this.options = context.options;
     this.lang = this.options.langInfo;
     this.documentEventHandlers = {};
+    this.ownDragHandler = null;
 
     this.$dropzone = $([
       '<div class="note-dropzone">',
@@ -43,12 +45,12 @@ export default class Dropzone {
     const editingArea = this.context.layoutInfo.editingArea[0];
     let ownDrag: Event | null = null;
 
-    this.documentEventHandlers.onDragstart = (e) => {
-      ownDrag = e.originalEvent as Event;
+    // while capturing, as the page may stop the event further inside
+    this.ownDragHandler = (event) => {
+      ownDrag = event.type === 'dragstart' ? event : null;
     };
-    this.documentEventHandlers.onDragend = () => {
-      ownDrag = null;
-    };
+    editingArea.addEventListener('dragstart', this.ownDragHandler, true);
+    editingArea.addEventListener('dragend', this.ownDragHandler, true);
 
     const refuse = (e: JQuery.TriggeredEvent) => {
       // There is no dragend after a dragstart that the page prevented, or if the
@@ -66,9 +68,7 @@ export default class Dropzone {
 
     // do not consider outside of the contents
     this.$eventListener = $(editingArea);
-    this.$eventListener.on('dragstart', this.documentEventHandlers.onDragstart)
-      .on('dragend', this.documentEventHandlers.onDragend)
-      .on('dragover', this.documentEventHandlers.onDragover)
+    this.$eventListener.on('dragover', this.documentEventHandlers.onDragover)
       .on('drop', this.documentEventHandlers.onDrop);
   }
 
@@ -183,6 +183,12 @@ export default class Dropzone {
       this.$eventListener.off(key.slice(2).toLowerCase(), this.documentEventHandlers[key]);
     });
     this.documentEventHandlers = {};
+    if (this.ownDragHandler) {
+      const editingArea = this.context.layoutInfo.editingArea[0];
+      editingArea.removeEventListener('dragstart', this.ownDragHandler, true);
+      editingArea.removeEventListener('dragend', this.ownDragHandler, true);
+      this.ownDragHandler = null;
+    }
     this.$dropzone.remove();
   }
 }

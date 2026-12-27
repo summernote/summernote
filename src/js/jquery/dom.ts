@@ -3,11 +3,12 @@ import dom from '../core/dom';
 import { BLOCK_SELECTOR, isParagraphName } from '../core/blocks';
 import type { EventHandler } from '../types';
 
-const ATTRIBUTES = /(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'"<>])*>/.source;
+// Written so that long values and tags without an end are read in one go.
+const ATTRIBUTES = /(?=[\s/>])[^'"<>]*(?:(?:"[^"]*"|'[^']*')[^'"<>]*)*>/.source;
 // Their contents, and those of comments, are not markup.
 const RAW_TAGS = 'iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp';
 const regexMarkup = new RegExp(
-  `<!--[\\s\\S]*?(?:-->|$)|<(${RAW_TAGS})${ATTRIBUTES}[\\s\\S]*?(?:</\\1${ATTRIBUTES}|$)|<(/?)([a-z][^\\s/>]*)${ATTRIBUTES}`,
+  `<!--[\\s\\S]*?(?:-->|$)|<(${RAW_TAGS})${ATTRIBUTES}[\\s\\S]*?(?:</\\1${ATTRIBUTES}|$)|<(/?)([a-z][^\\s/<>]*)${ATTRIBUTES}`,
   'gi',
 );
 
@@ -38,7 +39,10 @@ function mapMarkup(
     result += preDepth ? text : onText(text, isAtStart, isAtEnd);
   };
 
-  for (const match of markup.matchAll(regexMarkup)) {
+  // a copy, as a RegExp keeps its position; matchAll() is missing in Safari 12
+  const regex = new RegExp(regexMarkup.source, regexMarkup.flags);
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(markup))) {
     const [source, , endSlash] = match;
     const name = (match[3] || '').toUpperCase();
     const isEdge = isLineEdge(name);

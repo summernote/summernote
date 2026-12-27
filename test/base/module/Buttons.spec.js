@@ -296,6 +296,12 @@ describe('Buttons', () => {
       expect(colors()).toEqual([name === 'fore' ? backColor : red, name === 'back' ? foreColor : red]);
     });
 
+    it('should not need an icon', () => {
+      [null, ''].forEach((font) => {
+        expect(create(font).find('.note-current-color-button').length).toBe(3);
+      });
+    });
+
     it('should leave the markup of a class name as it was', () => {
       const $button = create('fa fa-font').find('.note-color-fore .note-current-color-button');
       expect($button.html()).toBe('<i class="fa fa-font note-recent-color" style="color: rgb(0, 0, 0);"></i>');
