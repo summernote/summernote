@@ -23,7 +23,7 @@ describe('base:editing.Style', () => {
     ].forEach(([name, fontSize, size, unit]) => {
       it('should return the font size and its unit when the inline style is ' + name, () => {
         const $node = $('<span>text</span>').css('font-size', fontSize).appendTo('body');
-        const styleInfo = style.fromNode($node);
+        const styleInfo = style.fromNode($node[0]);
         $node.remove();
 
         expect(String(styleInfo['font-size'])).toBe(size);

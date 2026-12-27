@@ -105,3 +105,13 @@ describe('$.summernote.dom', () => {
     });
   });
 });
+
+describe('editor.styleFromNode', () => {
+  it('should take a jQuery object, also a detached one', () => {
+    const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+    const $node = $('<p style="font-size: 20px; text-align: right">a</p>');
+    expect(context.invoke('editor.styleFromNode', $node)).toMatchObject({ 'font-size': 20, 'text-align': 'right' });
+    expect(context.invoke('editor.styleFromNode', $node.appendTo('body'))).toMatchObject({ 'font-size': 20, 'text-align': 'right' });
+    $('body').empty();
+  });
+});

@@ -1,7 +1,8 @@
-import $ from 'jquery';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import range from '../core/range';
+import { getStyle, setStyle } from '../core/css';
+import { createElementFrom } from '../core/markup';
 import type { BoundaryPoint } from '../core/dom';
 import type { WrappedRange } from '../core/range';
 
@@ -322,8 +323,8 @@ function rootListOf(item: Node): Node {
 }
 
 function addMargin(paras: HTMLElement[], add: (margin: number) => number | string) {
-  $.each(paras, (idx, para) => {
-    $(para).css('marginLeft', (idx, val) => add(parseInt(val, 10) || 0));
+  paras.forEach((para) => {
+    setStyle(para, 'margin-left', add(parseInt(getStyle(para, 'margin-left'), 10) || 0));
   });
 }
 
@@ -524,7 +525,7 @@ export default class Bullet {
 
     const nodes = contents(item);
     if (nodes.every((node): boolean => dom.isList(node))) {
-      nodes.unshift($(dom.emptyPara)[0]);
+      nodes.unshift(createElementFrom(dom.emptyPara));
     }
     nodes.filter(dom.isPurePara).forEach((para, idx) => {
       addAttributes(para, item, ['value', 'type'].concat(idx ? 'id' : []));

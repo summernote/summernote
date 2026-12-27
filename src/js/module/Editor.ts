@@ -879,7 +879,7 @@ export default class Editor {
     if (rng) {
       rng = rng.normalize();
     }
-    return rng ? this.style.current(rng) : this.style.fromNode(this.$editable);
+    return rng ? this.style.current(rng) : this.style.fromNode(this.editable);
   }
 
   /**
@@ -889,7 +889,7 @@ export default class Editor {
    * @return {Object}
    */
   styleFromNode($node: JQuery) {
-    return this.style.fromNode($node);
+    return this.style.fromNode($node[0]);
   }
 
   /**

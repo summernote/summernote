@@ -1,7 +1,7 @@
-import $ from 'jquery';
 import dom from '../core/dom';
 import lists from '../core/lists';
 import range from '../core/range';
+import { createElementFrom } from '../core/markup';
 import Bullet from '../editing/Bullet';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
@@ -46,7 +46,7 @@ export default class Typing {
   /**
    * insert paragraph
    *
-   * @param {jQuery} $editable
+   * @param {HTMLElement} editable
    * @param {WrappedRange} rng Can be used in unit tests to "mock" the range
    *
    * blockquoteBreakingLevel
@@ -92,11 +92,11 @@ export default class Typing {
 
         if (blockquote) {
           // We're inside a blockquote and options ask us to break it
-          nextPara = $(dom.emptyPara)[0];
+          nextPara = createElementFrom(dom.emptyPara);
           // If the split is right before a <br>, remove it so that there's no "empty line"
           // after the split in the new blockquote created
           if (dom.isRightEdgePoint(rng.getStartPoint()) && dom.isBR(rng.sc.nextSibling)) {
-            $(rng.sc.nextSibling).remove();
+            dom.remove(rng.sc.nextSibling);
           }
           // an empty quote is gone after the split
           const { parentNode: parent, nextSibling: next } = blockquote;
@@ -120,7 +120,7 @@ export default class Typing {
           let emptyAnchors = dom.listDescendant(splitRoot, dom.isEmptyAnchor);
           emptyAnchors = emptyAnchors.concat(dom.listDescendant(nextPara, dom.isEmptyAnchor));
 
-          $.each(emptyAnchors, (idx, anchor) => {
+          emptyAnchors.forEach((anchor) => {
             dom.remove(anchor);
           });
 
@@ -133,7 +133,7 @@ export default class Typing {
     // no paragraph: insert empty paragraph
     } else {
       const next = rng.sc.childNodes[rng.so];
-      nextPara = $(dom.emptyPara)[0];
+      nextPara = createElementFrom(dom.emptyPara);
       if (next) {
         rng.sc.insertBefore(nextPara, next);
       } else {
