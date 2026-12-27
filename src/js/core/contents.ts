@@ -24,3 +24,8 @@ export function setContents(element: Element, markup: string): void {
   release?.(Array.from(element.querySelectorAll('*')));
   element.innerHTML = markup;
 }
+
+/** The value of a field. Sites may read it from any element that has an editor. */
+export function setValue(element: Element, value: unknown): void {
+  (element as HTMLInputElement).value = value === null || value === undefined ? '' : String(value);
+}

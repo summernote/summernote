@@ -39,3 +39,31 @@ export function setStyle(element: HTMLElement, name: string, value: string | num
   const text = typeof value === 'number' && !UNITLESS.test(name) ? `${value}px` : String(value);
   (element.style as unknown as Record<string, string>)[name] = text;
 }
+
+/** Set several properties, see setStyle(). */
+export function setStyles(element: HTMLElement, styles: Record<string, string | number>): void {
+  Object.keys(styles).forEach((name) => setStyle(element, name, styles[name]));
+}
+
+const displays = new WeakMap<HTMLElement, string>();
+
+/** Hide an element. show() brings its display back. */
+export function hide(element: HTMLElement): void {
+  if (element.style.display !== 'none') {
+    displays.set(element, element.style.display);
+    element.style.display = 'none';
+  }
+}
+
+/** Show an element, also if a style sheet hides it. */
+export function show(element: HTMLElement): void {
+  if (element.style.display === 'none') {
+    element.style.display = displays.get(element) || '';
+  }
+  if (element.style.display === '' && element.isConnected && getComputedStyle(element).display === 'none') {
+    const tester = element.ownerDocument.body.appendChild(element.ownerDocument.createElement(element.nodeName));
+    const { display } = getComputedStyle(tester);
+    tester.remove();
+    element.style.display = display === 'none' ? 'block' : display;
+  }
+}

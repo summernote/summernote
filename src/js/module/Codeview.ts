@@ -1,5 +1,6 @@
 import $ from 'jquery';
-import dom, { stripBlockLinebreaks } from '../jquery/dom';
+import dom from '../jquery/dom';
+import { stripBlockLinebreaks } from '../core/serialize';
 import key from '../core/key';
 import disarm, { isScriptAllowed } from '../jquery/disarm';
 import { isNamed } from '../jquery/accessibleName';

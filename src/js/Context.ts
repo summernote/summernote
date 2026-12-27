@@ -1,8 +1,8 @@
-import $ from 'jquery';
 import func from './core/func';
 import lists from './core/lists';
-import dom from './jquery/dom';
-import { triggerEvent } from './jquery/events';
+import dom from './core/dom';
+import { setValue } from './core/contents';
+import { getHost } from './host';
 import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from './types';
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;
@@ -46,11 +46,12 @@ export default class Context {
     this.memos = {};
     this.modules = {};
     this.layoutInfo = {} as LayoutInfo;
-    this.options = $.extend(true, {}, options);
+    this.options = getHost().copy(options);
 
     // init ui with options
-    $.summernote.ui = $.summernote.ui_template(this.options);
-    this.ui = $.summernote.ui;
+    const { statics } = getHost();
+    this.ui = statics.ui_template(this.options);
+    statics.ui = this.ui;
 
     this.initialize();
   }
@@ -61,7 +62,7 @@ export default class Context {
   initialize(): this {
     this.layoutInfo = this.ui.createLayout(this.$note);
     this._initialize();
-    this.$note.hide();
+    getHost().hide(this.$note[0]);
     return this;
   }
 
@@ -74,7 +75,7 @@ export default class Context {
       return;
     }
     this._destroy();
-    this.$note.removeData('summernote');
+    getHost().removeData(this.$note[0], 'summernote');
     this.ui.removeLayout(this.$note, this.layoutInfo);
   }
 
@@ -103,12 +104,12 @@ export default class Context {
     this.options.container = this.options.container || this.layoutInfo.editor;
 
     // add optional buttons
-    const buttons = $.extend({}, this.options.buttons);
+    const buttons = func.merge(this.options.buttons);
     Object.keys(buttons).forEach((key) => {
       this.memo('button.' + key, buttons[key]);
     });
 
-    const modules = $.extend({}, this.options.modules, $.summernote.plugins || {});
+    const modules = func.merge(this.options.modules, getHost().statics.plugins);
 
     // add and initialize modules
     Object.keys(modules).forEach((key) => {
@@ -143,37 +144,39 @@ export default class Context {
   code(html?: undefined): string;
   code(html: string): void;
   code(html?: string): string | void {
+    const editable = this.layoutInfo.editable[0];
+    const codable = this.layoutInfo.codable[0] as HTMLTextAreaElement;
     const isActivated = this.invoke('codeview.isActivated');
 
     if (html === undefined) {
       this.invoke('codeview.sync');
-      return isActivated ? this.layoutInfo.codable.val() as string : this.layoutInfo.editable.html();
+      return isActivated ? codable.value : editable.innerHTML;
     } else {
       if (isActivated) {
         this.invoke('codeview.sync', html);
       } else {
         // What was typed before is a step of its own, and so is this. A site that
         // answers every change with the same contents adds none.
-        const isChange = this.layoutInfo.editable.html() !== html;
+        const isChange = editable.innerHTML !== html;
         if (isChange) {
           this.invoke('editor.recordChanges');
         }
-        this.layoutInfo.editable.html(html);
+        getHost().setContents(editable, html);
         if (isChange) {
           this.invoke('editor.recordChanges');
         }
       }
-      this.$note.val(html);
+      setValue(this.$note[0], html);
       this.triggerEvent('change', html, this.layoutInfo.editable);
     }
   }
 
   isDisabled(): boolean {
-    return this.layoutInfo.editable.attr('contenteditable') === 'false';
+    return this.layoutInfo.editable[0].getAttribute('contenteditable') === 'false';
   }
 
   enable(): void {
-    this.layoutInfo.editable.attr('contenteditable', 'true');
+    this.layoutInfo.editable[0].setAttribute('contenteditable', 'true');
     this.invoke('toolbar.activate', true);
     this.triggerEvent('disable', false);
     this.options.editing = true;
@@ -184,8 +187,7 @@ export default class Context {
     if (this.invoke('codeview.isActivated')) {
       this.invoke('codeview.deactivate');
     }
-    // jQuery 4 removes the attribute for .attr(name, false), so pass a string
-    this.layoutInfo.editable.attr('contenteditable', 'false');
+    this.layoutInfo.editable[0].setAttribute('contenteditable', 'false');
     this.options.editing = false;
     this.invoke('toolbar.deactivate', true);
 
@@ -203,7 +205,7 @@ export default class Context {
     if (callback) {
       callback.apply(this.$note[0], args);
     }
-    return triggerEvent(this.$note, 'summernote.' + namespace, args);
+    return getHost().triggerEvent(this.$note[0], 'summernote.' + namespace, args);
   }
 
   initializeModule(key: string): void {
@@ -220,7 +222,8 @@ export default class Context {
 
     // attach events
     if (module.events) {
-      dom.attachEvents(this.$note, module.events);
+      const { events } = module;
+      Object.keys(events).forEach((types) => getHost().on(this.$note[0], types, events[types]));
     }
   }
 
@@ -242,7 +245,8 @@ export default class Context {
     const module = this.modules[key];
     if (module.shouldInitialize!()) {
       if (module.events) {
-        dom.detachEvents(this.$note, module.events);
+        const { events } = module;
+        Object.keys(events).forEach((types) => getHost().off(this.$note[0], types, events[types]));
       }
 
       if (module.destroy) {
@@ -283,8 +287,9 @@ export default class Context {
   createInvokeHandler(namespace: string, value?: unknown): (event: JQuery.TriggeredEvent) => void {
     return (event) => {
       event.preventDefault();
-      const $target = $(event.target);
-      this.invoke(namespace, value || $target.closest('[data-value]').data('value'), $target);
+      const target = event.target as Element | undefined;
+      const holder = target?.closest('[data-value]');
+      this.invoke(namespace, value || (holder ? getHost().getData(holder, 'value') : undefined), getHost().wrap(target));
     };
   }
 
