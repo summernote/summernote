@@ -104,7 +104,7 @@ export default class Buttons {
       children: [
         this.button({
           className: 'note-current-color-button',
-          contents: this.ui.icon(this.options.icons.font + ' note-recent-color'),
+          contents: this.ui.icon(this.options.icons.font),
           tooltip: tooltip,
           click: (event) => {
             const $button = $(event.currentTarget);
@@ -124,7 +124,8 @@ export default class Buttons {
             }
           },
           callback: ($button) => {
-            const $recentColor = $button.find('.note-recent-color');
+            // Not passed to `ui.icon`, which takes a class name or markup.
+            const $recentColor = $button.children().addClass('note-recent-color');
             if (backColor) {
               $recentColor.css('background-color', this.options.colorButton.backColor);
               $button.attr('data-backColor', this.options.colorButton.backColor);

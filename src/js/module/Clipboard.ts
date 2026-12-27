@@ -53,7 +53,7 @@ export default class Clipboard {
       }
 
       // paste img file
-      if (hasImage) {
+      if (hasImage && !isPrevented) {
         this.context.invoke('editor.insertImagesOrCallback', clipboardFiles);
         event.preventDefault();
       }

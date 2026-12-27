@@ -278,16 +278,117 @@ describe('Dropzone', () => {
     });
   });
 
-  it('should do nothing if disableDragAndDrop is on', () => {
-    const onImageUpload = vi.fn();
-    createEditor({ disableDragAndDrop: true, callbacks: { onImageUpload } });
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(['image'], 'dropped.png', { type: 'image/png' }));
+  describe('with disableDragAndDrop', () => {
+    const outside = () => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData('text/html', '<b id="dropped">dropped</b>');
+      return dataTransfer;
+    };
 
-    drag('dragenter', document.body);
-    expect($editor.hasClass('dragover'), 'dropzone is shown').toBe(false);
-    expect(drag('drop', $dropzone[0], dataTransfer).defaultPrevented, 'opening the file is prevented').toBe(true);
-    expect(onImageUpload).not.toHaveBeenCalled();
+    /** Whether the browser is kept from inserting or opening what is dropped. */
+    function isRefused(node, dataTransfer = outside()) {
+      const over = drag('dragover', node, dataTransfer).defaultPrevented;
+      const drop = drag('drop', node, dataTransfer).defaultPrevented;
+      expect(over, 'dragover and drop go together').toBe(drop);
+      return drop;
+    }
+
+    it('should not show the dropzone or upload files', () => {
+      const onImageUpload = vi.fn();
+      createEditor({ disableDragAndDrop: true, callbacks: { onImageUpload } });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(['image'], 'dropped.png', { type: 'image/png' }));
+
+      drag('dragenter', document.body);
+      expect($editor.hasClass('dragover'), 'dropzone is shown').toBe(false);
+      expect(isRefused($editable.find('p')[0], dataTransfer)).toBe(true);
+      expect(onImageUpload).not.toHaveBeenCalled();
+    });
+
+    [false, true].forEach((airMode) => {
+      it(`should refuse contents from outside of the editor, airMode: ${airMode}`, () => {
+        createEditor({ disableDragAndDrop: true, airMode });
+
+        expect(isRefused($editable[0])).toBe(true);
+        expect(isRefused($editable.find('p')[0])).toBe(true);
+        expect($editable.html()).toBe('<p>hello</p>');
+      });
+    });
+
+    it('should refuse them over the placeholder and in a disabled editor', () => {
+      createEditor({ disableDragAndDrop: true, placeholder: 'write here' });
+      expect(isRefused($editor.find('.note-placeholder')[0])).toBe(true);
+
+      context.disable();
+      expect(isRefused($editable[0])).toBe(true);
+    });
+
+    it('should leave the rest of the page and the code view alone', () => {
+      createEditor({ disableDragAndDrop: true });
+      expect(isRefused(document.body)).toBe(false);
+      expect(isRefused($('<textarea>').appendTo('body')[0])).toBe(false);
+
+      context.invoke('codeview.activate');
+      expect(isRefused($editor.find('.note-codable')[0])).toBe(false);
+    });
+
+    it('should let the browser move a selection of the editor until the drag is over', () => {
+      createEditor({ disableDragAndDrop: true });
+      const text = $editable.find('p')[0].firstChild;
+
+      drag('dragstart', text);
+      expect(isRefused($editable[0])).toBe(false);
+
+      drag('dragend', text);
+      expect(isRefused($editable[0])).toBe(true);
+    });
+
+    // Its dragend, if there is one, does not reach the editor.
+    it('should refuse contents after a selection was moved out of the editor', () => {
+      createEditor({ disableDragAndDrop: true });
+      const text = $editable.find('p')[0].firstChild;
+
+      drag('dragstart', text);
+      text.remove();
+      expect(isRefused($editable[0])).toBe(true);
+    });
+
+    it('should refuse contents after a drag that a page script stopped', () => {
+      createEditor({ disableDragAndDrop: true });
+      $editable.on('dragstart', (event) => event.preventDefault());
+
+      drag('dragstart', $editable.find('p')[0].firstChild);
+      expect(isRefused($editable[0])).toBe(true);
+    });
+
+    it('should refuse the selection of another editor', () => {
+      createEditor({ disableDragAndDrop: true });
+      const other = new Context($('<div><p>other</p></div>').appendTo('body'), context.options);
+
+      drag('dragstart', other.layoutInfo.editable.find('p')[0].firstChild);
+      expect(isRefused($editable[0])).toBe(true);
+      other.destroy();
+    });
+
+    it('should leave the drop to the handlers of the page', () => {
+      createEditor({ disableDragAndDrop: true });
+      const onDrop = vi.fn();
+      $editable.on('drop', onDrop);
+      $(document).on('drop', onDrop);
+
+      drag('drop', $editable.find('p')[0], outside());
+      $(document).off('drop', onDrop);
+      expect(onDrop).toHaveBeenCalledTimes(2);
+    });
+
+    it('should stop with destroy and go on after reset', () => {
+      createEditor({ disableDragAndDrop: true });
+      context.reset();
+      expect(isRefused($editable[0])).toBe(true);
+
+      context.invoke('dropzone.destroy');
+      expect(isRefused($editable[0])).toBe(false);
+    });
   });
 
   it('should not listen to the document after destroy', () => {

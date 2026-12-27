@@ -7,6 +7,9 @@ import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from '
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;
 
+/** The editors whose modules are being destroyed, for good or for a reset. */
+const ending = new WeakSet<Context>();
+
 /**
  * Triggers a change that is still to come, while the modules that pass it on are
  * there. What the site does in it must not stop the work of the caller, unless
@@ -117,12 +120,17 @@ export default class Context {
   }
 
   _destroy(): void {
-    // destroy modules with reversed order
-    Object.keys(this.modules)
-      .reverse()
-      .forEach((key) => {
-        this.removeModule(key);
-      });
+    ending.add(this);
+    try {
+      // destroy modules with reversed order
+      Object.keys(this.modules)
+        .reverse()
+        .forEach((key) => {
+          this.removeModule(key);
+        });
+    } finally {
+      ending.delete(this);
+    }
 
     Object.keys(this.memos).forEach((key) => {
       this.removeMemo(key);
@@ -282,6 +290,9 @@ export default class Context {
   /**
    * Calls `module.method`. A name without a dot is a method of the context, or
    * else of the editor. Returns `undefined` if there is no such method.
+   *
+   * `editor.destroy` is `destroy`. The method of the module alone would leave an
+   * editor on the page that no longer passes on what is typed.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   invoke(namespace: string, ...args: unknown[]): any;
@@ -295,6 +306,9 @@ export default class Context {
     const methodName = (hasSeparator ? lists.last(splits) : lists.head(splits)) as string;
 
     const module = this.modules[moduleName || 'editor'];
+    if (module && moduleName === 'editor' && methodName === 'destroy' && !ending.has(this)) {
+      return this.destroy();
+    }
     if (!moduleName && typeof (this as unknown as Methods)[methodName] === 'function') {
       return (this as unknown as Methods)[methodName].apply(this, args);
     } else if (module && typeof module[methodName] === 'function' && module.shouldInitialize!()) {

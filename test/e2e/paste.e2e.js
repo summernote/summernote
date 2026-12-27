@@ -255,6 +255,36 @@ test.describe('a line that is copied up to the start of the next one', () => {
   });
 });
 
+[false, true].forEach((isPrevented) => {
+  test(isPrevented ? 'leaves an image to onPaste if that prevents the default' : 'pastes an image', async({ editor, page, context, browserName }) => {
+    if (browserName === 'chromium') { // the others do not ask, and do not know these names
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
+    await editor.open({ html: '<p>a</p>', record: ['onChange'] });
+    await page.evaluate(async(isPrevented) => {
+      window.$('#summernote').on('summernote.paste', (_, event) => {
+        window.pastedFiles = event.originalEvent.clipboardData.files.length;
+        if (isPrevented) {
+          event.preventDefault();
+        }
+      });
+      const canvas = document.createElement('canvas');
+      const image = await new Promise((resolve) => canvas.toBlob(resolve));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
+    }, isPrevented);
+    await editor.focus();
+    await editor.paste();
+
+    await expect.poll(() => page.evaluate(() => window.pastedFiles)).toBe(1);
+    if (isPrevented) {
+      await page.waitForTimeout(200);
+      await editor.expectHtml('<p>a</p>');
+    } else {
+      await expect(editor.editable.locator('img')).toHaveCount(1);
+    }
+  });
+});
+
 test('pastes plain text of Word with the shortcut for that', async({ editor, page, browserName }) => {
   test.skip(browserName === 'webkit', 'has no such shortcut in the tests');
   await editor.open();

@@ -198,6 +198,42 @@ describe('Clipboard', () => {
     expect($editable.html()).toBe('<p>hello</p>');
   });
 
+  it.each([
+    ['onPaste', (prevent) => ({ onPaste: prevent })],
+    ['a jQuery handler of summernote.paste', (prevent) => {
+      context.$note.on('summernote.paste', (_, event) => prevent(event));
+    }],
+    ['a native listener of summernote.paste', (prevent) => {
+      context.$note[0].addEventListener('summernote.paste', ({ detail }) => prevent(detail[0]));
+    }],
+  ])('should not take a pasted image if %s prevents the default', (_, listen) => {
+    const onImageUpload = vi.fn();
+    const onPaste = vi.fn((event) => event.preventDefault());
+    createEditor({ callbacks: { onImageUpload } });
+    Object.assign(context.options.callbacks, listen(onPaste));
+
+    paste({ text: 'text', file: createImageFile() });
+
+    expect(onPaste).toHaveBeenCalledTimes(1);
+    expect(onImageUpload).not.toHaveBeenCalled();
+  });
+
+  it('should not insert a pasted image as data URL if onPaste prevents the default', async() => {
+    const onChange = vi.fn();
+    createEditor({ callbacks: { onChange, onPaste: (event) => event.preventDefault() } });
+    const insertImages = vi.spyOn(context.modules.editor, 'insertImagesAsDataURL');
+
+    paste({ file: createImageFile() });
+    // what the site pastes in its own way
+    $editable.html('<p>mine</p>');
+
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(insertImages).not.toHaveBeenCalled();
+    expect(onChange.mock.lastCall[0]).toBe('<p>mine</p>');
+    context.invoke('editor.undo');
+    expect($editable.html()).toBe('<p>hello</p>');
+  });
+
   it('should leave all HTML to the browser without cleanPaste', () => {
     createEditor({ cleanPaste: false });
 

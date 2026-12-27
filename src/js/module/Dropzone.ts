@@ -33,17 +33,43 @@ export default class Dropzone {
    * attach Drag and Drop Events
    */
   initialize() {
-    if (this.options.disableDragAndDrop) {
-      // prevent default drop event
-      this.documentEventHandlers.onDrop = (e) => {
-        e.preventDefault();
-      };
-      // do not consider outside of dropzone
-      this.$eventListener = this.$dropzone;
-      this.$eventListener.on('drop', this.documentEventHandlers.onDrop);
-    } else {
+    if (!this.options.disableDragAndDrop) {
       this.attachDragAndDropEvent();
+      return;
     }
+
+    // Keep the browser from inserting or opening what is dropped on the contents,
+    // unless it comes from there: a selection can still be moved.
+    const editingArea = this.context.layoutInfo.editingArea[0];
+    let ownDrag: Event | null = null;
+
+    this.documentEventHandlers.onDragstart = (e) => {
+      ownDrag = e.originalEvent as Event;
+    };
+    this.documentEventHandlers.onDragend = () => {
+      ownDrag = null;
+    };
+
+    const refuse = (e: JQuery.TriggeredEvent) => {
+      // There is no dragend after a dragstart that the page prevented, or if the
+      // drop took all of the dragged text out of the editor.
+      const isOwn = ownDrag && !ownDrag.defaultPrevented && editingArea.contains(ownDrag.target as Node);
+      if (!isOwn && !this.context.invoke('codeview.isActivated')) {
+        e.preventDefault();
+      }
+    };
+    // Where nothing can be typed, as on the placeholder, a drop only comes after
+    // a prevented dragover. The dropEffect stays as it is: "none" would take the
+    // drop away from the handlers of the page as well.
+    this.documentEventHandlers.onDragover = refuse;
+    this.documentEventHandlers.onDrop = refuse;
+
+    // do not consider outside of the contents
+    this.$eventListener = $(editingArea);
+    this.$eventListener.on('dragstart', this.documentEventHandlers.onDragstart)
+      .on('dragend', this.documentEventHandlers.onDragend)
+      .on('dragover', this.documentEventHandlers.onDragover)
+      .on('drop', this.documentEventHandlers.onDrop);
   }
 
   /**
