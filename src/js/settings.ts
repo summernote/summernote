@@ -104,6 +104,7 @@ $.summernote = $.extend($.summernote, {
       ],
       table: [
         ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+        ['merge', ['mergeCells', 'splitCell']],
         ['delete', ['deleteRow', 'deleteCol', 'deleteTable']],
       ],
       air: [
@@ -334,6 +335,8 @@ $.summernote = $.extend($.summernote, {
       'rowAbove': 'note-icon-row-above',
       'rowRemove': 'note-icon-row-remove',
       'colRemove': 'note-icon-col-remove',
+      'mergeCells': 'note-icon-merge-cells',
+      'splitCell': 'note-icon-split-cell',
       'indent': 'note-icon-align-indent',
       'outdent': 'note-icon-align-outdent',
       'arrowsAlt': 'note-icon-arrows-alt',

@@ -60,6 +60,8 @@
         delRow: 'Zeile löschen',
         delCol: 'Spalte löschen',
         delTable: 'Tabelle löschen',
+        mergeCells: 'Zellen verbinden',
+        splitCell: 'Zelle teilen',
       },
       hr: {
         insert: 'Horizontale Linie einfügen',

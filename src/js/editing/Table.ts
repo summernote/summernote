@@ -133,6 +133,22 @@ function removeHollowTracks(table: HTMLTableElement, area: Area) {
   }
 }
 
+/** Put the inline content of a cell in paragraphs, so that other content can follow it. */
+function wrapInlines(cell: HTMLTableCellElement) {
+  let para: HTMLElement | null = null;
+  lists.from(cell.childNodes).forEach((node) => {
+    if (!dom.isInline(node) || dom.listDescendant(node, dom.isBlock).length) {
+      para = null;
+    } else if (para) {
+      para.appendChild(node);
+    } else if (dom.isElement(node) || (dom.isText(node) && node.data.trim())) {
+      para = dom.wrap(node, 'p');
+    }
+  });
+  Array.from(cell.children).filter((child) => dom.isPara(child) && !child.attributes.length && dom.isEmpty(child))
+    .forEach((child) => child.remove());
+}
+
 /** Set how many rows or columns a cell covers. */
 function setSpan(cell: HTMLTableCellElement, name: 'rowSpan' | 'colSpan', count: number) {
   if (count > 1) {
@@ -143,7 +159,7 @@ function setSpan(cell: HTMLTableCellElement, name: 'rowSpan' | 'colSpan', count:
 }
 
 /** Create an element with the attributes of another one, except its id and the given one. */
-function createLike<K extends 'tr' | 'td'>(name: K, base: Element, except?: string): HTMLElementTagNameMap[K] {
+function createLike<K extends 'tr' | 'td' | 'th'>(name: K, base: Element, except?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(name);
   Array.from(base.attributes)
     .filter((attr) => attr.name !== 'id' && attr.name !== except)
@@ -524,6 +540,11 @@ export default class Table {
     return !element.textContent!.trim() && !element.querySelector(CONTENT);
   }
 
+  /** Create a range at the end of a cell, before a <br> that holds its last line open. */
+  createRangeAtEnd(cell: HTMLTableCellElement): WrappedRange {
+    return range.create(cell, dom.nodeLength(cell) - (dom.isBR(cell.lastChild) ? 1 : 0)).normalize();
+  }
+
   /**
    * List the cells of the rectangle from one node to another, extended to whole
    * merged cells. They belong to the innermost table that has a cell around
@@ -580,5 +601,84 @@ export default class Table {
     });
     removeHollowTracks(copy, { top: 0, left: 0, bottom: copy.rows.length - 1, right: area.right - area.left });
     return copy;
+  }
+
+  /** Whether the given cells can become one: no cell goes from a thead to a tbody. */
+  canMerge(cells: HTMLTableCellElement[]): boolean {
+    return cells.length > 1 && cells.every((cell) => cell.parentNode!.parentNode === cells[0].parentNode!.parentNode);
+  }
+
+  /**
+   * Merge cells that form a rectangle.
+   *
+   * @return the merged cell
+   */
+  mergeCells(cells: HTMLTableCellElement[]): HTMLTableCellElement {
+    const [base] = cells;
+    const table = base.closest('table')!;
+    const area = getArea(createGrid(table), cells);
+
+    const filled = cells.filter((cell) => !this.isBlank(cell));
+    if (filled.length > 1) {
+      filled.forEach(wrapInlines);
+    }
+    if (filled.length && filled[0] !== base) {
+      base.innerHTML = '';
+    }
+    cells.filter((cell) => cell !== base).forEach((cell) => {
+      if (filled.includes(cell)) {
+        dom.appendChildNodes(base, lists.from(cell.childNodes));
+      }
+      cell.remove();
+    });
+
+    setSpan(base, 'rowSpan', area.bottom - area.top + 1);
+    setSpan(base, 'colSpan', area.right - area.left + 1);
+    removeHollowTracks(table, area);
+    return base;
+  }
+
+  /** The positions that a cell can be split into. */
+  private getSplitArea(grid: VirtualCell[][], cell: HTMLTableCellElement): Area {
+    const area = getArea(grid, [cell]);
+    // such as colspan="100" for the whole width of a table with less columns
+    const width = grid.reduce((max, row) => (
+      row.reduce((end, { baseCell }, c) => (baseCell === cell ? end : Math.max(end, c + 1)), max)
+    ), 0);
+    if (width > area.left) {
+      area.right = Math.min(area.right, width - 1);
+    }
+    return area;
+  }
+
+  /** Whether a cell covers several rows or columns. */
+  canSplit(cell: HTMLTableCellElement): boolean {
+    if (cell.rowSpan === 1 && cell.colSpan === 1) {
+      return false;
+    }
+    const area = this.getSplitArea(createGrid(cell.closest('table')!), cell);
+    return area.bottom > area.top || area.right > area.left;
+  }
+
+  /** Split a merged cell. Its content stays in the first one of the new cells. */
+  splitCell(cell: HTMLTableCellElement) {
+    const table = cell.closest('table')!;
+    const grid = createGrid(table);
+    const area = this.getSplitArea(grid, cell);
+
+    for (let r = area.top; r <= area.bottom; r++) {
+      const next = grid[r].find((position, c) => c > area.right && position?.isFirstRow && position.isFirstCol &&
+        position.baseCell !== cell);
+      for (let c = area.left; c <= area.right; c++) {
+        if (r > area.top || c > area.left) {
+          const added = createLike(cell.nodeName.toLowerCase() as 'td' | 'th', cell, 'rowspan');
+          added.removeAttribute('colspan');
+          added.innerHTML = dom.blank;
+          table.rows[r].insertBefore(added, next ? next.baseCell : null);
+        }
+      }
+    }
+    setSpan(cell, 'rowSpan', 1);
+    setSpan(cell, 'colSpan', 1);
   }
 }

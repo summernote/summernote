@@ -61,6 +61,8 @@
         delRow: '행 지우기',
         delCol: '열 지우기',
         delTable: '표 삭제',
+        mergeCells: '셀 병합',
+        splitCell: '셀 분할',
       },
       hr: {
         insert: '구분선 삽입',

@@ -1,4 +1,4 @@
-import { test, expect } from './support/fixtures.js';
+import { test, expect, styles } from './support/fixtures.js';
 import { createIme } from './support/ime.js';
 
 const row = (...cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
@@ -319,3 +319,33 @@ test.describe('formatting selected cells', () => {
     await expect(editor.editable.locator('b')).toHaveText(['aa', 'bb']);
   });
 });
+
+for (const style of Object.keys(styles)) {
+  test(`${style}: the popover merges and splits cells`, async({ editor }) => {
+    const html = grid.replace('</tbody>', `${row('1', '2', '3')}</tbody>`);
+    await editor.open({ style, html, record: ['onChange'] });
+    await cell(editor, 'aa').click();
+    await expect(popoverButton(editor, 'merge-cells')).toBeDisabled();
+    await expect(popoverButton(editor, 'split-cell')).toBeDisabled();
+
+    await selectCells(editor, 'aa', 'ee');
+    await expect(popoverButton(editor, 'split-cell')).toBeDisabled();
+    await popoverButton(editor, 'merge-cells').click();
+    const merged = '<p>top</p><table class="table table-bordered"><tbody>' +
+      '<tr><td rowspan="2" colspan="2"><p>aa</p><p>bb</p><p>dd</p><p>ee</p></td><td>cc</td></tr>' +
+      `<tr><td>ff</td></tr>${row('1', '2', '3')}</tbody></table><p>end</p>`;
+    await editor.expectHtml(merged);
+    expect(await editor.calls('onChange')).toEqual([[merged]]);
+    await editor.undo();
+    await editor.expectHtml(html);
+    await editor.redo();
+    await editor.expectHtml(merged);
+
+    await cell(editor, 'bb').click();
+    await expect(popoverButton(editor, 'merge-cells')).toBeDisabled();
+    await popoverButton(editor, 'split-cell').click();
+    await expect(editor.editable.locator('td')).toHaveText(['aabbddee', '', 'cc', '', '', 'ff', '1', '2', '3']);
+    await editor.undo();
+    await editor.expectHtml(merged);
+  });
+}

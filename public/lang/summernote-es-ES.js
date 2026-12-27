@@ -62,6 +62,8 @@
         delRow: 'Borrar la fila',
         delCol: 'Borrar la columna',
         delTable: 'Borrar la tabla',
+        mergeCells: 'Combinar celdas',
+        splitCell: 'Dividir celda',
       },
       hr: {
         insert: 'Insertar una línea horizontal',

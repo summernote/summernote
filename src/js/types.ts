@@ -75,6 +75,9 @@ export interface LangInfo {
     delRow: string;
     delCol: string;
     delTable: string;
+    // missing in the languages that do not translate them yet
+    mergeCells?: string;
+    splitCell?: string;
   };
   hr: {
     insert: string;
@@ -191,6 +194,8 @@ export interface Icons {
   rowAbove: string;
   rowRemove: string;
   colRemove: string;
+  mergeCells?: string;
+  splitCell?: string;
   indent: string;
   outdent: string;
   arrowsAlt: string;

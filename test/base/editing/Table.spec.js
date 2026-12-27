@@ -789,6 +789,61 @@ describe('base:editing.Table', () => {
       expect(table.findCells(cont, find(cont, 'a'))).toEqual([]);
     });
 
+    const merge = (rows, from, to) => {
+      const cont = create(rows);
+      const cells = table.findCells(find(cont, from), find(cont, to));
+      expect(table.canMerge(cells)).toBe(true);
+      table.mergeCells(cells);
+      return html(cont);
+    };
+
+    it.each([
+      ['a rectangle', grid, 'a', 'e',
+        '<tbody><tr><td rowspan="2" colspan="2"><p>a</p><p>b</p><p>d</p><p>e</p></td><td>c</td></tr><tr><td>f</td></tr><tr><td>g</td><td>h</td><td>i</td></tr></tbody>'],
+      ['blank cells', '<tbody><tr><td><br></td><td>b</td></tr><tr><td>&nbsp;</td><td><p><br></p></td></tr><tr><td>1</td><td>2</td></tr></tbody>', '', 'b',
+        '<tbody><tr><td colspan="2">b</td></tr><tr><td>&nbsp;</td><td><p><br></p></td></tr><tr><td>1</td><td>2</td></tr></tbody>'],
+      ['blocks next to text', '<tbody><tr><td>a<b>b</b><ul><li>c</li></ul> </td><td><p>d</p><p><br></p></td></tr><tr><td>1</td><td>2</td></tr></tbody>', 'abc ', 'd',
+        '<tbody><tr><td colspan="2"><p>a<b>b</b></p><ul><li>c</li></ul> <p>d</p></td></tr><tr><td>1</td><td>2</td></tr></tbody>'],
+      ['whole rows', '<tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr><tr><td>1</td><td>2</td></tr></tbody>', 'a', 'd',
+        '<tbody><tr><td colspan="2"><p>a</p><p>b</p><p>c</p><p>d</p></td></tr><tr><td>1</td><td>2</td></tr></tbody>'],
+      ['a whole table', grid, 'a', 'i',
+        `<tbody><tr><td>${[...'abcdefghi'].map((text) => `<p>${text}</p>`).join('')}</td></tr></tbody>`],
+      ['next to a merged cell', '<tbody><tr><td rowspan="2">a</td><td>b</td></tr><tr><td>c</td></tr><tr><td>d</td><td>e</td></tr></tbody>', 'b', 'c',
+        '<tbody><tr><td>a</td><td><p>b</p><p>c</p></td></tr><tr><td>d</td><td>e</td></tr></tbody>'],
+      ['rows of a different length', '<tbody><tr><td>a</td></tr><tr><td>b</td><td>c</td></tr></tbody>', 'a', 'b',
+        '<tbody><tr><td rowspan="2"><p>a</p><p>b</p></td></tr><tr><td>c</td></tr></tbody>'],
+    ])('merges %s', (name, rows, from, to, expected) => {
+      expect(merge(rows, from, to)).toBe(expected);
+    });
+
+    it('does not merge a thead with a tbody, or a single cell', () => {
+      const cont = create('<thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody>');
+      expect(table.canMerge(table.findCells(find(cont, 'a'), find(cont, 'b')))).toBe(false);
+      expect(table.canMerge([find(cont, 'a')])).toBe(false);
+    });
+
+    it.each([
+      ['rows and columns', '<tbody><tr><td rowspan="2" colspan="2" class="x" id="y">a</td><td>b</td></tr><tr><td>c</td></tr><tr><td>1</td><td>2</td><td>3</td></tr></tbody>',
+        '<tbody><tr><td class="x" id="y">a</td><td class="x"><br></td><td>b</td></tr><tr><td class="x"><br></td><td class="x"><br></td><td>c</td></tr><tr><td>1</td><td>2</td><td>3</td></tr></tbody>'],
+      ['a header cell', '<thead><tr><th colspan="2">a</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody>',
+        '<thead><tr><th>a</th><th><br></th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody>'],
+      ['a cell in the middle', '<tbody><tr><td>1</td><td rowspan="0">a</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></tbody>',
+        '<tbody><tr><td>1</td><td>a</td><td>2</td></tr><tr><td>3</td><td><br></td><td>4</td></tr></tbody>'],
+      ['a colspan beyond the table', '<tbody><tr><td colspan="100">a</td></tr><tr><td>1</td><td>2</td></tr></tbody>',
+        '<tbody><tr><td>a</td><td><br></td></tr><tr><td>1</td><td>2</td></tr></tbody>'],
+    ])('splits %s', (name, rows, expected) => {
+      const cont = create(rows);
+      expect(table.canSplit(find(cont, 'a'))).toBe(true);
+      table.splitCell(find(cont, 'a'));
+      expect(html(cont)).toBe(expected);
+      expect(table.canSplit(find(cont, 'a'))).toBe(false);
+    });
+
+    it('does not split a cell whose span ends with its section', () => {
+      const cont = create('<tbody><tr><td rowspan="3">a</td></tr></tbody><tfoot><tr><td>b</td></tr></tfoot>');
+      expect(table.canSplit(find(cont, 'a'))).toBe(false);
+    });
+
     it('copies cells as a table', () => {
       const cont = create('<caption>t</caption><thead><tr><th>a</th><th>b</th></tr></thead><tbody class="x"><tr><td rowspan="2">c</td><td>d</td></tr><tr><td>e</td></tr></tbody>');
       $(cont).find('table').attr({ id: 'i', class: 'table' });
