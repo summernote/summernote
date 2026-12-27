@@ -31,3 +31,6 @@ styles for Bootstrap, buttons, menus and dialogs have the colors of Bootstrap.
 | `--note-dropzone-color`, `--note-dropzone-active-color` | where files are dropped |
 | `--note-handle-color` | the frame of a selected image |
 | `--note-tooltip-color`, `--note-tooltip-bg` | tooltips (lite) |
+
+`dark.scss` sets them where `data-bs-theme="dark"` is, for Bootstrap 5 and lite.
+The setting of the system is not followed, as the page may be light.

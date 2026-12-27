@@ -15,6 +15,29 @@
 @import "scss/popover.scss";
 
 @import '../summernote/common.scss';
+@import '../summernote/dark.scss';
+
+// In light mode the editor shows what is behind it, and the browser draws its
+// controls. The contents keep the colors that they have.
+[data-bs-theme="dark"] {
+  .note-frame {
+    background-color: var(--note-bg, transparent);
+  }
+
+  .note-popover, .note-modal-content {
+    color: var(--note-color, inherit);
+  }
+
+  .note-toolbar, .note-popover, .note-modal-content {
+    color-scheme: dark;
+  }
+
+  [data-bs-theme="light"] {
+    .note-toolbar, .note-popover, .note-modal-content {
+      color-scheme: light;
+    }
+  }
+}
 
 .note-editor {
   .note-editing-area {

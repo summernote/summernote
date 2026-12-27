@@ -205,5 +205,40 @@ for (const style of Object.keys(styles)) {
       await expect(stop).toHaveClass(/btn-codeview/);
       await expect(stop).toHaveAttribute('aria-pressed', 'true');
     });
+
+    test('is dark only if the page says so', async({ editor, page }) => {
+      const luminance = (color) => {
+        const [r, g, b] = color.match(/[\d.]+/g).map(Number);
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      };
+      /** The text and the background of the surfaces, as light (1) or dark (0). */
+      const surfaces = async() => {
+        const colors = await page.evaluate(() => {
+          const $ = window.$;
+          $('.note-modal, .note-link-popover').css('display', 'block');
+          return ['.note-fontname .note-dropdown-menu', '.note-link-popover', '.modal-content, .note-modal-content'].map((selector) => {
+            const { color, backgroundColor } = getComputedStyle($(selector)[0]);
+            return [color, backgroundColor];
+          });
+        });
+        return colors.map((pair) => pair.map((color) => Math.round(luminance(color))));
+      };
+      const light = Array(3).fill([0, 1]);
+      const html = '<p style="color: rgb(1, 2, 3)">hello</p>';
+      const setTheme = (selector, theme) => page.evaluate(([selector, theme]) => {
+        window.$(selector).attr('data-bs-theme', theme);
+      }, [selector, theme]);
+
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await editor.open({ style, html });
+      expect(await surfaces()).toEqual(light);
+
+      await setTheme('html', 'dark');
+      expect(await surfaces()).toEqual(['bs5', 'lite'].includes(style) ? Array(3).fill([1, 0]) : light);
+      await expect(editor.editable.locator('p')).toHaveCSS('color', 'rgb(1, 2, 3)');
+
+      await setTheme('.note-editor', 'light');
+      expect(await surfaces()).toEqual(light);
+    });
   });
 }
