@@ -6,7 +6,7 @@
 /* jshint unused: false */
 /* jshint -W101 */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import $ from 'jquery';
 import range from '@/js/core/range';
 import Typing from '@/js/editing/Typing';
@@ -75,7 +75,7 @@ describe('base:editing.Style', () => {
           typing(2).insertParagraph($editable, range.create($('#1', $editable)[0].lastChild, 5));
 
           check(
-            '<blockquote id="1"><p>Part1<blockquote id="2">Part2.1<br>Part2.2</blockquote>Part3</p></blockquote><p><br></p>',
+            '<blockquote id="1">Part1<blockquote id="2">Part2.1<br>Part2.2</blockquote><p>Part3</p></blockquote><p><br></p>',
           );
         });
 
@@ -83,8 +83,15 @@ describe('base:editing.Style', () => {
           typing(2).insertParagraph($editable, range.create($('#1', $editable)[0].firstChild, 0));
 
           check(
-            '<p><br></p><blockquote id="1"><p>Part1<blockquote id="2">Part2.1<br>Part2.2</blockquote>Part3</p></blockquote>',
+            '<p><br></p><blockquote id="1"><p>Part1</p><blockquote id="2">Part2.1<br>Part2.2</blockquote>Part3</blockquote>',
           );
+        });
+
+        it('should replace an empty blockquote', () => {
+          $editable.html('<blockquote><p><br></p></blockquote><p>a</p>');
+          typing(2).insertParagraph($editable, range.create($editable.find('p')[0], 0));
+
+          check('<p><br></p><p>a</p>');
         });
       });
     });

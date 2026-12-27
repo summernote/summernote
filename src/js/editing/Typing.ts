@@ -58,7 +58,8 @@ export default class Typing {
     rng = rng.wrapBodyInlineWithPara();
 
     // finding paragraph
-    const splitRoot = dom.ancestor(rng.sc, dom.isPara);
+    const paraOrCell = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node));
+    const splitRoot = dom.isPara(paraOrCell) ? paraOrCell : null;
 
     let nextPara: Node;
     // on paragraph: split paragraph
@@ -92,11 +93,13 @@ export default class Typing {
           if (dom.isRightEdgePoint(rng.getStartPoint()) && dom.isBR(rng.sc.nextSibling)) {
             $(rng.sc.nextSibling).remove();
           }
+          // an empty quote is gone after the split
+          const { parentNode: parent, nextSibling: next } = blockquote;
           const split = dom.splitTree(blockquote, rng.getStartPoint(), { isDiscardEmptySplits: true });
           if (split) {
             split.parentNode!.insertBefore(nextPara, split);
           } else {
-            dom.insertAfter(nextPara, blockquote); // There's no split if we were at the end of the blockquote
+            parent!.insertBefore(nextPara, next); // There's no split if we were at the end of the blockquote
           }
         } else {
           nextPara = dom.splitTree(splitRoot, rng.getStartPoint())!;
