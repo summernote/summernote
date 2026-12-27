@@ -1,5 +1,18 @@
 # CHANGELOG
 
+# Unreleased
+---------
+
+## Please note
+- `tabDisable` does what its name says. It worked the other way round: with `true`, Tab ran the key map, and with `false` it left the editor. The default changes from `false` to `true`, so nothing changes if you do not set it. If you set it, use the opposite value to keep what you have: `false` inserts spaces, and moves between the cells of a table.
+- Links to `javascript:` and `vbscript:` URLs are no longer created by the link dialog, `createLink()` and AutoLink. `codeviewFilter: false` allows them, as it does in the code view.
+- `reset()` clears an editor made from a `<div>`, as it did for a `<textarea>`. It used to bring the original contents back.
+- The editing area is named for screen readers after the label of its `<textarea>`, or "Rich Text Editor". Set `aria-label` on the source element to choose a name. In tests, a search by label can now find the editor as well as the `<textarea>`.
+
+## Bug Fix
+- Name the code view, the color pickers, and the toolbar buttons without tooltips for screen readers (@hackerwins)
+- Let Tab leave the editor when `maxTextLength` is reached (@hackerwins)
+
 # v0.10.0
 ---------
 

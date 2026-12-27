@@ -98,6 +98,20 @@ describe('LinkDialog', () => {
       expect($editable.find('p').eq(3).find('a').attr('href')).to.equal('/go?u=path%2Fto');
     });
 
+    it('should keep the link if the url is a script', async() => {
+      const contents = $editable.html();
+      range.createFromNode($editable.find('a')[0]).normalize().select();
+      context.invoke('editor.setLastRange');
+      dialog.show();
+
+      dialog.$dialog.find('.note-link-text').val('other').trigger('input');
+      dialog.$dialog.find('.note-link-url').val('javascript:alert(1)').trigger('input').trigger('blur');
+      dialog.$dialog.find('.note-link-btn').trigger('click');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect($editable.html()).to.equal(contents);
+    });
+
     it('should add http protocol during the onChange event if linkInfo.url is undefined and protocol not exists', () => {
       range.createFromNode($editable.find('p')[4]).normalize().select();
       context.invoke('editor.setLastRange');

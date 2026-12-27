@@ -84,6 +84,7 @@
         help: 'ヘルプ',
         fullscreen: 'フルスクリーン',
         codeview: 'コード表示',
+        editor: 'リッチテキストエディター',
       },
       modal: {
         close: '閉じる',

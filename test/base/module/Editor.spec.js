@@ -683,6 +683,99 @@ describe('Editor', () => {
     });
   });
 
+  describe('createLink with a script', () => {
+    const RUN = 'window.executed=true';
+
+    /** Link the first link or the only text, and tell what that changed. */
+    function link(url, { text, options, html = '<p>hello</p>' } = {}) {
+      $('body').empty();
+      const onChange = vi.fn();
+      const callbacks = { onChange };
+      const $note = $('<div></div>').html(html).appendTo('body');
+      context = new Context($note, $.extend({}, $.summernote.options, options, { callbacks }));
+      editor = context.modules.editor;
+      $editable = context.layoutInfo.editable;
+      const target = $editable.find('a')[0] || $editable.find('p')[0];
+      const rng = range.createFromNode(target.firstChild);
+      const steps = editor.history.stack.length;
+      onChange.mockClear();
+
+      editor.createLink({ url, text: text ?? rng.toString(), range: rng });
+      return { html: $editable.html(), changes: onChange.mock.calls.length, steps: editor.history.stack.length - steps };
+    }
+
+    const SCRIPTS = {
+      'javascript': `javascript:${RUN}`,
+      'capitals': `JaVaScRiPt:${RUN}`,
+      'vbscript': `vbscript:${RUN}`,
+      'a comment': `javascript://%0a${RUN}`,
+      'spaces before it': ` \n\t javascript:${RUN}`,
+      'void with more': `javascript:void(0);${RUN}`,
+    };
+    // checkLinkUrl() puts "http://" before these, but a callback may not.
+    const HIDDEN = {
+      'a control character before it': `\x01\x1fjavascript:${RUN}`,
+      'a tab in it': `java\tscript:${RUN}`,
+      'a line break before the colon': `javascript\n:${RUN}`,
+    };
+
+    Object.keys(SCRIPTS).forEach((name) => {
+      it(`should not link ${name}`, () => {
+        const unchanged = { html: '<p>hello</p>', changes: 0, steps: 0 };
+        expect(link(SCRIPTS[name])).toEqual(unchanged);
+        expect(link(SCRIPTS[name], { text: 'other' })).toEqual(unchanged);
+      });
+    });
+
+    it('should not link what onCreateLink returns', () => {
+      Object.values({ ...SCRIPTS, ...HIDDEN }).forEach((url) => {
+        expect(link(url, { options: { onCreateLink: (url) => url } }).html, url).toBe('<p>hello</p>');
+        expect(link('a', { options: { onCreateLink: () => url } }).html, url).toBe('<p>hello</p>');
+      });
+    });
+
+    it('should make a hidden script harmless without a callback', () => {
+      Object.values(HIDDEN).forEach((url) => {
+        link(url);
+        expect($editable.find('a').prop('protocol') ?? '', url).not.toBe('javascript:');
+      });
+    });
+
+    it('should keep the link that it does not change', () => {
+      const html = '<p><a href="https://example.com/" target="_blank">hello</a></p>';
+      expect(link(`javascript:${RUN}`, { html })).toEqual({ html, changes: 0, steps: 0 });
+      expect(link(`javascript:${RUN}`, { html, text: 'other' })).toEqual({ html, changes: 0, steps: 0 });
+    });
+
+    it('should link other urls as they are', () => {
+      [
+        'https://example.com/?a=javascript:b', '/path', '#anchor', '#javascript:a', 'mailto:a@example.com', 'tel:123', 'myapp:open',
+        'javascripts:a', 'data:text/plain,a', 'javascript:;', 'javascript:void(0)', 'javascript:void(0);',
+      ].forEach((url) => {
+        expect(link(url), url).toEqual({ html: `<p><a href="${url}">hello</a></p>`, changes: 1, steps: 1 });
+      });
+    });
+
+    it('should decide like the filter of the code view', () => {
+      const url = `javascript:${RUN}`;
+      const html = `<p><a href="${url}">hello</a></p>`;
+      [
+        [{ codeviewFilter: false }, html],
+        [{ codeviewFilterRegex: /<\/?object[^>]*>/gi }, html],
+        [{ codeviewFilterRegex: /<script[\s\S]*?<\/script[^>]*>/gi }, '<p>hello</p>'],
+      ].forEach(([options, expected]) => {
+        expect(link(url, { options }).html).toBe(expected);
+        expect(context.invoke('codeview.purify', html).includes('javascript:')).toBe(expected === html);
+      });
+    });
+
+    it('should not call onCreateLink more than once', () => {
+      const onCreateLink = vi.fn((url) => url);
+      link(' path ', { options: { onCreateLink } });
+      expect(onCreateLink.mock.calls).toEqual([['path']]);
+    });
+  });
+
   describe('createLink over several paragraphs', () => {
     it('should give each link the same rel', () => {
       context.options.linkAddNoReferrer = true;

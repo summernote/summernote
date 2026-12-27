@@ -1,6 +1,7 @@
 import $ from 'jquery';
 import lists from '../core/lists';
 import key from '../core/key';
+import { isForbiddenLink } from '../core/disarm';
 import type Context from '../Context';
 import type { WrappedRange } from '../core/range';
 import type { EventHandler, Settings } from '../types';
@@ -49,6 +50,9 @@ export default class AutoLink {
 
     if (match && (match[1] || match[2])) {
       const link = match[1] ? keyword : defaultScheme + keyword;
+      if (isForbiddenLink(link, this.options)) {
+        return;
+      }
       const urlText = this.options.showDomainOnlyForAutolink ?
         keyword.replace(/^(?:https?:\/\/)?(?:tel?:?)?(?:mailto?:?)?(?:xmpp?:?)?(?:www\.)?/i, '').split('/')[0]
         : keyword;

@@ -45,6 +45,12 @@ describe('Lite helpers for plugins', () => {
     expect(console.warn).not.toHaveBeenCalled();
   });
 
+  it('should name the color pickers of colorDropdownButton', () => {
+    const $group = ui.colorDropdownButton({ title: 'title', lang, colors: [['#112233']] });
+    expect($group.find('#html5bcp').attr('aria-label')).toBe('Background Color');
+    expect($group.find('#html5fcp').attr('aria-label')).toBe('Text Color');
+  });
+
   it.each([
     ['fore', 'foreColor', undefined],
     ['back', 'backColor', '#FFFF00'],

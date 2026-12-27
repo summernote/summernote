@@ -47,6 +47,14 @@ export default class Buttons {
 
   button(o: ButtonOptions): Component {
     if (!this.options.tooltip && o.tooltip) {
+      // Without its tooltip an icon still needs a name. A text is one.
+      const { tooltip, callback } = o;
+      o.callback = ($button) => {
+        if (!$button.text().trim()) {
+          $button.attr('aria-label', tooltip);
+        }
+        callback?.($button);
+      };
       delete o.tooltip;
     }
     o.container = this.options.container;
@@ -188,6 +196,7 @@ export default class Buttons {
               }).render());
             });
             $dropdown.find('input[type=color]').each((idx, item) => {
+              $(item).attr('aria-label', this.lang.color[item.id.startsWith('backColor') ? 'background' : 'foreground']);
               $(item).on("change", function() {
                 const $chip = $dropdown.find('#' + $(this).data('event')).find('.note-color-btn').first();
                 const color = (this as HTMLInputElement).value.toUpperCase();
@@ -845,6 +854,14 @@ export default class Buttons {
     }
   }
 
+  /** Shows the current value on its button, and says it if no tooltip names the button. */
+  showCurrent($value: JQuery, name: string, value: string | number = ''): void {
+    $value.text(value);
+    if (!this.options.tooltip) {
+      $value.closest('button').attr('aria-label', `${name} ${value}`.trim());
+    }
+  }
+
   /**
    * @param {jQuery} [$container]
    */
@@ -887,7 +904,8 @@ export default class Buttons {
         const isChecked = ($item.data('value') + '') === (fontName + '');
         $item.toggleClass('checked', isChecked);
       });
-      $cont.find('.note-current-fontname').text(fontName || '').css('font-family', fontName || '');
+      const $fontName = $cont.find('.note-current-fontname').css('font-family', fontName || '');
+      this.showCurrent($fontName, this.lang.font.name, fontName || '');
     }
 
     if (styleInfo['font-size']) {
@@ -898,7 +916,7 @@ export default class Buttons {
         const isChecked = ($item.data('value') + '') === (fontSize + '');
         $item.toggleClass('checked', isChecked);
       });
-      $cont.find('.note-current-fontsize').text(fontSize);
+      this.showCurrent($cont.find('.note-current-fontsize'), this.lang.font.size, fontSize);
 
       const fontSizeUnit = styleInfo['font-size-unit'];
       $cont.find('.dropdown-fontsizeunit a').each((idx, item) => {
@@ -906,7 +924,7 @@ export default class Buttons {
         const isChecked = ($item.data('value') + '') === (fontSizeUnit + '');
         $item.toggleClass('checked', isChecked);
       });
-      $cont.find('.note-current-fontsizeunit').text(fontSizeUnit as unknown as string);
+      this.showCurrent($cont.find('.note-current-fontsizeunit'), this.lang.font.sizeunit, fontSizeUnit?.[0]);
     }
 
     if (styleInfo['line-height']) {

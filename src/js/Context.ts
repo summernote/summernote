@@ -54,7 +54,7 @@ export default class Context {
   }
 
   /**
-   * destory modules and other resources and initialize it again
+   * clear the contents, destroy modules and other resources and initialize them again
    */
   reset(): void {
     const disabled = this.isDisabled();

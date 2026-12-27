@@ -97,7 +97,7 @@ test.describe('font of the text to come', () => {
   });
 
   test('replaces the filler by the spaces of a tab', async({ editor, page }) => {
-    await page.evaluate(() => { window.$('#summernote').data('summernote').options.tabDisable = true; });
+    await page.evaluate(() => { window.$('#summernote').data('summernote').options.tabDisable = false; });
     await pick(editor, 'fontname', 'Impact');
     await editor.press('Tab');
     await expect.poll(async() => (await editor.editable.textContent()).length).toBe(6);

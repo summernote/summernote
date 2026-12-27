@@ -92,6 +92,7 @@ $.extend(true, $.summernote.lang, {
       help: 'Help',
       fullscreen: 'Full Screen',
       codeview: 'Code View',
+      editor: 'Rich Text Editor',
     },
     paragraph: {
       paragraph: 'Paragraph',

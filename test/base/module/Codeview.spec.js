@@ -63,6 +63,37 @@ describe('Codeview', () => {
     });
   });
 
+  it('should keep the name given to the code view', () => {
+    const { codable } = context.layoutInfo;
+    expect(codable.attr('aria-label')).toBe('Code View');
+
+    codable.removeAttr('aria-label').attr('aria-labelledby', 'site');
+    context.reset();
+    expect(codable.attr('aria-label')).toBeUndefined();
+  });
+
+  it('should give the input of CodeMirror the name of the code view', () => {
+    const $input = $('<textarea></textarea>');
+    options.codemirror = {
+      CodeMirrorConstructor: {
+        fromTextArea: () => ({
+          getInputField: () => $input[0], getValue: () => '', on() {}, save() {}, setSize() {}, toTextArea() {},
+        }),
+      },
+    };
+    context = new Context($('<div></div>').appendTo('body'), options);
+    context.layoutInfo.codable.attr('aria-label', 'Source');
+
+    context.invoke('codeview.activate');
+    expect($input.attr('aria-label')).toBe('Source');
+
+    // As the option screenReaderLabel does.
+    $input.attr('aria-label', 'CodeMirror');
+    context.invoke('codeview.toggle');
+    context.invoke('codeview.toggle');
+    expect($input.attr('aria-label')).toBe('CodeMirror');
+  });
+
   it('should purify malicious codes', () => {
     expect(codeview.purify('<script>alert("summernote");</script>')).to.equalsIgnoreCase('alert("summernote");');
     expect(
