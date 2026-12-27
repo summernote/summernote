@@ -17,7 +17,7 @@ export default class Buttons {
   fontInstalledMap?: Record<string, boolean>;
 
   constructor(context: Context) {
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.context = context;
     this.$toolbar = context.layoutInfo.toolbar;
     this.options = context.options;

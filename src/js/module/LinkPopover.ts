@@ -15,7 +15,7 @@ export default class LinkPopover {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.options = context.options;
     this.events = {
       'summernote.keyup summernote.mouseup summernote.change summernote.scroll': () => {

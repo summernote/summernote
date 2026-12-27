@@ -32,7 +32,7 @@ export default class HintPopover {
   constructor(context: Context) {
     this.context = context;
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.$editable = context.layoutInfo.editable;
     this.options = context.options;
     this.hint = this.options.hint || [];

@@ -21,7 +21,7 @@ export default class Toolbar {
     this.$window = $(window);
     this.$document = $(document);
 
-    this.ui = $.summernote.ui;
+    this.ui = context.ui || $.summernote.ui;
     this.$note = context.layoutInfo.note;
     this.$editor = context.layoutInfo.editor;
     this.$toolbar = context.layoutInfo.toolbar;
