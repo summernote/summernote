@@ -91,6 +91,14 @@ describe('Bullet', () => {
       '<ul><li>a<ul><li>b</li></ul></li></ul><p>|c</p><p>d|</p><ul><li>e</li></ul>',
     ],
     [ul, 'turn off an empty item', '<ul><li>a</li><li>|<br></li></ul>', '<ul><li>a</li></ul><p>|<br></p>'],
+    [ul, 'turn off an item with only whitespace', '<ul><li>a</li><li>|\n</li></ul>', '<ul><li>a</li></ul><p>|<br></p>'],
+    [
+      ul, 'keep a nested item with only whitespace as a paragraph',
+      '<ul><li>a<ul><li>b</li><li>|\n</li><li>c</li></ul></li></ul>',
+      '<ul><li>a<ul><li>b</li></ul></li></ul><p>|<br></p><ul><li>c</li></ul>',
+    ],
+    [ul, 'keep the caret in formatted markup', '<ul><li>a</li><li>|\n<b>b</b>\n</li></ul>', '<ul><li>a</li></ul><p><b>|b</b></p>'],
+    [ul, 'keep the selection in formatted markup', '<ul><li>|\n<b>a</b>\n</li><li>\n<b>b</b>\n|</li></ul>', '<p><b>|a</b></p><p><b>b|</b></p>'],
     [ul, 'keep the paragraphs of an item', '<ul><li><p>|a</p><p>b|</p></li></ul>', '<p>|a</p><p>b|</p>'],
     [ul, 'keep the attributes of an item', '<ul><li class="x" style="color: red;">|a</li></ul>', '<p class="x" style="color: red;">|a</p>'],
     [ul, 'turn off a list in a cell', '<table><tbody><tr><td><ul><li>|a</li></ul></td></tr></tbody></table>', '<table><tbody><tr><td><p>|a</p></td></tr></tbody></table>'],
@@ -102,6 +110,7 @@ describe('Bullet', () => {
       '<ul><li>a<ul><li>|b</li></ul>c</li></ul>',
       '<ul><li>a</li></ul><p>|b<br>c</p>',
     ],
+    [ul, 'keep the text after a sublist below an empty item', '<ul><li>a<ul><li>|\n</li></ul>b</li></ul>', '<ul><li>a</li></ul><p>|<br>b</p>'],
 
     // other kind
     [ol, 'change the kind of a list', '<ul><li>|a</li><li>b</li></ul>', '<ol><li>|a</li><li>b</li></ol>'],
@@ -111,6 +120,7 @@ describe('Bullet', () => {
       '<ul><li>|a<ul><li>b|</li></ul></li></ul>',
       '<ol><li>|a<ol><li>b|</li></ol></li></ol>',
     ],
+    [ol, 'keep the caret behind a space', '<ul><li><b>a</b> |</li></ul>', '<ol><li><b>a</b> |</li></ol>'],
     [ol, 'change the kind of a list with paragraphs in it', '<ul><li><p>|a</p></li><li><p>b|</p></li></ul>', '<ol><li><p>|a</p></li><li><p>b|</p></li></ol>'],
     [
       ol, 'keep the attributes of a list, but not its marker',
@@ -161,6 +171,7 @@ describe('Bullet', () => {
       ['the first item and the ones selected with it', '<ul><li>|a</li><li>b</li><li>c|</li><li>d</li></ul>'],
       ['the first nested item and the next one of its parent', '<ul><li>a<ul><li>|b</li></ul></li><li>c|</li></ul>'],
       ['the item in an empty one', '<ul><li>a</li><li><ul><li>|b</li></ul></li></ul>'],
+      ['the first item with only whitespace', '<ul><li>|\n</li><li>a</li></ul>'],
       ['two lists', '<ul><li>|a</li></ul><ol><li>b|</li></ol>'],
     ].map(([name, html]) => ['indent', `leave ${name}`, html, html]),
     [
@@ -186,6 +197,8 @@ describe('Bullet', () => {
       '<ol><li><ol><li>|a</li><li>b</li></ol></li><li>c</li></ol>',
       '<ol><li>|a<ol><li>b</li></ol></li><li>c</li></ol>',
     ],
+    ['outdent', 'leave a paragraph with only whitespace', '<p>|a</p><p>\n</p><p>b|</p>', '<p>|a</p><p>\n</p><p>b|</p>'],
+    ['outdent', 'take an item with only whitespace out of the list', '<ul>\n<li>|\n</li>\n</ul>', '<p>|<br></p>'],
   ].forEach(([command, name, html, expected]) => {
     it(`${command} should ${name}`, () => {
       expect(run(command, html)).toBe(expected);
