@@ -539,3 +539,13 @@ describe('A pending change that goes wrong on destroy', () => {
     expect($note.css('display')).to.equal('none');
   });
 });
+
+describe('A listener that ends the editor while it is reset', () => {
+  it('should not get a new editor in the layout that is gone', () => {
+    const context = create();
+    context.$note.one('summernote.change', () => context.destroy());
+    context.reset();
+    expect(Object.keys(context.modules)).toEqual([]);
+    expect($('.note-editor').length).toBe(0);
+  });
+});

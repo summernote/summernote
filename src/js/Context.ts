@@ -12,8 +12,7 @@ type Methods = Record<string, (...args: unknown[]) => unknown>;
  * there. What the site does in it must not stop the work of the caller, unless
  * it destroyed the editor: then there is nothing left to do, and this is false.
  */
-function endChanges(context: Context): boolean {
-  const hadEditor = !!context.modules.editor;
+function endChanges(context: Context, hadEditor = !!context.modules.editor): boolean {
   try {
     context.invoke('editor.flushChange');
   } catch (error) {
@@ -80,8 +79,9 @@ export default class Context {
    */
   reset(): void {
     const disabled = this.isDisabled();
-    this.code(dom.emptyPara);
-    if (!endChanges(this)) {
+    const hadEditor = !!this.modules.editor;
+    this.code(dom.emptyPara); // tells about a change as well
+    if (!endChanges(this, hadEditor)) {
       return;
     }
     this._destroy();
