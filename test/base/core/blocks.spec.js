@@ -8,7 +8,15 @@ import { BLOCK_SELECTOR } from '@/js/core/blocks';
 import '@/styles/lite/summernote-lite';
 
 describe('base:core.blocks', () => {
+  const contexts = [];
+  const createContext = () => {
+    const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+    contexts.push(context);
+    return context;
+  };
+
   afterEach(() => {
+    contexts.splice(0).forEach((context) => context.destroy());
     $('body').empty();
   });
 
@@ -74,7 +82,7 @@ describe('base:core.blocks', () => {
       ...otherCases,
       ...customCases,
     ])('should do %j in %s', ([command, ...args], contents, expected) => {
-      const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+      const context = createContext();
       const editable = context.layoutInfo.editable[0];
       editable.innerHTML = contents;
       editable.focus();
@@ -90,7 +98,7 @@ describe('base:core.blocks', () => {
       ['<section>|<br></section>', '<section><section><p>new|</p></section></section>'],
       ['<p>a|b</p>', '<p>a</p><section><p>new|</p></section><p>b</p>'],
     ])('should paste a section in %s', (contents, expected) => {
-      const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+      const context = createContext();
       const editable = context.layoutInfo.editable[0];
       editable.innerHTML = contents;
       selectMarks(editable);
@@ -100,7 +108,7 @@ describe('base:core.blocks', () => {
     });
 
     it('should go back from a section to the table before it', () => {
-      const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+      const context = createContext();
       const editable = context.layoutInfo.editable[0];
       editable.innerHTML = '<table><tbody><tr><td>a</td></tr></tbody></table><section>|one</section>';
       editable.focus();
@@ -112,7 +120,7 @@ describe('base:core.blocks', () => {
 
     describe('Enter at a caret between elements', () => {
       const enter = (contents, node, offset) => {
-        const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+        const context = createContext();
         const editable = context.layoutInfo.editable[0];
         editable.innerHTML = contents;
         editable.focus();
@@ -154,6 +162,11 @@ describe('base:core.blocks', () => {
 
       it('should go from the blanks of a list to an item', () => {
         expect(enter('<ul> <li>a</li> <li>b</li> </ul>', [0, 2], 1)).toBe('<ul> <li>a</li> <li><br></li><li>|b</li> </ul>');
+      });
+
+      it('should go to the end of the last item, not into the list in it', () => {
+        expect(enter('<ul><li>a<ul><li>b</li></ul>c</li> </ul>', [0, 1], 1))
+          .toBe('<ul><li>a<ul><li>b</li></ul>c</li><li>|<br></li> </ul>');
       });
 
       it('should stay in an item when its list has only blanks before the caret', () => {

@@ -14,7 +14,7 @@ export function onRelease(callback: Release): void {
 export function discard(nodes: Node[]): void {
   if (release) {
     const elements = nodes.filter((node): node is Element => node.nodeType === Node.ELEMENT_NODE);
-    release(elements.concat(...elements.map((element) => Array.from(element.querySelectorAll('*')))));
+    release(elements.concat(elements.flatMap((element) => Array.from(element.querySelectorAll('*')))));
   }
   nodes.forEach((node) => node.parentNode?.removeChild(node));
 }

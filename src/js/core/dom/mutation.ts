@@ -18,12 +18,12 @@ export function paddingBlankHTML(node: Node) {
 /**
  * wrap node with new tag.
  *
- * @param wrapperName - tagName of wrapper, which plugins may give attributes: 'span class="a"'
+ * @param wrapperName - tagName of wrapper, which plugins may write like 'span class="a"' or 'span/'
  * @return wrapper
  */
 export function wrap<Name extends string>(node: Node, wrapperName: Name): TagElement<Name> {
   const parent = node.parentNode!;
-  const wrapper = (/\s/.test(wrapperName) ? createElementFrom(`<${wrapperName}>`) : create(wrapperName)) as TagElement<Name>;
+  const wrapper = (/[\s/]/.test(wrapperName) ? createElementFrom(`<${wrapperName}>`) : create(wrapperName)) as TagElement<Name>;
 
   parent.insertBefore(wrapper, node);
   wrapper.appendChild(node);

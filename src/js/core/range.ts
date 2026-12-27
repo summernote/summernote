@@ -137,6 +137,14 @@ function structureOf({ sc }: WrappedRange): Node | null {
   return isStructure(node) ? node : null;
 }
 
+const HOLDERS = 'td, th, caption, li, dt, dd';
+
+/** The cell or item with this one in it that is not in another one inside the structure. */
+function outermost(holder: Element | undefined, structure: Node): Element | undefined {
+  const outer = holder?.parentElement?.closest(HOLDERS);
+  return outer && structure.contains(outer) ? outermost(outer, structure) : holder;
+}
+
 /**
  * Move a caret in the blanks between rows, cells or items to the closest one,
  * as neither text nor paragraphs go there: to the start of the next one in the
@@ -145,10 +153,10 @@ function structureOf({ sc }: WrappedRange): Node | null {
 function leaveStructure(rng: WrappedRange): WrappedRange {
   let structure = rng.isCollapsed() ? structureOf(rng) : null;
   for (; isStructure(structure); structure = structure!.parentNode) {
-    const holders = Array.from((structure as Element).querySelectorAll('td, th, caption, li, dt, dd'));
+    const holders = Array.from((structure as Element).querySelectorAll(HOLDERS));
     const caret = rng.nativeRange();
     const next = holders.find((holder) => caret.comparePoint(holder, 0) > 0);
-    const holder = next || lists.last(holders);
+    const holder = next || outermost(lists.last(holders), structure!);
     if (holder) {
       const offset = next ? 0 : dom.nodeLength(holder);
       const edge = new WrappedRange(holder, offset, holder, offset);
