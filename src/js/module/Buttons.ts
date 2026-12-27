@@ -188,6 +188,7 @@ export default class Buttons {
               }).render());
             });
             $dropdown.find('input[type=color]').each((idx, item) => {
+              $(item).attr('aria-label', this.lang.color[item.id.startsWith('backColor') ? 'background' : 'foreground']);
               $(item).on("change", function() {
                 const $chip = $dropdown.find('#' + $(this).data('event')).find('.note-color-btn').first();
                 const color = (this as HTMLInputElement).value.toUpperCase();

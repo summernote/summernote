@@ -502,6 +502,9 @@ const colorDropdownButton = function(opt: ColorButtonOptions, type?: string) {
             );
           });
 
+          $dropdown.find('#html5bcp').attr('aria-label', opt.lang.color.background);
+          $dropdown.find('#html5fcp').attr('aria-label', opt.lang.color.foreground);
+
           if (type === 'fore') {
             $dropdown.find('.btn-background-color').hide();
             $dropdown.css({ 'min-width': '210px' });

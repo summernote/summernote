@@ -46,6 +46,13 @@ describe('Buttons', () => {
     }
   });
 
+  describe('color pickers', () => {
+    it('should be named', () => {
+      const names = $toolbar.find('.note-color-all input[type=color]').toArray().map((node) => node.getAttribute('aria-label'));
+      expect(names).toEqual(['Background Color', 'Text Color']);
+    });
+  });
+
   describe('bold button', () => {
     it('should execute bold command when it is clicked', async() => {
       $toolbar.find('.note-btn-bold').trigger('click');
