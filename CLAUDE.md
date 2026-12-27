@@ -45,7 +45,9 @@ Run `pnpm install` and `npx playwright install`, which downloads the browsers fo
   The string form reaches every method of every module, so renaming or removing
   a module method is a breaking change even if nothing in `src` calls it.
 - `$.summernote.*`: `options`, `lang`, `plugins`, `ui`, `dom`, `range`, `lists`,
-  `version`, `interface`.
+  `version`, `interface`. `test/contract/surface` lists every name that a site
+  can reach, and the tests fail when one is gone or new. To accept a change, run
+  `pnpm test test/contract -u` and commit the lists.
 - Callbacks and events. `triggerEvent('image.upload')` calls
   `callbacks.onImageUpload` and triggers `summernote.image.upload`.
 - Plugins: `$.summernote.plugins[name]` is a constructor taking `context`, with
