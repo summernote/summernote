@@ -108,7 +108,7 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
     if (Array.isArray(options.items)) {
       const links: HTMLElement[] = [];
       setContents(node, '');
-      node.append(...options.items.map((item) => {
+      options.items.forEach((item) => {
         const value = typeof item === 'string' ? item : item.value || '';
         const option = typeof item === 'object' && !isCheck ? item.option : undefined;
         const content = options.template ? options.template(item) : item;
@@ -121,8 +121,8 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
         const link = contents.querySelector('a')!;
         getHost().setContents(link, isCheck ? [icon(options.checkClassName!), ' ', content] : content);
         links.push(link);
-        return contents;
-      }));
+        node.appendChild(contents);
+      });
       style.bindItems?.(node, links, options);
     } else {
       getHost().setContents(node, options.items);
@@ -267,7 +267,8 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
       const editorNode = $editor[0];
       const find = (selector: string) => getHost().wrap(editorNode.querySelectorAll<HTMLElement>(selector));
 
-      $note[$note.length - 1]?.after(editorNode);
+      const note = $note[$note.length - 1];
+      note?.parentNode?.insertBefore(editorNode, note.nextSibling);
 
       return {
         note: $note,

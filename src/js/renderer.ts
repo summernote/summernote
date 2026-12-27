@@ -1,5 +1,6 @@
 import { addClass, setAttribute } from './core/attributes';
 import { parseMarkup } from './core/markup';
+import { findAll } from './elements';
 import { getHost } from './host';
 import type { Contents } from './host';
 import type { Component, ComponentFactory, ComponentOptions } from './types';
@@ -47,7 +48,7 @@ class Renderer<O extends ComponentOptions> implements Component {
     }
 
     if (this.children) {
-      const containers = nodes.flatMap((node) => Array.from(node.querySelectorAll('.note-children-container')));
+      const containers = findAll(nodes, '.note-children-container');
       const $container = containers.length ? host.wrap(containers) : $node;
       this.children.forEach((child) => {
         child.render($container);

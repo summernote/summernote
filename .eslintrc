@@ -47,7 +47,7 @@
       "excludedFiles": [
         "src/js/jquery/**",
         "src/js/{settings,summernote,summernote-en-US,types}.ts",
-        "src/styles/*/summernote-*.ts",
+        "src/styles/{bs3,bs4,bs5,lite}/summernote-{bs3,bs4,bs5,lite}.ts",
         "src/styles/shared/bootstrap.ts"
       ],
       "rules": {

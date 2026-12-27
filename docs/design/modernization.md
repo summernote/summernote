@@ -165,8 +165,8 @@ Sites see more of the modules than their methods. These have to stay as they are
 | Promises of dialogs and `insertImage()` | `.fail()` and `.done()` |
 
 `src/js/host.ts` names just that, and `src/js/jquery/host.ts` implements it with
-jQuery. `settings.ts` connects the two. Nothing else in `Context`, the modules and
-the shared UI knows the library: they wrap an element when a site gets it, and take
+jQuery. `settings.ts` connects the two. `Context`, the modules and the components
+of the UI do not know the library: they wrap an element when a site gets it, and take
 the elements out of what a site gives. Rules for code there:
 
 - Work on elements. Use the host only for what is in the table.
@@ -177,8 +177,9 @@ the elements out of what a site gives. Rules for code there:
 - `core/geometry.ts` and `core/css.ts` measure, resize, show and hide like jQuery.
   Their specs compare them with it.
 
-The entry files of the styles still use jQuery: to register the style, and for the
-plugins of Bootstrap 3 and 4, which are plugins of jQuery.
+The entry files of the styles and `src/styles/shared/bootstrap.ts` still use jQuery:
+to register the style, and for the plugins of Bootstrap 3 and 4, which are plugins
+of jQuery.
 
 ### Without jQuery
 

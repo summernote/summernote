@@ -145,7 +145,9 @@ export default class Toolbar {
 
   changeContainer(isFullscreen: boolean): void {
     if (isFullscreen) {
-      this.$editor[0].prepend(...Array.from(this.$toolbar));
+      const [editor] = Array.from(this.$editor);
+      const first = editor.firstChild;
+      Array.from(this.$toolbar).forEach((toolbar) => toolbar !== first && editor.insertBefore(toolbar, first));
     } else {
       if (this.options.toolbarContainer) {
         appendTo(this.$toolbar, this.options.toolbarContainer);

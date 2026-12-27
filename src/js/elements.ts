@@ -11,8 +11,12 @@ import type { Settings } from './types';
 
 /** The descendants of all elements that match. */
 export function findAll(roots: ArrayLike<Element>, selector: string): HTMLElement[] {
-  const found = Array.from(roots).flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(selector)));
-  return Array.from(new Set(found));
+  // no flatMap() here: without it, old browsers would get no editor at all
+  const found = new Set<HTMLElement>();
+  Array.from(roots).forEach((root) => {
+    Array.from(root.querySelectorAll<HTMLElement>(selector)).forEach((element) => found.add(element));
+  });
+  return Array.from(found);
 }
 
 /** The same as sites get them, also if there are none. */

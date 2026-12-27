@@ -106,4 +106,9 @@ describe('Components with what sites give them', () => {
     expect(layoutInfo.toolbar.data('kept')).toBeUndefined();
     delete window.removedLayouts;
   });
+
+  it('should take class names in an array, also several in one entry', () => {
+    const $node = $.summernote.ui.buttonGroup({ className: ['a', 'b c', ''] }).render();
+    expect($node.attr('class')).toMatch(/ a b c$/);
+  });
 });

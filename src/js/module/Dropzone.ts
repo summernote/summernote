@@ -32,7 +32,7 @@ export default class Dropzone {
         '<div class="note-dropzone-message"></div>',
       '</div>',
     ].join(''));
-    this.$editor[0].prepend(dropzone);
+    this.$editor[0].insertBefore(dropzone, this.$editor[0].firstChild);
     this.$dropzone = getHost().wrap(dropzone);
   }
 

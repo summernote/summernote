@@ -1,6 +1,7 @@
 import { getStyle } from '@/js/core/css';
 import { isVisible } from '@/js/core/geometry';
 import { getHost } from '@/js/host';
+import { findAll } from '@/js/elements';
 
 /**
  * The keyboard in the toolbar, after the toolbar and the menu button patterns of
@@ -10,8 +11,7 @@ const TOGGLE = '[data-toggle="dropdown"], [data-bs-toggle="dropdown"]';
 const MENU = '.note-dropdown-menu, .dropdown-menu';
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
-const buttonsOf = (...toolbars: Element[]) => toolbars
-  .flatMap((toolbar) => Array.from(toolbar.querySelectorAll<HTMLElement>('button, .note-btn')))
+const buttonsOf = (...toolbars: Element[]) => findAll(toolbars, 'button, .note-btn')
   .filter((node) => !node.closest(MENU));
 const enabled = (nodes: HTMLElement[]) => nodes.filter((node) => !node.matches(':disabled, .disabled'));
 const isOpen = (toggle: Element | null) => toggle?.getAttribute('aria-expanded') === 'true';

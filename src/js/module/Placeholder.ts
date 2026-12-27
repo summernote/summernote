@@ -43,7 +43,7 @@ export default class Placeholder {
       this.context.invoke('focus');
     });
     // in this order, as scripts in the contents only run in the page
-    this.$editingArea[0].prepend(placeholder);
+    this.$editingArea[0].insertBefore(placeholder, this.$editingArea[0].firstChild);
     getHost().setContents(placeholder, this.options.placeholder);
 
     this.update();

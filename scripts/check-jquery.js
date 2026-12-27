@@ -10,7 +10,7 @@ import ts from 'typescript';
 const allowed = [
   /^src\/js\/jquery\//,
   /^src\/js\/(?:settings|summernote|summernote-en-US)\.ts$/,
-  /^src\/styles\/[^/]+\/summernote-[^/]+\.ts$/,
+  /^src\/styles\/(bs3|bs4|bs5|lite)\/summernote-\1\.ts$/,
   /^src\/styles\/shared\/bootstrap\.ts$/,
 ];
 
@@ -25,9 +25,15 @@ const program = ts.createProgram(config.fileNames, config.options);
 const checker = program.getTypeChecker();
 
 /** Whether a member is declared by the types of jQuery, or of a plugin of it. */
-const isOfJQuery = (node) => (checker.getSymbolAtLocation(node)?.declarations || []).some((declaration) => (
+const isJQueryMember = (symbol) => symbol?.name !== 'length' && (symbol?.declarations || []).some((declaration) => (
   ts.isInterfaceDeclaration(declaration.parent) && /^JQuery(Static)?$/.test(declaration.parent.name.text)
 ));
+
+// Names that only jQuery has, for objects without a type such as `event.target`.
+const jqueryNames = new Set(['addClass', 'removeClass', 'toggleClass', 'hasClass', 'attr', 'removeAttr', 'css', 'html',
+  'appendTo', 'prependTo', 'insertAfter', 'outerHeight', 'outerWidth', 'trigger', 'fadeIn', 'fadeOut']);
+const isUntyped = (node) => !!(checker.getTypeAtLocation(node).flags & ts.TypeFlags.Any);
+const memberOf = (node) => checker.getPropertyOfType(checker.getTypeAtLocation(node.expression), node.argumentExpression.text);
 
 const found = [];
 for (const file of program.getSourceFiles()) {
@@ -40,8 +46,18 @@ for (const file of program.getSourceFiles()) {
     found.push(`${name}:${line + 1} ${text}`);
   };
   const visit = (node) => {
-    if (ts.isPropertyAccessExpression(node) && node.name.text !== 'length' && isOfJQuery(node.name)) {
+    if (ts.isPropertyAccessExpression(node) && isJQueryMember(checker.getSymbolAtLocation(node.name))) {
       add(node.name, `.${node.name.text}`);
+    } else if (ts.isPropertyAccessExpression(node) && jqueryNames.has(node.name.text) && isUntyped(node.expression)) {
+      add(node.name, `.${node.name.text}`);
+    } else if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression) &&
+      isJQueryMember(memberOf(node))) {
+      add(node, `['${node.argumentExpression.text}']`);
+    } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) &&
+      isJQueryMember(checker.getPropertyOfType(checker.getTypeAtLocation(node.parent), (node.propertyName || node.name).getText()))) {
+      add(node, `{ ${(node.propertyName || node.name).getText()} }`);
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      add(node, 'import()');
     } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && /^(\$|jQuery)$/.test(node.expression.text)) {
       add(node, '$()');
     }

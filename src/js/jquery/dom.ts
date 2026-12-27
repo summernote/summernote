@@ -10,8 +10,8 @@ const value = ($node: JQuery, stripLinebreaks?: boolean) => markupOf($node[0], s
 const html = ($node: JQuery, isNewlineOnBlock?: boolean) => prettyMarkupOf($node[0], isNewlineOnBlock);
 
 /** @see belowOf. Takes a jQuery object as well. */
-const posFromPlaceholder = (placeholder: Element | JQuery): Offset => (
-  belowOf(('nodeType' in placeholder ? placeholder : placeholder[0]) as HTMLElement)
+const posFromPlaceholder = (placeholder: Element): Offset => (
+  belowOf(('nodeType' in placeholder ? placeholder : (placeholder as JQuery)[0]) as HTMLElement)
 );
 
 function attachEvents($node: JQuery, events: Record<string, EventHandler>) {

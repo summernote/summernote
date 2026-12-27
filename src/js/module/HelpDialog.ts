@@ -68,7 +68,8 @@ export default class HelpDialog {
       setStyles(label, { 'width': 180, 'margin-right': 10 });
       const description = document.createElement('span');
       getHost().setContents(description, this.context.memo('help.' + command) || command);
-      row.append(label, description);
+      row.appendChild(label);
+      row.appendChild(description);
       return row.innerHTML;
     }).join('');
   }
