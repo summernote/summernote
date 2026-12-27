@@ -62,7 +62,10 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
   // Tags without an end overlap. Do not read the same characters again and again.
   let budget = markup.length * 4 + 10000;
 
-  for (const match of markup.matchAll(TAG_NAME)) {
+  // a copy, as a RegExp keeps its position; matchAll() is missing in Safari 12
+  const tagNames = new RegExp(TAG_NAME.source, TAG_NAME.flags);
+  let match: RegExpExecArray | null;
+  while ((match = tagNames.exec(markup))) {
     const tagName = match[1].toLowerCase();
     let src: string | undefined;
     let attribute: RegExpExecArray | null;
@@ -89,10 +92,26 @@ function isHarmless(markup: string, isForbidden: IsForbidden) {
   return true;
 }
 
+/**
+ * What .html() of jQuery does to markup. Before 1.12 and 2.2 that has no name:
+ * <i/> becomes <i></i>. Here without its expression, which is slow for open tags.
+ */
+function prefilter(markup: string): string {
+  if ($.htmlPrefilter) {
+    return $.htmlPrefilter(markup);
+  }
+  const parts = markup.split('>');
+  return parts.map((part, idx) => {
+    const tag = idx < parts.length - 1 && part.slice(-1) === '/' &&
+      /<(?!area|br|col|embed|hr|img|input|link|meta|param)([\w:-]+)/i.exec(part);
+    return tag ? `${part.slice(0, -1)}></${tag[1]}` : part;
+  }).join('>');
+}
+
 /** Whether that is still so after other parsers have read and written it. */
 function isStable(markup: string, isForbidden: IsForbidden) {
   // before jQuery 3.5, .html() changes the markup first
-  const markups = [markup, $.htmlPrefilter(markup)];
+  const markups = [markup, prefilter(markup)];
   if (RAW_TAG.test(markup)) {
     // Not every browser escapes the "<" of an attribute.
     markups.push(...markups.map(decode));
@@ -235,7 +254,7 @@ export default function disarm(markup: string, isForbidden: IsForbidden, depth =
 
   // What is left can only be in an attribute, a comment or a text. It could get
   // out by an element whose contents are text, or by the prefilter.
-  const filtered = $.htmlPrefilter(result);
+  const filtered = prefilter(result);
   if (
     (RAW_TAG.test(result) && !isHarmless(result, isForbidden)) ||
     (filtered !== result && !isHarmless(filtered, isForbidden))

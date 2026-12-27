@@ -587,7 +587,8 @@ export default class Buttons {
           $catcher.css({
             width: this.options.insertTableMaxSize.col + 'em',
             height: this.options.insertTableMaxSize.row + 'em',
-          }).on('mouseup', this.context.createInvokeHandler('editor.insertTable'))
+          }).on('mousedown', (event) => event.preventDefault()) // keep the caret in the editor
+            .on('mouseup', this.context.createInvokeHandler('editor.insertTable'))
             .on('mousemove', this.tableMoveHandler.bind(this));
         },
       }).render();

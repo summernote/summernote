@@ -90,7 +90,7 @@ export default class LinkDialog {
 
   checkLinkUrl(linkUrl: string): string {
     if (this.options.onCreateLink) {
-      return this.options.onCreateLink(linkUrl);
+      return linkUrl; // up to the callback, which editor.createLink calls
     }
     if (MAILTO_PATTERN.test(linkUrl)) {
       return 'mailto:' + linkUrl;

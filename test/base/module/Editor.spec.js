@@ -811,4 +811,36 @@ describe('Editor', () => {
       expect($editable.find('span')[0].style.fontSize).toBe('18px');
     });
   });
+
+  describe('a command after a native one', () => {
+    it('should replace the selection with pasteHTML right after bold', () => {
+      $editable.html('abc<br>def').appendTo('body');
+      editor.focus();
+      range.create($editable[0], 1, $editable[0], 3).select();
+      editor.setLastRange();
+      editor.bold();
+      editor.pasteHTML('X');
+      expect($editable.text()).toBe('abcX');
+    });
+
+    it('should not take over a selection that moved to another editor', () => {
+      const cell = '<table><tbody><tr><td>cell</td></tr></tbody></table>';
+      const options = $.extend({}, $.summernote.options);
+      const $other = new Context($('<div></div>'), options).layoutInfo.editable;
+      $other.html(cell).appendTo('body');
+      $editable.html(cell).appendTo('body');
+      range.createFromNode($editable.find('td')[0].firstChild).select();
+      editor.setLastRange();
+      $editable.one('input', () => {
+        range.createFromNode($other.find('td')[0].firstChild).select();
+      });
+
+      editor.bold();
+      expect(document.getSelection().anchorNode).toBe($other.find('td')[0].firstChild);
+      expect($editable[0].contains(editor.getLastRange().sc)).toBe(true);
+      editor.addRow('bottom');
+
+      expect($other.find('tr').length).toBe(1);
+    });
+  });
 });
