@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import $ from 'jquery';
 import Context from '@/js/Context';
 import LinkPopover from '@/js/module/LinkPopover';
@@ -102,5 +102,77 @@ describe('Fullscreen', () => {
     other.destroy();
     expect($('body').hasClass(className)).toBe(true);
     context.destroy();
+  });
+});
+
+describe('Codeview', () => {
+  let callbacks, context, $codable;
+
+  function open(options) {
+    callbacks = { onChangeCodeview: vi.fn(), onBlurCodeview: vi.fn() };
+    context = create({ callbacks, ...options });
+    $codable = context.layoutInfo.codable;
+  }
+
+  afterEach(() => context.destroy());
+
+  it('should tell about a change and a blur once however often it was opened', () => {
+    open();
+    for (let i = 0; i < 3; i++) {
+      context.invoke('codeview.activate');
+      context.invoke('codeview.deactivate');
+    }
+    context.invoke('codeview.activate');
+    callbacks.onBlurCodeview.mockClear();
+    $codable.trigger('input');
+    expect(callbacks.onChangeCodeview).toHaveBeenCalledTimes(1);
+    $codable[0].blur();
+    expect(callbacks.onBlurCodeview).toHaveBeenCalledTimes(1);
+  });
+
+  it('should tell about the blur of closing it', () => {
+    open();
+    for (let i = 1; i <= 2; i++) {
+      context.invoke('codeview.activate');
+      context.invoke('codeview.deactivate');
+      expect(callbacks.onBlurCodeview).toHaveBeenCalledTimes(i);
+    }
+  });
+
+  it('should close once with Escape after a reset', () => {
+    open();
+    context.reset();
+    context.invoke('codeview.activate');
+    const spy = vi.spyOn(context.modules.codeview, 'deactivate');
+    $codable.trigger($.Event('keyup', { keyCode: 27 }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(countHandlers($codable[0], 'keyup')).toBe(1);
+  });
+
+  it('should tell about a change of CodeMirror once', () => {
+    let handlers;
+    open({
+      codemirror: {
+        CodeMirrorConstructor: {
+          fromTextArea: (textarea) => {
+            handlers = {};
+            return {
+              on: (type, handler) => { (handlers[type] = handlers[type] || []).push(handler); },
+              getValue: () => textarea.value,
+              save: () => {},
+              setSize: () => {},
+              toTextArea: () => {},
+            };
+          },
+        },
+      },
+    });
+    context.invoke('codeview.activate');
+    context.invoke('codeview.deactivate');
+    context.invoke('codeview.activate');
+    callbacks.onBlurCodeview.mockClear();
+    ['change', 'blur'].forEach((type) => handlers[type].forEach((handler) => handler()));
+    expect(callbacks.onChangeCodeview).toHaveBeenCalledTimes(1);
+    expect(callbacks.onBlurCodeview).toHaveBeenCalledTimes(1);
   });
 });

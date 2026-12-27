@@ -82,7 +82,7 @@ export default class CodeView {
       this.$codable.attr('aria-label', this.options.langInfo.options.codeview);
     }
 
-    this.$codable.on('keyup', (event) => {
+    this.$codable.on('keyup.codeview', (event) => {
       if (event.keyCode === key.code.ESCAPE) {
         this.deactivate();
       }
@@ -195,10 +195,10 @@ export default class CodeView {
       cmEditor.setSize(null, this.$editable.outerHeight());
       this.$codable.data('cmEditor', cmEditor);
     } else {
-      this.$codable.on('blur', (event) => {
+      this.$codable.on('blur.codeview', (event) => {
         this.context.triggerEvent('blur.codeview', this.$codable.val(), event);
       });
-      this.$codable.on('input', () => {
+      this.$codable.on('input.codeview', () => {
         this.context.triggerEvent('change.codeview', this.$codable.val(), this.$codable);
       });
     }
@@ -228,6 +228,8 @@ export default class CodeView {
     }
 
     this.$editable.trigger('focus');
+    // only now, as this takes the focus from the code view, which is a blur
+    this.$codable.off('blur.codeview input.codeview');
     this.context.invoke('editor.recordChanges');
 
     this.context.invoke('toolbar.updateCodeview', false);
@@ -238,5 +240,6 @@ export default class CodeView {
     if (this.isActivated()) {
       this.deactivate();
     }
+    this.$codable.off('.codeview');
   }
 }
