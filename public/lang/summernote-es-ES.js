@@ -86,6 +86,7 @@
         help: 'Ayuda',
         fullscreen: 'Pantalla completa',
         codeview: 'Ver el código fuente',
+        editor: 'Editor de texto enriquecido',
       },
       modal: {
         close: 'Cerrar',

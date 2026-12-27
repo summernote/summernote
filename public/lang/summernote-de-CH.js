@@ -85,6 +85,7 @@
         help: 'Hilfe',
         fullscreen: 'Vollbild',
         codeview: 'Quellcode anzeigen',
+        editor: 'Rich-Text-Editor',
       },
       modal: {
         close: 'Schliessen',
