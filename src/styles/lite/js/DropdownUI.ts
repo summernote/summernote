@@ -47,6 +47,13 @@ class DropdownUI {
     } else {
       $dropdown.css('margin-left', '');
     }
+
+    // Open above the button if the dropdown fits only there.
+    $dropdown.css({ top: '', bottom: '' });
+    const { bottom, height } = $dropdown[0].getBoundingClientRect();
+    if (bottom > window.innerHeight && this.$button[0].getBoundingClientRect().top > height) {
+      $dropdown.css({ top: 'auto', bottom: '100%' });
+    }
   }
 
   hide(): void {
