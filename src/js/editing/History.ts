@@ -1,18 +1,131 @@
+import $ from 'jquery';
 import type Context from '../Context';
 import type { Bookmark } from '../core/range';
 import range from '../core/range';
+import dom from '../core/dom';
 
 interface Snapshot {
   contents: string;
   bookmark: Bookmark;
 }
 
+/**
+ * A record of the contents, kept as its difference from the record before it.
+ * Only the side that is not in `History.contents` is stored: crossing the step
+ * replaces `length` characters at `start` with `text`, and stores what was
+ * there to come back.
+ */
+interface Step {
+  start: number;
+  length: number;
+  text: string;
+  bookmark: Bookmark;
+}
+
+/** Engines keep the whole string alive for a part of it, so copy the part. */
+function copy(text: string): string {
+  return (' ' + text).slice(1);
+}
+
+/** Lengths of the equal start and of the equal end of two strings. */
+function compare(a: string, b: string): { start: number; end: number } {
+  const max = Math.min(a.length, b.length);
+  let start = 0;
+  while (start < max && a.charCodeAt(start) === b.charCodeAt(start)) {
+    start++;
+  }
+  let end = 0;
+  while (end < max - start && a.charCodeAt(a.length - 1 - end) === b.charCodeAt(b.length - 1 - end)) {
+    end++;
+  }
+  return { start, end };
+}
+
+/** Length of the markup of a node. */
+function markupLength(node: Node): number {
+  if (dom.isElement(node)) {
+    return node.outerHTML.length;
+  }
+  const box = document.createElement('div');
+  box.appendChild(node.cloneNode());
+  return box.innerHTML.length;
+}
+
+/**
+ * Turn the markup `from` of the root into `to` by replacing only the nodes that
+ * differ, so that images and the nodes a site knows stay the same.
+ *
+ * @return {Boolean} false if the root still has to be set as a whole
+ */
+function patch(root: HTMLElement, from: string, to: string): boolean {
+  const { start, end } = compare(from, to);
+  let parent: Element = root;
+  let nodes: Node[];
+  let first: number;
+  let last: number;
+  let left = 0; // length of the markup before nodes[first]
+  let right = 0; // length of the markup from nodes[last] on
+
+  for (;;) {
+    nodes = Array.from(parent.childNodes);
+    first = 0;
+    last = nodes.length;
+    for (let next; first < last && (next = left + markupLength(nodes[first])) <= start; first++) {
+      left = next;
+    }
+    for (let next; last > first && (next = right + markupLength(nodes[last - 1])) <= end; last--) {
+      right = next;
+    }
+
+    const node = nodes[first];
+    if (last - first !== 1 || !dom.isElement(node) || !node.firstChild) {
+      break;
+    }
+    const close = `</${node.tagName}>`.length;
+    const open = node.outerHTML.length - node.innerHTML.length - close;
+    if (left + open > start || right + close > end) {
+      break;
+    }
+    parent = node;
+    left += open;
+    right += close;
+  }
+
+  // a new text would not be merged with the one next to it
+  while (first > 0 && dom.isText(nodes[first - 1])) {
+    left -= markupLength(nodes[--first]);
+  }
+  while (last < nodes.length && dom.isText(nodes[last])) {
+    right -= markupLength(nodes[last++]);
+  }
+
+  // In a document of its own nothing runs or loads before the markup is known
+  // to be parsed as it is written.
+  const markup = to.slice(left, to.length - right);
+  const holder = document.implementation.createHTMLDocument('').importNode(parent, false);
+  holder.innerHTML = markup;
+  if (holder.innerHTML !== markup) {
+    return false;
+  }
+  holder.childNodes.forEach((node) => parent.insertBefore(document.importNode(node, true), nodes[last] || null));
+  $(nodes.slice(first, last) as HTMLElement[]).remove();
+  return true;
+}
+
 export default class History {
-  stack: Snapshot[];
+  stack: Step[];
   stackOffset: number;
   context: Context;
   $editable: JQuery;
   editable: HTMLElement;
+  /** The contents of the record at stackOffset. */
+  contents: string;
+  /** What the browser made of them, which differs if it normalizes them. */
+  recorded: string;
+  /** Tells whether `current` is still right. Gone once the editor is destroyed. */
+  observer: MutationObserver | null;
+  /** The current contents, or null after a change. */
+  current: string | null;
 
   constructor(context: Context) {
     this.stack = [];
@@ -20,25 +133,74 @@ export default class History {
     this.context = context;
     this.$editable = context.layoutInfo.editable;
     this.editable = this.$editable[0];
+    this.contents = '';
+    this.recorded = '';
+    this.current = null;
+    this.observer = new MutationObserver(() => { this.current = null; });
+    this.observer.observe(this.editable, { attributes: true, characterData: true, childList: true, subtree: true });
+  }
+
+  destroy() {
+    this.observer?.disconnect();
+    this.observer = null;
+  }
+
+  /**
+   * The current contents. A long document takes a while to serialize, so it is
+   * done again only after a change.
+   */
+  html(): string {
+    if (!this.observer || this.observer.takeRecords().length) {
+      this.current = null;
+    }
+    if (this.current === null) {
+      this.current = this.$editable.html();
+    }
+    return this.current;
+  }
+
+  makeBookmark(): Bookmark {
+    const rng = range.create(this.editable);
+    if (rng && this.editable.contains(rng.sc) && this.editable.contains(rng.ec)) {
+      return rng.bookmark(this.editable);
+    }
+    return { s: { path: [], offset: 0 }, e: { path: [], offset: 0 } };
   }
 
   makeSnapshot(): Snapshot {
-    const rng = range.create(this.editable);
-    const emptyBookmark = { s: { path: [], offset: 0 }, e: { path: [], offset: 0 } };
-
     return {
-      contents: this.$editable.html(),
-      bookmark: ((rng && rng.isOnEditable()) ? rng.bookmark(this.editable) : emptyBookmark),
+      contents: this.html(),
+      bookmark: this.makeBookmark(),
     };
   }
 
   applySnapshot(snapshot: Snapshot) {
     if (snapshot.contents !== null) {
-      this.$editable.html(snapshot.contents);
+      const contents = this.html();
+      if (contents !== snapshot.contents &&
+          !(patch(this.editable, contents, snapshot.contents) && this.html() === snapshot.contents)) {
+        this.$editable.html(snapshot.contents);
+      }
+      this.editable.normalize(); // as the bookmark counts the nodes
     }
     if (snapshot.bookmark !== null) {
       range.createFromBookmark(this.editable, snapshot.bookmark).select();
     }
+  }
+
+  /**
+   * Move `contents` to the record before or after the current one.
+   */
+  private cross(step: Step) {
+    const { start, length, text } = step;
+    step.text = copy(this.contents.slice(start, start + length));
+    step.length = text.length;
+    this.contents = this.contents.slice(0, start) + text + this.contents.slice(start + length);
+  }
+
+  private apply() {
+    this.applySnapshot({ contents: this.contents, bookmark: this.stack[this.stackOffset].bookmark });
+    this.recorded = this.html();
   }
 
   /**
@@ -48,15 +210,15 @@ export default class History {
   */
   rewind() {
     // Create snap shot if not yet recorded
-    if (this.$editable.html() !== this.stack[this.stackOffset].contents) {
-      this.recordUndo();
+    this.recordChanges();
+
+    // Return to the first available snapshot and apply it.
+    if (this.stack.length) {
+      while (this.stackOffset > 0) {
+        this.cross(this.stack[this.stackOffset--]);
+      }
+      this.apply();
     }
-
-    // Return to the first available snapshot.
-    this.stackOffset = 0;
-
-    // Apply that snapshot.
-    this.applySnapshot(this.stack[this.stackOffset]);
   }
 
   /**
@@ -99,8 +261,8 @@ export default class History {
     this.recordChanges();
 
     if (this.stackOffset > 0) {
-      this.stackOffset--;
-      this.applySnapshot(this.stack[this.stackOffset]);
+      this.cross(this.stack[this.stackOffset--]);
+      this.apply();
     }
   }
 
@@ -109,8 +271,8 @@ export default class History {
    */
   redo() {
     if (this.stack.length - 1 > this.stackOffset) {
-      this.stackOffset++;
-      this.applySnapshot(this.stack[this.stackOffset]);
+      this.cross(this.stack[++this.stackOffset]);
+      this.apply();
     }
   }
 
@@ -129,20 +291,31 @@ export default class History {
    */
   recordCommand() {
     if (this.stack.length && this.isRecorded()) {
-      this.stack[this.stackOffset] = this.makeSnapshot();
+      this.stack[this.stackOffset].bookmark = this.makeBookmark();
     } else {
       this.recordUndo();
     }
   }
 
   isRecorded(): boolean {
-    return this.$editable.html() === this.stack[this.stackOffset].contents;
+    return this.html() === this.recorded;
   }
 
   /**
    * recorded undo
    */
   recordUndo() {
+    const html = this.html();
+    const step: Step = { start: 0, length: 0, text: '', bookmark: this.makeBookmark() };
+    if (this.stack.length) {
+      const { start, end } = compare(this.contents, html);
+      step.start = start;
+      step.length = html.length - start - end;
+      step.text = copy(this.contents.slice(start, this.contents.length - end));
+    }
+    this.contents = html;
+    this.recorded = html;
+
     this.stackOffset++;
 
     // Wash out stack after stackOffset
@@ -150,8 +323,8 @@ export default class History {
       this.stack = this.stack.slice(0, this.stackOffset);
     }
 
-    // Create new snapshot and push it to the end
-    this.stack.push(this.makeSnapshot());
+    // Push it to the end
+    this.stack.push(step);
 
     // If the stack size reachs to the limit, then slice it
     if (this.stack.length > this.context.options.historyLimit) {

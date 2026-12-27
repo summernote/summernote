@@ -481,7 +481,7 @@ export default class Editor {
       this.context.triggerEvent('keydown', event);
 
       // keep a snapshot to limit text on input event
-      this.snapshot = this.history.makeSnapshot();
+      this.snapshot = this.options.maxTextLength > 0 ? this.history.makeSnapshot() : null;
       this.hasKeyShortCut = false;
       if (!event.isDefaultPrevented()) {
         if (this.options.shortcuts) {
@@ -506,7 +506,7 @@ export default class Editor {
       // record undo in the key event except keyMap.
       if (this.options.recordEveryKeystroke) {
         if (this.hasKeyShortCut === false) {
-          this.history.recordUndo();
+          this.history.recordCommand();
         }
       }
     }).on('keyup', (event) => {
@@ -524,7 +524,7 @@ export default class Editor {
       this.context.triggerEvent('mousedown', event);
     }).on('mouseup', (event) => {
       this.setLastRange();
-      this.history.recordUndo();
+      this.history.recordCommand();
       this.context.triggerEvent('mouseup', event);
     }).on('scroll', (event) => {
       this.context.triggerEvent('scroll', event);
@@ -563,7 +563,7 @@ export default class Editor {
     }
 
     this.$editable.on(env.inputEventName, func.debounce(() => {
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+      this.context.triggerEvent('change', this.history.html(), this.$editable);
     }, 10));
 
     this.$editable.on('focusin', (event) => {
@@ -600,6 +600,7 @@ export default class Editor {
 
   destroy() {
     this.$editable.off();
+    this.history.destroy();
   }
 
   handleKeyMap(event: JQuery.TriggeredEvent): boolean {
@@ -804,36 +805,36 @@ export default class Editor {
    * undo
    */
   undo() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
     this.history.undo();
     this.setLastRange(); // the nodes of the old one are gone
-    this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    this.context.triggerEvent('change', this.history.html(), this.$editable);
   }
 
   /*
   * commit
   */
   commit() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
     this.history.commit();
-    this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    this.context.triggerEvent('change', this.history.html(), this.$editable);
   }
 
   /**
    * redo
    */
   redo() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
     this.history.redo();
     this.setLastRange();
-    this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    this.context.triggerEvent('change', this.history.html(), this.$editable);
   }
 
   /**
    * before command
    */
   beforeCommand() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
 
     // Set styleWithCSS before run a command
     document.execCommand('styleWithCSS', false, this.options.styleWithCSS as unknown as string);
@@ -856,7 +857,7 @@ export default class Editor {
     this.collapseFiller();
     this.history.recordCommand();
     if (!isPreventTrigger) {
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+      this.context.triggerEvent('change', this.history.html(), this.$editable);
     }
   }
 

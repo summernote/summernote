@@ -119,3 +119,17 @@ test('commands work without history', async({ editor }) => {
   await editor.type('two');
   await editor.expectHtml('<p>one</p><p>two</p>');
 });
+
+// https://github.com/summernote/summernote/issues/1759
+test('undo keeps the nodes that did not change', async({ editor, page }) => {
+  await editor.open({ html: '<p>one</p><p><img alt="i"></p>' });
+  await page.evaluate(() => { window.image = document.querySelector('.note-editable img'); });
+  await editor.editable.locator('p').first().click();
+  await editor.press('End');
+  await editor.type(' two');
+  await editor.undo();
+  await editor.expectHtml('<p>one</p><p><img alt="i"></p>');
+  expect(await page.evaluate(() => window.image.isConnected)).toBe(true);
+  await editor.type('!');
+  await editor.expectHtml('<p>one!</p><p><img alt="i"></p>');
+});
