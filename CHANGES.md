@@ -1,5 +1,69 @@
 # CHANGELOG
 
+# v0.10.0
+---------
+
+Fixes several ways in which dropped, pasted or code view content could run scripts in the editor. Please update, and keep sanitizing on the server.
+
+## Please note
+- Leaving the code view and `pasteHTML()` remove event handlers, `javascript:` URLs, `srcdoc` and iframes that are not in the whitelist. `codeviewFilter: false` turns this off. So does a `codeviewFilterRegex` of your own that lets `<script>` through, except for the iframes. `codeviewIframeFilter: false` allows all iframes, whose pages can run scripts of their own; `srcdoc` and event handlers are still removed.
+- Dropped HTML is reduced to an allowlist: no iframes, audio, video, SVG, form controls, `id` or `data-*`. A disabled editor no longer accepts drops.
+- Undo has a separate step for the text typed before a command, Enter or a paste.
+- In Bootstrap 5, popovers float over the content instead of adding height below the editor.
+- `onApplyCustomStyle` gets the tag name as an additional last argument.
+- `onCreateLink` gets the URL as it was entered. It has to add `http://` or `mailto:` on its own if it needs them.
+- Links to emails and phone numbers are `mailto:a@b.c` and `tel:123`, without `//`.
+- The submit buttons of the dialogs are `<button>` instead of `<input type="button">`.
+- The npm package contains `dist` and `src` only. Use `dist/plugin` and `dist/lang` instead of `plugin` and `src/lang`. The files in `src/js` are now TypeScript, and the fonts next to the sources of the styles are gone: set `$sni-font-path` when you compile these.
+- TypeScript projects need `@types/jquery`, and no longer `@types/summernote`. Remove your own declaration of `summernote()`.
+
+## New feature
+- #4822: Support jQuery 4 with the Bootstrap 5 and Lite styles (@lbesecker195)
+- #4836: Convert the sources to TypeScript and publish type declarations (@hackerwins)
+- #4708: Add configurable font path for better asset pipeline integration (@rafaeldev)
+- #4721: Allow LinkDialog.checkLinkUrl override (@jmleroux)
+
+## Improvement
+- #4656: Replace Webpack with Vite (@lqez)
+- #4702: Enhance lite button to default if specified container not provided (@easylogic)
+- #4706: Optimize tooltip initialization for improved performance (@sanasol)
+- #4789: Label the close button of dialogs in the chosen language (@mondjunge)
+- #4831: Keep the color palette visible in high contrast mode (@KhadeerBasha1232)
+
+## Bug Fix
+- #4720: Fix failed to execute 'setEnd' on 'Range' (@youen-dev)
+- #4742: Replace deprecated $.nodeName with element.nodeName (@pandamouse)
+- #4750: Fix insert table toolbar interaction (@TH-coder)
+- #4751: Fix mailto and tel link formats in LinkDialog (@SvenBrunk)
+- #4753: Add missing class .note-popover-content (@juniwalk)
+- #4764: Remove redundant parameter from string trim call (@djhayman)
+- #4769: Prevent crash when tooltip container is missing (@AndreyBespamyatnov)
+- #4780: Guard rect2bnd against missing rect to stop AirMode error (@nickap)
+- #4809: Let right clicks through the placeholder (@Seb33300)
+- #4810: Clamp the offset when splitting a text node (@Elompenta)
+- #4818: Show the table controls for nested content of a cell (@sridharkalaibala)
+- #4819: Close Lite dropdowns on clicks on other toolbar buttons (@sridharkalaibala)
+- #4823: Fix errors when splitting before an element without children (@lbesecker195)
+- #4826: Fix paragraph buttons at the top level of the toolbar (@kevinbruce)
+- #4827: Read the version from package.json instead of a placeholder (@kevinbruce)
+- #4828: Keep $sni-font-path when the font stylesheet is regenerated (@kevinbruce)
+- #4833: Fix undo steps, duplicated drops, AutoLink and AutoReplace (@hackerwins)
+- #4835: Stop dropped content, table attributes and databasic from running scripts (@hackerwins)
+- #4837: Fix lost content, code view scripts and other editor bugs (@hackerwins)
+- #4838: Keep the caret and the selection when the font changes (@hackerwins)
+- #4841: Fix regressions since v0.9.1 (@hackerwins)
+
+## Translation
+- #4747: Translate use protocol ru-RU (@mspirkov)
+- #4777: Fix typo in Polish translation (@indeo76)
+- #4820: Fix a typo in the Russian label for removing styles (@sridharkalaibala)
+- #4821: Use the correct language code for Basque (@sridharkalaibala)
+- #4832: Fix swapped indent/outdent labels in tr-TR and az-AZ (@orxanmammadov)
+
+## Misc
+- #4703: Correct the URL for including Bootstrap's JavaScript bundle (@oleteacher)
+- #4768: Editorial changes to README.md (@RenateS)
+
 # v0.9.1
 ---------
 
