@@ -884,3 +884,57 @@ export function unlink(anchor: HTMLAnchorElement): WrappedRange {
   unwrap(anchor);
   return selected ? selected.toRange() : range.create(parentNode!, offset);
 }
+
+function blockOf(node: Node): HTMLElement {
+  return dom.ancestor(node, (parent) => isBlock(parent) || isRoot(parent)) as HTMLElement;
+}
+
+function listDeclarations({ style }: HTMLElement): [name: string, declaration: string][] {
+  return lists.from(style).map((name) => [name, `${name}: ${style.getPropertyValue(name)}`]);
+}
+
+/**
+ * Look at blocks that the browser is about to join. Chromium and WebKit give
+ * the text that moves the look it had before, as inline styles.
+ *
+ * @param target - what the browser is going to delete
+ * @return a function that takes these styles off again, `null` if no blocks are joined
+ */
+export function watchJoin(target: AbstractRange): (() => void) | null {
+  const from = blockOf(target.startContainer);
+  const moved = blockOf(target.endContainer);
+  if (!from || !moved || from === moved) {
+    return null;
+  }
+
+  const known = new Set<string>();
+  [from, moved].forEach((block) => {
+    lists.from(block.querySelectorAll<HTMLElement>('[style]')).forEach((el) => {
+      listDeclarations(el).forEach(([, declaration]) => known.add(declaration));
+    });
+  });
+  // these styles are part of the content, so the text may take them along
+  for (let node: Node = moved; !isRoot(node); node = node.parentNode!) {
+    listDeclarations(node as HTMLElement).forEach(([name]) => known.add(name));
+  }
+
+  return () => {
+    const rng = range.create();
+    const block = rng && blockOf(rng.sc);
+    if (!block) {
+      return;
+    }
+    const anchors = anchorsOf(rng);
+    let isChanged = false;
+    lists.from(block.querySelectorAll<HTMLElement>('[style]')).forEach((el) => {
+      const added = listDeclarations(el).filter(([name, declaration]) => !known.has(name) && !known.has(declaration));
+      if (added.length) {
+        isChanged = true;
+        strip(el, { properties: added.map(([name]) => name) });
+      }
+    });
+    if (isChanged) {
+      restoreAnchors(anchors, block).select();
+    }
+  };
+}

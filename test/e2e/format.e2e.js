@@ -135,3 +135,34 @@ test('a font keeps the formats that wait for the next text', async({ editor, bro
   });
   expect(style, browserName).toEqual({ color: 'rgb(255, 0, 0)', fontSize: '24px', isBold: true });
 });
+
+/** Sizes from a style sheet, as those of Bootstrap, are what browsers write into the contents. */
+const sheet = { content: 'p { font-size: 16px; } h2 { font-size: 30px; }' };
+
+for (const [name, html, caret, key, after] of [
+  ['a paragraph to a heading', '<h2>ab</h2><p>cd</p>', [2, 2], 'Backspace', '<h2>abcd</h2>'],
+  ['a heading to a paragraph', '<p>ab</p><h2>cd</h2>', [2, 2], 'Backspace', '<p>abcd</p>'],
+  ['the rest of a selection', '<h2>ab</h2><p>cd</p>', [1, 3], 'Delete', '<h2>ad</h2>'],
+  ['the rest of a selection that is typed over', '<h2>ab</h2><p>cd</p>', [1, 3], 'x', '<h2>axd</h2>'],
+]) {
+  test(`joining ${name} adds no styles (#4807)`, async({ editor }) => {
+    await editor.open({ html });
+    await editor.page.addStyleTag(sheet);
+    await select(editor, ...caret);
+    await editor.press(key);
+    await editor.expectHtml(after);
+    await editor.type('y');
+    await editor.expectHtml(after.replace(/ab|ax?/, '$&y'));
+  });
+}
+
+test('joining keeps the styles of the contents', async({ editor, browserName }) => {
+  test.skip(browserName === 'firefox', 'it drops what is not of the first text');
+  await editor.open({ html: '<h2>ab</h2><p style="color: red;">c<span style="font-size: 40px;">d</span></p>' });
+  await editor.page.addStyleTag(sheet);
+  await select(editor, 2, 2);
+  await editor.press('Backspace');
+  await expect(editor.editable).toHaveText('abcd');
+  expect(await editor.html()).toContain('<span style="color: red;">c</span>');
+  await expect(editor.editable.locator('span').last()).toHaveCSS('font-size', '40px');
+});

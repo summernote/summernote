@@ -82,6 +82,8 @@ export default class Editor {
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
   filler?: Node | null;
+  /** Removes the styles that the browser adds to text it moves to another block. */
+  cleanJoin?: (() => void) | null;
   /** Whether an input event comes from a command that triggers change itself. */
   isChangeTriggered?: boolean;
 
@@ -556,9 +558,14 @@ export default class Editor {
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
-    }).on('beforeinput', () => {
+    }).on('beforeinput', (event) => {
       this.filler = this.getFillerRange()?.sc ?? null;
+      const input = event.originalEvent as InputEvent | undefined;
+      const target = input && !input.isComposing && input.getTargetRanges?.()[0];
+      this.cleanJoin = target ? format.watchJoin(target) : null;
     }).on('input', (event) => {
+      this.cleanJoin?.();
+      this.cleanJoin = null;
       if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
         this.removeFiller();
       }
