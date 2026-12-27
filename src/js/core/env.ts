@@ -1,5 +1,3 @@
-import $ from 'jquery';
-
 /** Properties that only old browsers have, if any. */
 type LegacyNavigator = Navigator & {
   MaxTouchPoints?: number;
@@ -14,7 +12,7 @@ type LegacyNavigator = Navigator & {
 const genericFontFamilies = ['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy'];
 
 function validFontName(fontName: string): string {
-  return ($.inArray(fontName.toLowerCase(), genericFontFamilies) === -1) ? `'${fontName}'` : fontName;
+  return genericFontFamilies.includes(fontName.toLowerCase()) ? fontName : `'${fontName}'`;
 }
 
 function createIsFontInstalledFunc() {

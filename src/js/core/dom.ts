@@ -44,13 +44,19 @@ type IENode = Node & { removeNode?(isRemoveChild?: boolean): void };
 const NBSP_CHAR = String.fromCharCode(160);
 const ZERO_WIDTH_NBSP_CHAR = '\ufeff';
 
+/** Whether the node has the class, or one of the nodes of a jQuery object, which plugins pass as well. */
+function hasClass(node: Node, name: string): boolean {
+  const nodes = node.nodeType ? [node] : lists.from(node as unknown as ArrayLike<Node>);
+  return nodes.some((item) => isElement(item) && item.classList.contains(name));
+}
+
 /**
  * @method isEditable
  *
  * returns whether node is `note-editable` or not.
  */
 function isEditable(node: MaybeNode) {
-  return node && $(node as HTMLElement).hasClass('note-editable');
+  return node && hasClass(node, 'note-editable');
 }
 
 /**
@@ -59,7 +65,7 @@ function isEditable(node: MaybeNode) {
  * returns whether node is `note-control-sizing` or not.
  */
 function isControlSizing(node: MaybeNode) {
-  return node && $(node as HTMLElement).hasClass('note-control-sizing');
+  return node && hasClass(node, 'note-control-sizing');
 }
 
 /**
@@ -400,7 +406,7 @@ function listDescendant(node: Node, pred?: NodePredicate) {
  */
 function wrap<Name extends string>(node: Node, wrapperName: Name): TagElement<Name> {
   const parent = node.parentNode!;
-  const wrapper = $('<' + wrapperName + '>')[0] as TagElement<Name>;
+  const wrapper = create(wrapperName);
 
   parent.insertBefore(wrapper, node);
   wrapper.appendChild(node);
@@ -428,7 +434,7 @@ function insertAfter<T extends Node>(node: T, preceding: Node): T {
  * append elements.
  */
 function appendChildNodes<T extends Node>(node: T, aChild: ArrayLike<Node>, isSkipPaddingBlankHTML?: boolean): T {
-  $.each(aChild, function(idx, child) {
+  lists.from(aChild || []).forEach(function(child) {
     // special case: appending a pure UL/OL to a LI element creates inaccessible LI element
     // e.g. press enter in last LI which has UL/OL-subelements
     // Therefore, if current node is LI element with no child nodes (text-node) and appending a list, add a br before

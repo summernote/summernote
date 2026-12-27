@@ -1,8 +1,8 @@
-import $ from 'jquery';
 import env from './env';
 import func from './func';
 import lists from './lists';
 import dom from './dom';
+import { createElementFrom, parseMarkup } from './markup';
 import type { BoundaryPoint, NodePredicate } from './dom';
 
 /** The start and the end of a range. */
@@ -248,7 +248,7 @@ function wrapPointWithPara(point: BoundaryPoint): BoundaryPoint {
     }
   }
 
-  const para = $(dom.emptyPara)[0];
+  const para = createElementFrom(dom.emptyPara);
   container.insertBefore(para, (child ? child.nextSibling : container.childNodes[point.offset]) || null);
   return { node: para, offset: 0 };
 }
@@ -362,7 +362,7 @@ class WrappedRange {
    * @return {WrappedRange}
    */
   scrollIntoView(container: HTMLElement) {
-    container = $(container)[0]; // may be a jQuery object
+    container = container.nodeType ? container : (container as unknown as HTMLElement[])[0]; // may be a jQuery object
     // rectangles are scaled by the transforms around the container, scrollTop is not
     const box = container.getBoundingClientRect();
     const scale = box.height / container.offsetHeight || 1;
@@ -622,7 +622,7 @@ class WrappedRange {
     })!;
 
     const emptyParents: Node[] = [];
-    $.each(nodes, function(idx, node) {
+    nodes.forEach(function(node) {
       // find empty parents
       const parent = node.parentNode!;
       if (point.node !== parent && dom.nodeLength(parent) === 1 && !isKept(parent)) {
@@ -632,7 +632,7 @@ class WrappedRange {
     });
 
     // remove empty parents
-    $.each(emptyParents, function(idx, node) {
+    emptyParents.forEach(function(node) {
       dom.remove(node, false);
     });
 
@@ -796,7 +796,7 @@ class WrappedRange {
   pasteHTML(markup: string): Node[] {
     markup = ((markup || '') + '').trim();
 
-    return this.insertContents($('<div></div>').html(markup)[0]);
+    return this.insertContents(parseMarkup(markup));
   }
 
   /**
