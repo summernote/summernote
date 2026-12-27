@@ -18,6 +18,10 @@ function create(options, markup = '<div><p>hello</p></div>') {
   return new Context($note, $.extend({}, $.summernote.options, options));
 }
 
+function mouse(type, node, init) {
+  node.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
+}
+
 beforeEach(() => {
   $('body').empty();
 });
@@ -174,5 +178,52 @@ describe('Codeview', () => {
     ['change', 'blur'].forEach((type) => handlers[type].forEach((handler) => handler()));
     expect(callbacks.onChangeCodeview).toHaveBeenCalledTimes(1);
     expect(callbacks.onBlurCodeview).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Statusbar', () => {
+  const types = ['mousemove', 'touchmove', 'mouseup', 'touchend'];
+  const count = () => types.map((type) => countHandlers(document, type));
+
+  it('should keep its grip after a reset', () => {
+    const context = create({ height: 100 });
+    const { editable, statusbar } = context.layoutInfo;
+    context.reset();
+    expect(statusbar.hasClass('locked')).toBe(false);
+    expect(statusbar.find('.note-icon-bar').is(':visible')).toBe(true);
+
+    const height = editable.height();
+    const { top } = statusbar[0].getBoundingClientRect();
+    mouse('mousedown', statusbar[0], { clientY: top });
+    mouse('mousemove', document.body, { clientY: top + 50 });
+    mouse('mouseup', document.body);
+    expect(editable.height()).toBeGreaterThan(height);
+    context.destroy();
+  });
+
+  it('should stay locked after a reset if it cannot be resized', () => {
+    const context = create({ disableResizeEditor: true });
+    context.reset();
+    expect(context.layoutInfo.statusbar.hasClass('locked')).toBe(true);
+    context.destroy();
+  });
+
+  it('should leave no listeners on the document after a drag', () => {
+    const context = create();
+    const before = count();
+    for (let i = 0; i < 3; i++) {
+      mouse('mousedown', context.layoutInfo.statusbar[0]);
+      mouse('mouseup', document.body);
+    }
+    expect(count()).toEqual(before);
+    context.destroy();
+  });
+
+  it('should end a drag when the editor is destroyed', () => {
+    const context = create();
+    const before = count();
+    mouse('mousedown', context.layoutInfo.statusbar[0]);
+    context.destroy();
+    expect(count()).toEqual(before);
   });
 });
