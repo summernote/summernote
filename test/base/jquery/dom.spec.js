@@ -135,6 +135,12 @@ describe('$.summernote.dom', () => {
     expect(dom.posFromPlaceholder($box)).toEqual({ left: 10, top: 12 + 26 });
   });
 
+  it('should take a selector as a placeholder, and an empty set', () => {
+    expect($.summernote.dom.posFromPlaceholder('body')).toEqual($.summernote.dom.posFromPlaceholder(document.body));
+    expect($.summernote.dom.value($('#none'))).toBeUndefined();
+    expect($.summernote.dom.html($('#none'))).toBeUndefined();
+  });
+
   it('should attach and detach handlers', () => {
     const calls = [];
     const events = { 'summernote.change': () => calls.push('change'), 'click keyup': () => calls.push('other') };

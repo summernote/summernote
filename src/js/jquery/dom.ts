@@ -1,18 +1,21 @@
+import $ from 'jquery';
 import dom from '../core/dom';
 import { markupOf, prettyMarkupOf } from '../core/serialize';
 import { belowOf, type Offset } from '../core/geometry';
 import type { EventHandler } from '../types';
 
 /** @see markupOf */
-const value = ($node: JQuery, stripLinebreaks?: boolean) => markupOf($node[0], stripLinebreaks);
+const value = ($node: JQuery, stripLinebreaks?: boolean) => (
+  $node[0] && markupOf($node[0], stripLinebreaks)
+);
 
 /** @see prettyMarkupOf */
-const html = ($node: JQuery, isNewlineOnBlock?: boolean) => prettyMarkupOf($node[0], isNewlineOnBlock);
-
-/** @see belowOf. Takes a jQuery object as well. */
-const posFromPlaceholder = (placeholder: Element): Offset => (
-  belowOf(('nodeType' in placeholder ? placeholder : (placeholder as JQuery)[0]) as HTMLElement)
+const html = ($node: JQuery, isNewlineOnBlock?: boolean) => (
+  $node[0] && prettyMarkupOf($node[0], isNewlineOnBlock)
 );
+
+/** @see belowOf. Takes what $() takes. */
+const posFromPlaceholder = (placeholder: Element): Offset => belowOf($(placeholder as HTMLElement)[0]);
 
 function attachEvents($node: JQuery, events: Record<string, EventHandler>) {
   Object.keys(events).forEach(function(key) {

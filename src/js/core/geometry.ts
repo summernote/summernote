@@ -1,3 +1,5 @@
+import { setStyle } from './css';
+
 /** Sizes and positions as sites know them from jQuery, in pixels. */
 export interface Offset {
   top: number;
@@ -95,7 +97,14 @@ function setSize(element: HTMLElement, side: Side, value: number | string, isOut
   const isBorderBox = style.boxSizing === 'border-box';
   const extra = isBorderBox === isOuter ? 0 : (paddingOf(style, side) + borderOf(style, side)) * (isBorderBox ? 1 : -1);
 
-  let match = /^([+-]?(?:\d*\.)?\d+)([a-z%]*)$/i.exec(String(value));
+  const change = /^([+-])=([\d.]+)(?:px)?$/.exec(String(value));
+  if (change) {
+    value = sizeOf(element, side, isBorderBox ? 'border' : 'content') + Number(change[1] + change[2]);
+  } else if (/^[+-]=/.test(String(value))) {
+    setStyle(element, side, value); // it knows other units
+    value = element.style[side];
+  }
+  let match = /^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(String(value));
   if (match && extra && (match[2] || 'px') !== 'px') {
     // let the browser turn it into pixels
     element.style[side] = String(value);

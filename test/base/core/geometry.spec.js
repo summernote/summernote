@@ -53,7 +53,8 @@ describe('base:core.geometry', () => {
       expect($node[0].style.cssText).toBe(before);
     });
 
-    it.each([[50], ['50'], ['50px'], [2], ['50%'], ['4em'], ['auto'], [''], [0]])('should be resized to %o like jQuery does', (value) => {
+    it.each([[50], ['50'], ['50px'], [2], ['50%'], ['4em'], ['auto'], [''], [0],
+      ['+=30'], ['-=5'], ['-=5000'], ['12e1'], ['1e2px']])('should be resized to %o like jQuery does', (value) => {
       if (name === 'an inline element' && value === '50%') {
         return; // has no width: jQuery writes 42%, which means nothing
       }
@@ -66,6 +67,14 @@ describe('base:core.geometry', () => {
           expect(node.outerHTML, method).toBe($wanted[0].outerHTML);
         });
     });
+  });
+
+  it('should be resized by other units', () => {
+    const $node = $('<div style="font-size: 20px; width: 80px; padding: 3px"></div>').appendTo('body');
+    geometry.setWidth($node[0], '+=2em');
+    expect($node.width()).toBeCloseTo(120, 1);
+    geometry.setOuterWidth($node[0], '-=1em');
+    expect($node.outerWidth()).toBeCloseTo(100, 1);
   });
 
   it('should measure a detached element like jQuery does', () => {
