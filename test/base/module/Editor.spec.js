@@ -762,7 +762,7 @@ describe('Editor', () => {
       [
         [{ codeviewFilter: false }, html],
         [{ codeviewFilterRegex: /<\/?object[^>]*>/gi }, html],
-        [{ codeviewFilterRegex: /<script[\s\S]*?<\/script>/gi }, '<p>hello</p>'],
+        [{ codeviewFilterRegex: /<script[\s\S]*?<\/script[^>]*>/gi }, '<p>hello</p>'],
       ].forEach(([options, expected]) => {
         expect(link(url, { options }).html).toBe(expected);
         expect(context.invoke('codeview.purify', html).includes('javascript:')).toBe(expected === html);
