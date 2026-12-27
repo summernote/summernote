@@ -3,6 +3,7 @@ import lists from '../core/lists';
 import dom from '../core/dom';
 import range from '../core/range';
 import type { BoundaryPoint } from '../core/dom';
+import type { WrappedRange } from '../core/range';
 
 /** Elements that cannot be in a paragraph, so they end a line of text. */
 const BLOCKS = 'address,article,aside,blockquote,caption,colgroup,dd,details,dialog,div,dl,dt,fieldset,' +
@@ -59,6 +60,25 @@ function itemOf(node: Node): HTMLElement | null {
   const element = dom.isElement(node) ? node : node.parentElement;
   const ancestor = element && element.closest('li,td,th,caption,blockquote,.note-editable');
   return dom.isLi(ancestor) ? ancestor : null;
+}
+
+/** Whether there is nothing visible between the start of the block and the point. */
+function isAtStart(point: BoundaryPoint, block: Node): boolean {
+  let { node, offset } = point;
+  if (dom.isText(node) && !/^[ \t\r\n\f]*$/.test(node.data.slice(0, offset))) {
+    return false;
+  }
+  if (dom.isText(node)) {
+    offset = 0;
+  }
+  while (lists.from(node.childNodes).slice(0, offset).every(isBlank)) {
+    if (node === block) {
+      return true;
+    }
+    offset = dom.position(node);
+    node = node.parentNode!;
+  }
+  return false;
 }
 
 /**
@@ -517,5 +537,100 @@ export default class Bullet {
     newItem.removeAttribute('value');
     move([para].concat(followingSiblings(para)), newItem);
     return dom.insertAfter(newItem, item);
+  }
+
+  /**
+   * Whether the caret is at the start of an item
+   */
+  isAtItemStart(rng: WrappedRange): boolean {
+    const item = rng.isCollapsed() && itemOf(rng.sc);
+    return !!item && dom.isList(item.parentNode) && isAtStart({ node: rng.sc, offset: rng.so }, item);
+  }
+
+  /**
+   * How to join the item at the caret with the line before it in the list, as
+   * Backspace does. Firefox loses the caret or does nothing, and the others
+   * leave an empty item with the sublist.
+   *
+   * @return {Function|null} null if it is left to the browser
+   */
+  getJoin(rng: WrappedRange): (() => void) | null {
+    if (!this.isAtItemStart(rng)) {
+      return null;
+    }
+
+    const item = itemOf(rng.sc)!;
+    const list = item.parentNode!;
+    const parent = list.parentNode!;
+    const previous = item.previousElementSibling;
+    const children = contents(item);
+    const sublists = children.filter((node) => dom.isList(node)) as HTMLElement[];
+    const text = children.slice(0, children.length - sublists.length);
+
+    if (!previous && !dom.isLi(parent)) {
+      const isEmpty = !sublists.length && text.length < 2 && text.every((node) => dom.isBR(node));
+      const isFirst = !previousContent(list) && (dom.isEditable(parent) || dom.isCell(parent));
+      return isEmpty && isFirst ? () => range.create(this.outdentItem(item), 0).select() : null;
+    }
+
+    const source = text.length === 1 && isLeafPara(text[0]) ? contents(text[0]) : text;
+    if (source.some(isBlock)) {
+      return null;
+    }
+
+    // the line before it: the end of the last item in the previous one, or the text of the parent
+    let container: Node = previous || parent;
+    let before: Node | null = previous ? null : list;
+    let last = previous ? lists.last(contents(previous)) : previousContent(list);
+    while (previous && (dom.isList(container) || dom.isList(last))) {
+      const next = dom.isList(container) ? last : (last as Element).lastElementChild;
+      if (!next) {
+        return null;
+      }
+      container = next;
+      last = lists.last(contents(container));
+    }
+    if (isLeafPara(last)) {
+      container = last;
+      before = null;
+      last = lists.last(contents(container));
+    }
+    if (isBlock(last)) {
+      return null;
+    }
+
+    return () => {
+      // a <br> at the end only holds the line open
+      if (dom.isBR(last)) {
+        const br = last;
+        last = previousContent(br);
+        dom.remove(br, true);
+      }
+      if (dom.isText(last)) {
+        last.data = last.data.replace(/[ \t]*[\r\n][ \t\r\n]*$/, '');
+      }
+      if (!last || source.length !== 1 || !dom.isBR(source[0])) {
+        move(source, container, before);
+      }
+      sublists.forEach((sublist) => {
+        if (dom.isLi(previous)) {
+          appendList(previous, sublist);
+        } else {
+          move(sublist.childNodes, previous || list, previous ? null : item);
+        }
+      });
+      dom.remove(item, true);
+      removeIfBlank(list);
+
+      let caret: Node = last || source[0] || container;
+      while (last && caret.lastChild) {
+        caret = caret.lastChild;
+      }
+      if (dom.isVoid(caret)) {
+        range.create(caret.parentNode!, dom.position(caret) + (last ? 1 : 0)).select();
+      } else {
+        range.create(caret, last ? dom.nodeLength(caret) : 0).select();
+      }
+    };
   }
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { markSelection, select, selectMarks } from '/test/util';
 import $ from 'jquery';
+import range from '@/js/core/range';
 import Bullet from '@/js/editing/Bullet';
 
 describe('Bullet', () => {
@@ -162,6 +163,52 @@ describe('Bullet', () => {
       expect(run(command, html)).toBe(expected);
       // what a parser changes was not valid
       expect($('<div></div>').html($editable.html()).html()).toBe($editable.html());
+    });
+  });
+
+  describe('getJoin', () => {
+    function join(html) {
+      $editable = $('<div class="note-editable" contenteditable="true"></div>').html(html).appendTo('body');
+      selectMarks($editable[0]);
+      const action = new Bullet().getJoin(range.create($editable[0]));
+      if (action) {
+        action();
+      }
+      return action && markSelection($editable[0]);
+    }
+
+    [
+      ['the previous item', '<ul><li>a</li><li>|b</li></ul>', '<ul><li>a|b</li></ul>'],
+      ['an inline element', '<ul><li><b>a</b></li><li><i>|b</i></li></ul>', '<ul><li><b>a|</b><i>b</i></li></ul>'],
+      ['the parent', '<ul><li>a<ul><li>|b</li><li>c</li></ul></li></ul>', '<ul><li>a|b<ul><li>c</li></ul></li></ul>'],
+      ['the end of a sublist', '<ul><li>a<ul><li>b</li></ul></li><li>|c</li></ul>', '<ul><li>a<ul><li>b|c</li></ul></li></ul>'],
+      ['the previous item, with a sublist', '<ul><li>a</li><li>|b<ul><li>c</li></ul></li></ul>', '<ul><li>a|b<ul><li>c</li></ul></li></ul>'],
+      ['the parent, with a sublist', '<ul><li>a<ul><li>|b<ul><li>c</li></ul></li><li>d</li></ul></li></ul>', '<ul><li>a|b<ul><li>c</li><li>d</li></ul></li></ul>'],
+      ['the end of a sublist, with a sublist', '<ul><li>a<ul><li>b</li></ul></li><li>|c<ul><li>d</li></ul></li></ul>', '<ul><li>a<ul><li>b|c</li><li>d</li></ul></li></ul>'],
+      ['the previous item when it is empty', '<ul><li>a</li><li>|<br></li></ul>', '<ul><li>a|</li></ul>'],
+      ['an empty item', '<ul><li><br></li><li>|b</li></ul>', '<ul><li>|b</li></ul>'],
+      ['an empty item when both are empty', '<ul><li><br></li><li>|<br></li></ul>', '<ul><li>|<br></li></ul>'],
+      ['a paragraph in the previous item', '<ul><li><p>a</p></li><li><p>|b</p></li></ul>', '<ul><li><p>a|b</p></li></ul>'],
+      ['the previous item in formatted markup', '<ul>\n<li>a\n</li>\n<li>|b</li>\n</ul>', '<ul>\n<li>a|b</li>\n\n</ul>'],
+      ['nothing when it is the first and empty', '<ul><li>|<br></li><li>b</li></ul>', '<p>|<br></p><ul><li>b</li></ul>'],
+    ].forEach(([name, html, expected]) => {
+      it(`should join an item with ${name}`, () => {
+        expect(join(html)).toBe(expected);
+      });
+    });
+
+    [
+      ['in an item', '<ul><li>a</li><li>b|</li></ul>'],
+      ['behind an image', '<ul><li>a</li><li><img>|b</li></ul>'],
+      ['with a selection', '<ul><li>a</li><li>|b|</li></ul>'],
+      ['at the start of a list', '<p>a</p><ul><li>|b</li></ul>'],
+      ['behind a table', '<ul><li><table><tbody><tr><td>a</td></tr></tbody></table></li><li>|b</li></ul>'],
+      ['in a cell in an item', '<ul><li>a</li><li><table><tbody><tr><td>|b</td></tr></tbody></table></li></ul>'],
+      ['in a paragraph', '<p>a</p><p>|b</p>'],
+    ].forEach(([name, html]) => {
+      it(`should leave Backspace to the browser ${name}`, () => {
+        expect(join(html)).toBe(null);
+      });
     });
   });
 });

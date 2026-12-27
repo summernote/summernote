@@ -1,4 +1,4 @@
-import { test } from './support/fixtures.js';
+import { test, expect } from './support/fixtures.js';
 
 const nested = '<ul><li>one<ul><li>two</li><li>three</li></ul></li><li>four</li></ul>';
 
@@ -49,6 +49,66 @@ test.describe('Enter', () => {
     await editor.expectHtml('<ul><li>one<ul><li>two</li></ul></li><li><br></li></ul>');
     await editor.undo();
     await editor.expectHtml('<ul><li>one<ul><li>two</li><li><br></li></ul></li></ul>');
+  });
+});
+
+test.describe('Backspace', () => {
+  for (const [name, html, text, expected] of [
+    ['a middle item', nested, 'three', '<ul><li>one<ul><li>two-three</li></ul></li><li>four</li></ul>'],
+    ['the first nested item', nested, 'two', '<ul><li>one-two<ul><li>three</li></ul></li><li>four</li></ul>'],
+    ['an item behind a nested list', nested, 'four', '<ul><li>one<ul><li>two</li><li>three-four</li></ul></li></ul>'],
+    ['the first item behind a paragraph', '<p>a</p><ul><li>b</li><li>c</li></ul>', 'b', '<p>a-b</p><ul><li>c</li></ul>'],
+    [
+      'an item with paragraphs', '<ul><li><p>a</p></li><li><p>b</p></li></ul>', 'b',
+      '<ul><li><p>a-b</p></li></ul>',
+    ],
+    [
+      'an item with a sublist', '<ul><li>a</li><li>b<ul><li>c</li></ul></li></ul>', 'b',
+      '<ul><li>a-b<ul><li>c</li></ul></li></ul>',
+    ],
+    [
+      'an item in a cell', '<table><tbody><tr><td><ul><li>a</li><li>b</li></ul></td></tr></tbody></table>', 'b',
+      '<table><tbody><tr><td><ul><li>a-b</li></ul></td></tr></tbody></table>',
+    ],
+  ]) {
+    test(`joins ${name} with the line before it`, async({ editor }) => {
+      await editor.open({ html });
+      await caretAt(editor, text);
+      await editor.press('Backspace');
+      await editor.type('-');
+      await editor.expectHtml(expected);
+    });
+  }
+
+  test('keeps the caret in the list when an item was emptied', async({ editor }) => {
+    await editor.open({ html: '<ul><li>one</li><li>two</li><li>three</li></ul>' });
+    await caretAt(editor, 'two', 3);
+    await editor.press('Backspace', 'Backspace', 'Backspace', 'Backspace');
+    await editor.type('-');
+    await editor.expectHtml('<ul><li>one-</li><li>three</li></ul>');
+  });
+
+  test('turns an empty list into a paragraph', async({ editor }) => {
+    await editor.open();
+    await editor.focus();
+    await editor.button('unorderedlist').click();
+    await editor.press('Backspace');
+    await editor.type('one');
+    await editor.expectHtml('<p>one</p>');
+  });
+
+  test('is one step to undo and reports one change', async({ editor }) => {
+    await editor.open({ html: nested, record: ['onChange'] });
+    await caretAt(editor, 'four');
+    await editor.press('Backspace');
+    const joined = '<ul><li>one<ul><li>two</li><li>threefour</li></ul></li></ul>';
+    await editor.expectHtml(joined);
+    expect((await editor.calls('onChange')).filter(([html]) => html !== nested)).toEqual([[joined]]);
+
+    await editor.undo();
+    await editor.expectHtml(nested);
+    await editor.redo();
+    await editor.expectHtml(joined);
   });
 });
 
