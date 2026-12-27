@@ -264,3 +264,59 @@ describe('Handle', () => {
     mouse('mouseup', document.body);
   });
 });
+
+describe('A change that is still to be told', () => {
+  let calls;
+
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 30));
+  const callbacks = {
+    onChange: (contents) => calls.push(contents),
+    onDestroy: () => calls.push('destroyed'),
+  };
+
+  function type(context, text) {
+    context.layoutInfo.editable.find('p').text(text);
+    context.layoutInfo.editable[0].dispatchEvent(new InputEvent('input', { bubbles: true }));
+  }
+
+  beforeEach(() => {
+    calls = [];
+  });
+
+  it('should be told before destroy', async() => {
+    const context = create({ callbacks }, '<textarea>&lt;p&gt;hello&lt;/p&gt;</textarea>');
+    context.code('<p>set</p>'); // from now on, the textarea ignores its HTML
+    calls = [];
+    type(context, 'typed');
+    context.destroy();
+    expect(context.$note.val(), 'value of the textarea').toBe('<p>typed</p>');
+    await wait();
+    expect(calls).toEqual(['<p>typed</p>', 'destroyed']);
+  });
+
+  it('should not be told again if it was before', async() => {
+    const context = create({ callbacks });
+    type(context, 'typed');
+    await wait();
+    context.destroy();
+    await wait();
+    expect(calls).toEqual(['<p>typed</p>', 'destroyed']);
+  });
+
+  it('should not be made up if nothing changed', async() => {
+    const context = create({ callbacks });
+    context.destroy();
+    await wait();
+    expect(calls).toEqual(['destroyed']);
+  });
+
+  it('should not come after a reset', async() => {
+    const context = create({ callbacks });
+    type(context, 'typed');
+    context.reset();
+    calls = [];
+    await wait();
+    expect(calls).toEqual([]);
+    context.destroy();
+  });
+});

@@ -1,7 +1,6 @@
 import $ from 'jquery';
 import env from '../core/env';
 import key from '../core/key';
-import func from '../core/func';
 import lists from '../core/lists';
 import dom from '../core/dom';
 import range from '../core/range';
@@ -86,6 +85,8 @@ export default class Editor {
   cleanJoin?: (() => void) | null;
   /** Whether an input event comes from a command that triggers change itself. */
   isChangeTriggered?: boolean;
+  /** Runs while a change that the input event told about is still to be triggered. */
+  changeTimer: number | null;
 
   style: Style;
   table: Table;
@@ -151,6 +152,7 @@ export default class Editor {
     this.editable = this.$editable[0];
     this.lastRange = null;
     this.snapshot = null;
+    this.changeTimer = null;
 
     this.style = new Style();
     this.table = new Table();
@@ -647,12 +649,10 @@ export default class Editor {
       this.$editable.html(dom.html(this.$note) || dom.emptyPara);
     }
 
-    const triggerChange = func.debounce(() => {
-      this.context.triggerEvent('change', this.history.html(), this.$editable);
-    }, 10);
     this.$editable.on(env.inputEventName, () => {
       if (!this.isChangeTriggered) {
-        triggerChange();
+        clearTimeout(this.changeTimer!);
+        this.changeTimer = window.setTimeout(() => this.flushChange(), 10);
       }
     });
 
@@ -688,7 +688,19 @@ export default class Editor {
     this.setLastRange();
   }
 
+  /**
+   * Trigger change now if it is still to come after an input event.
+   */
+  flushChange() {
+    if (this.changeTimer !== null) {
+      clearTimeout(this.changeTimer);
+      this.changeTimer = null;
+      this.context.triggerEvent('change', this.history.html(), this.$editable);
+    }
+  }
+
   destroy() {
+    this.flushChange();
     this.$editable.off();
     this.$editor.off('.editor');
     this.history.destroy();

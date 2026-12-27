@@ -92,6 +92,9 @@ export default class Context {
   }
 
   _destroy(): void {
+    // while the modules that pass a change on are there
+    this.invoke('editor.flushChange');
+
     // destroy modules with reversed order
     Object.keys(this.modules)
       .reverse()
