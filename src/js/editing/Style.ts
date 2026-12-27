@@ -13,7 +13,7 @@ import type { ToggleName } from './Format';
  */
 export interface StyleInfo {
   'font-family': string;
-  /** `NaN` if the font size does not start with a number. */
+  /** With up to three decimals. `NaN` if the font size does not start with a number. */
   'font-size': number;
   /** The match of the unit in the font size, such as `['px']`. */
   'font-size-unit': RegExpMatchArray | null;
@@ -79,7 +79,9 @@ export default class Style {
     const inlineSize = $node[0].style.fontSize;
     const fontSize = /^[\d.]+[a-z%]+$/.test(inlineSize) ? inlineSize : (styleInfo['font-size'] as unknown as string);
 
-    styleInfo['font-size'] = parseInt(fontSize, 10);
+    // Three decimals keep a size such as 0.875rem, and hide that browsers give
+    // a computed 13.3333px with a different number of digits.
+    styleInfo['font-size'] = Math.round(parseFloat(fontSize) * 1000) / 1000;
     styleInfo['font-size-unit'] = fontSize.match(/[a-z%]+$/);
 
     return styleInfo;
@@ -190,7 +192,8 @@ export default class Style {
     if (para && (para.style as unknown as Record<string, string>)['line-height']) {
       styleInfo['line-height'] = para.style.lineHeight;
     } else {
-      const lineHeight = parseInt(styleInfo['line-height'], 10) / parseInt(styleInfo['font-size'] as unknown as string, 10);
+      // both computed, so in px: the font size in styleInfo may have another unit
+      const lineHeight = parseFloat(styleInfo['line-height']) / parseFloat($cont.css('font-size'));
       styleInfo['line-height'] = lineHeight.toFixed(1);
     }
 

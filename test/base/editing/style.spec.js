@@ -14,7 +14,10 @@ describe('base:editing.Style', () => {
 
   describe('fromNode', () => {
     [
-      ['a number with a unit', '1.5em', '1', 'em'],
+      ['a number with a unit', '20px', '20', 'px'],
+      ['a fraction', '10.5pt', '10.5', 'pt'],
+      ['a fraction below one', '0.875rem', '0.875', 'rem'],
+      ['a long fraction', '14.6667px', '14.667', 'px'],
       ['a keyword', 'large', '18', 'px'],
       ['a function', 'calc(10px + 10px)', '20', 'px'],
     ].forEach(([name, fontSize, size, unit]) => {
@@ -25,6 +28,25 @@ describe('base:editing.Style', () => {
 
         expect(String(styleInfo['font-size'])).toBe(size);
         expect(String(styleInfo['font-size-unit'])).toBe(unit);
+      });
+    });
+  });
+
+  describe('current', () => {
+    function lineHeightOf(fontSize, lineHeight) {
+      const $cont = $('<div class="note-editable"><p><span>text</span></p></div>').css('line-height', lineHeight).appendTo('body');
+      const text = $cont.find('span').css('font-size', fontSize)[0].firstChild;
+      const styleInfo = style.current(range.create(text, 1, text, 1));
+      $cont.remove();
+      return styleInfo['line-height'];
+    }
+
+    [
+      ['14px', '1.4'], ['20px', '1.5'], ['16px', '2'],
+      ['10.5px', '1.5'], ['13.3333px', '1.2'], ['12pt', '1.4'], ['10.5pt', '1.5'], ['1.2rem', '1.6'], ['80%', '1.8'],
+    ].forEach(([fontSize, lineHeight]) => {
+      it(`should return a line height of ${lineHeight} with a font size of ${fontSize}`, () => {
+        expect(lineHeightOf(fontSize, lineHeight)).toBe(Number(lineHeight).toFixed(1));
       });
     });
   });

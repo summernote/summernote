@@ -177,3 +177,32 @@ test('a font and then a size apply to text selected behind other text', async({ 
   await expect(editor.editable.locator('span')).toHaveCSS('font-size', '24px');
   expect(await editor.selectedText()).toBe('world');
 });
+
+test('a size keeps its fraction in the toolbar and when its unit changes', async({ editor }) => {
+  await editor.open({
+    options: { toolbar: [['font', ['fontsize', 'fontsizeunit', 'height']]], fontSizes: ['10', '10.5', '13.333'] },
+  });
+  await editor.editable.evaluate((node) => { node.style.lineHeight = 1.5; });
+  await editor.focus();
+  const current = editor.toolbar.locator('.note-current-fontsize');
+  const checked = editor.toolbar.locator('.dropdown-fontsize a.checked');
+  const lineHeight = editor.toolbar.locator('.dropdown-line-height a.checked');
+
+  // browsers give the computed size with a different number of digits
+  await editor.select('<p style="font-size: 16px"><span style="font-size: calc(1em / 1.2)">ab|cd</span></p>');
+  await editor.press('ArrowLeft');
+  await expect(current).toHaveText('13.333');
+  await expect(checked).toHaveAttribute('data-value', '13.333');
+  await expect(lineHeight).toHaveAttribute('data-value', '1.5');
+
+  await editor.select('<p><span style="font-size: 10.5pt">[abcd]</span></p>');
+  await editor.press('Shift+ArrowLeft');
+  await expect(current).toHaveText('10.5');
+  await expect(checked).toHaveAttribute('data-value', '10.5');
+  await expect(lineHeight).toHaveAttribute('data-value', '1.5');
+
+  await editor.select('<p><span style="font-size: 10.5pt">[abcd]</span></p>');
+  await pick(editor, 'fontsizeunit', 'px');
+  await editor.expectHtml('<p><span style="font-size: 10.5px;">abcd</span></p>');
+  await expect(current).toHaveText('10.5');
+});

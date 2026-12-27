@@ -521,6 +521,14 @@ describe('Editor', () => {
       editor.fontSize(20);
       expectContents(context, '<p><span style="font-size: 20px;">﻿</span>hello</p>');
     });
+
+    it('should keep the fraction of the font size when only its unit changes', () => {
+      $editable.html('<p><span style="font-size: 10.5pt">hello</span></p>').appendTo('body');
+      const textNode = $editable.find('span')[0].firstChild;
+      editor.setLastRange(range.create(textNode, 0, textNode, 5).select());
+      editor.fontSizeUnit('px');
+      expectContents(context, '<p><span style="font-size: 10.5px;">hello</span></p>');
+    });
   });
 
   describe('createLink', () => {

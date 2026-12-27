@@ -309,6 +309,30 @@ describe('Buttons', () => {
       await nextTick();
       expect($fontSizeButton.text().trim()).to.equal(selectedSize);
     });
+
+    [
+      ['10.5pt', '10.5', ['10.5']],
+      ['1.25vw', '1.25', ['1.25']],
+      ['0.8vw', '0.8', ['0.8']],
+      ['2em', '2', ['2.0']],
+      ['1.1em', '1.1', []],
+    ].forEach(([fontSize, shown, checked]) => {
+      it(`should show and check the size of ${fontSize}`, () => {
+        $('body').empty();
+        const $note = $(`<div><p><span style="font-size: ${fontSize}">hello</span></p></div>`).appendTo('body');
+        context = new Context($note, $.extend({}, $.summernote.options, {
+          toolbar: [['font', ['fontsize']]],
+          fontSizes: ['0.8', '1', '1.25', '2.0', '10', '10.5'],
+        }));
+        const text = context.layoutInfo.editable.find('span')[0].firstChild;
+        context.invoke('editor.setLastRange', range.create(text, 1, text, 1).select());
+        context.invoke('buttons.updateCurrentStyle');
+
+        const $font = context.layoutInfo.toolbar;
+        expect($font.find('.note-current-fontsize').text()).toBe(shown);
+        expect($font.find('.dropdown-fontsize a.checked').toArray().map((node) => node.getAttribute('data-value'))).toEqual(checked);
+      });
+    });
   });
 
   describe('tooltip with missing container', () => {
