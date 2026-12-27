@@ -128,3 +128,19 @@ describe('The last range', () => {
     expect(lastText(context)).toBe('world');
   });
 });
+
+describe('A selection of the document itself', () => {
+  // WebKit on Linux leaves it there after some pastes
+  it('should give the style of the editable', () => {
+    const $note = $('<div><p>hello</p></div>').appendTo('body');
+    const context = new Context($note, $.extend({}, $.summernote.options));
+    const { editor } = context.modules;
+    editor.focus();
+    window.getSelection().collapse(document, 0);
+
+    expect(window.getSelection().getRangeAt(0).startContainer).to.equal(document);
+    expect(editor.currentStyle()['font-family']).to.equal(editor.style.fromNode(editor.editable)['font-family']);
+    context.destroy();
+    $note.remove();
+  });
+});

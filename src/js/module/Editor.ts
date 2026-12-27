@@ -932,11 +932,11 @@ export default class Editor {
    * @return {Object|Boolean} unfocus
    */
   currentStyle() {
-    let rng = range.create();
-    if (rng) {
-      rng = rng.normalize();
-    }
-    return rng ? this.style.current(rng) : this.style.fromNode(this.editable);
+    const rng = range.create();
+    // WebKit may select the document itself, which has no style
+    return rng && rng.sc !== document
+      ? this.style.current(rng.normalize())
+      : this.style.fromNode(this.editable);
   }
 
   /**
