@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import env from '../core/env';
 import lists from '../core/lists';
-import dom from '../core/dom';
+import dom from '../jquery/dom';
 import type Context from '../Context';
 import type Editor from './Editor';
 import type { EventHandler, Settings, UI } from '../types';

@@ -1,9 +1,7 @@
-import $ from 'jquery';
 import func from './func';
 import lists from './lists';
 import env from './env';
 import type { NonEmptyArray } from './lists';
-import type { EventHandler } from '../types';
 
 /** A position in the document: before the child, or the character, at `offset` of `node`. */
 export interface BoundaryPoint {
@@ -1003,64 +1001,6 @@ function replace<Name extends string>(node: HTMLElement, nodeName: Name): TagEle
 const isTextarea = makePredByNodeName('TEXTAREA');
 
 /**
- * @param [stripLinebreaks] - default: false
- */
-function value($node: JQuery, stripLinebreaks?: boolean): string {
-  const val = isTextarea($node[0]) ? $node.val() as string : $node.html();
-  if (stripLinebreaks) {
-    return val.replace(/[\n\r]/g, '');
-  }
-  return val;
-}
-
-/**
- * @method html
- *
- * get the HTML contents of node
- */
-function html($node: JQuery, isNewlineOnBlock?: boolean): string {
-  let markup = value($node);
-
-  if (isNewlineOnBlock) {
-    const regexTag = /<(\/?)(\b(?!!)[^>\s]*)(.*?)(\s*\/?>)/g;
-    markup = markup.replace(regexTag, function(match, endSlash: string, name: string) {
-      name = name.toUpperCase();
-      const isEndOfInlineContainer = /^DIV|^TD|^TH|^P|^LI|^H[1-7]/.test(name) &&
-                                   !!endSlash;
-      const isBlockNode = /^BLOCKQUOTE|^TABLE|^TBODY|^TR|^HR|^UL|^OL/.test(name);
-
-      return match + ((isEndOfInlineContainer || isBlockNode) ? '\n' : '');
-    });
-    markup = markup.trim();
-  }
-
-  return markup;
-}
-
-function posFromPlaceholder(placeholder: Element): { left: number; top: number } {
-  const $placeholder = $(placeholder);
-  const pos = $placeholder.offset()!;
-  const height = $placeholder.outerHeight(true)!; // include margin
-
-  return {
-    left: pos.left,
-    top: pos.top + height,
-  };
-}
-
-function attachEvents($node: JQuery, events: Record<string, EventHandler>) {
-  Object.keys(events).forEach(function(key) {
-    $node.on(key, events[key]);
-  });
-}
-
-function detachEvents($node: JQuery, events: Record<string, EventHandler>) {
-  Object.keys(events).forEach(function(key) {
-    $node.off(key, events[key]);
-  });
-}
-
-/**
  * @method isCustomStyleTag
  *
  * assert if a node contains a "note-styletag" class,
@@ -1157,10 +1097,5 @@ export default {
   remove,
   removeWhile,
   replace,
-  html,
-  value,
-  posFromPlaceholder,
-  attachEvents,
-  detachEvents,
   isCustomStyleTag,
 };

@@ -3,7 +3,7 @@
  * `$.summernote` and `$(...).summernote()` to the types of jQuery.
  */
 import type Context from './Context';
-import type dom from './core/dom';
+import type dom from './jquery/dom';
 import type lists from './core/lists';
 import type range from './core/range';
 import type { CodeMirrorEditor } from './module/Codeview';
