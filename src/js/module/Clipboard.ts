@@ -39,8 +39,8 @@ export default class Clipboard {
       const hasImage = clipboardFiles.length > 0 && this.options.allowClipboardImagePasting;
 
       // onPaste ran before this, and may have pasted in its own way
-      if (this.options.cleanPaste && !(event.originalEvent as ClipboardEvent).defaultPrevented) {
-        const contents = this.clean(clipboardData.getData('text/html'), hasImage);
+      if (!(event.originalEvent as ClipboardEvent).defaultPrevented) {
+        const contents = this.options.cleanPaste && this.clean(clipboardData.getData('text/html'), hasImage);
         if (contents) {
           event.preventDefault();
           if (contents.hasChildNodes()) {
@@ -48,6 +48,7 @@ export default class Clipboard {
           }
           return;
         }
+        this.context.invoke('cellSelection.replace');
       }
 
       // paste img file

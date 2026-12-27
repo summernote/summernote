@@ -187,6 +187,7 @@ export default class TableCaret {
   }
 
   private leave(edge: Node, isForward: boolean) {
+    this.editor.history.openStep(); // which the text typed in the paragraph belongs to
     const para = $(dom.emptyPara)[0];
     this.editable.insertBefore(para, isForward ? edge.nextSibling : edge);
     this.para = para;

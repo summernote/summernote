@@ -289,6 +289,7 @@ export default class Editor {
       if (!container.hasChildNodes() || this.isLimited(container.textContent!.length)) {
         return;
       }
+      this.context.invoke('cellSelection.replace');
       const rng = this.getLastRange().deleteContents();
       const line = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node)) as HTMLElement | null;
       const filler = line && dom.isEmpty(line) ? line.querySelector('br') : null;

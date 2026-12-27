@@ -204,6 +204,29 @@ test.describe('cell selection', () => {
     await expect(editor.editable.locator('table').last().locator('td')).toHaveText(['bb', 'cc', 'ee', 'ff']);
   });
 
+  test('paste from Word replaces the content', async({ editor }) => {
+    await editor.open({ html: grid });
+    await editor.setClipboard({ html: '<p><o:p></o:p><b>new</b></p>', text: 'new' });
+    await selectCells(editor, 'aa', 'ee');
+    await editor.paste();
+    await editor.expectHtml(`<p>top</p>${table(row('<p><b>new</b></p>', blank, 'cc'), row(blank, blank, 'ff'))}<p>end</p>`);
+    await editor.undo();
+    await editor.expectHtml(grid);
+  });
+
+  test('paste by the site is kept', async({ editor }) => {
+    await editor.open({ html: grid });
+    await editor.copyText('new');
+    await editor.page.evaluate(() => window.$('#summernote').data('summernote').options.callbacks.onPaste = (event) => {
+      event.preventDefault();
+      window.$('#summernote').summernote('insertText', 'new');
+    });
+    await selectCells(editor, 'aa', 'ee');
+    await editor.paste();
+    await expect(cell(editor, 'new')).toHaveText('newaa');
+    await expect(cell(editor, 'ee')).toHaveText('ee');
+  });
+
   test('paste replaces the content in one step', async({ editor }) => {
     await editor.open({ html: grid });
     await editor.copyText('new');

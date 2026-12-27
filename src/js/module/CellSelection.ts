@@ -87,7 +87,6 @@ export default class CellSelection {
       },
       'summernote.keydown': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => this.handleKey(event),
       'summernote.copy': (we: JQuery.TriggeredEvent, event: JQuery.TriggeredEvent) => this.copy(event),
-      'summernote.paste': () => this.replace(),
       'summernote.change': () => {
         // such as a row that was added between the selected ones
         if (this.isActive() && !this.editor.table.isRectangle(this.cells)) {
@@ -349,9 +348,9 @@ export default class CellSelection {
   }
 
   /** Make room for the input that follows, which is undone together with this. */
-  private replace() {
+  replace() {
     if (this.isActive()) {
-      this.editor.history.recordChanges();
+      this.editor.history.openStep();
       this.blank();
       this.clear();
     }
