@@ -138,6 +138,7 @@ export default class HintPopover {
           this.lastWordRange!.so += rangeCompute;
         }
       }
+      this.context.invoke('editor.beforeCommand');
       this.lastWordRange!.insertNode(node);
 
       if (this.options.hintSelect === 'next') {
@@ -150,8 +151,8 @@ export default class HintPopover {
 
       this.lastWordRange = null;
       this.hide();
-      this.context.invoke('editor.focus');
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+      this.context.invoke('editor.setLastRange');
+      this.context.invoke('editor.afterCommand');
     }
   }
 

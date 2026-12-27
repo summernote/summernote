@@ -3,7 +3,7 @@ import lists from '../core/lists';
 import key from '../core/key';
 import { isForbiddenLink } from '../core/disarm';
 import type Context from '../Context';
-import type { WrappedRange } from '../core/range';
+import range from '../core/range';
 import type { EventHandler, Settings } from '../types';
 
 const defaultScheme = 'http://';
@@ -14,7 +14,7 @@ export default class AutoLink {
   options: Settings;
   $editable: JQuery;
   events: Record<string, EventHandler>;
-  lastWordRange!: WrappedRange | null;
+  lastWordRange!: Range | null;
 
   constructor(context: Context) {
     this.context = context;
@@ -41,11 +41,13 @@ export default class AutoLink {
   }
 
   replace(): void {
-    if (!this.lastWordRange) {
+    const word = this.lastWordRange;
+    if (!word) {
       return;
     }
+    this.lastWordRange = null;
 
-    const keyword = this.lastWordRange.toString();
+    const keyword = word.toString();
     const match = keyword.match(linkPattern);
 
     if (match && (match[1] || match[2])) {
@@ -61,17 +63,19 @@ export default class AutoLink {
         $(node).attr('target', '_blank');
       }
 
-      this.lastWordRange.replaceWithNode(node);
-      this.lastWordRange = null;
-      this.context.invoke('editor.focus');
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+      this.context.invoke('editor.beforeCommand');
+      range.create(
+        word.startContainer, word.startOffset, word.endContainer, word.endOffset
+      ).replaceWithNode(node);
+      this.context.invoke('editor.setLastRange');
+      this.context.invoke('editor.afterCommand');
     }
   }
 
   handleKeydown(event: JQuery.TriggeredEvent): void {
     if (lists.contains([key.code.ENTER, key.code.SPACE], event.keyCode)) {
-      const wordRange: WrappedRange = this.context.invoke('editor.createRange').getWordRange();
-      this.lastWordRange = wordRange;
+      // A native range follows what the key changes.
+      this.lastWordRange = this.context.invoke('editor.createRange').getWordRange().nativeRange();
     }
   }
 

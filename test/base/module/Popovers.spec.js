@@ -134,4 +134,23 @@ describe('Popovers', () => {
       expect($editable.find('tr')).toHaveLength(2);
     });
   });
+
+  describe('Handle', () => {
+    it('should resize an image as one step that keeps the text typed before', () => {
+      createEditor('<p>hello</p><p><img src="data:image/png," style="width: 50px; height: 50px;"></p>');
+      const text = $editable.find('p')[0].firstChild;
+      const image = $editable.find('img')[0];
+      text.data = 'hello typed';
+      const typed = $editable.html();
+
+      mouse('mousedown', image);
+      mouse('mousedown', $('.note-control-sizing')[0]);
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 200, clientY: 300, bubbles: true }));
+      mouse('mouseup', document);
+      expect($editable.html()).not.toBe(typed);
+
+      context.invoke('editor.undo');
+      expect($editable.html()).toBe(typed);
+    });
+  });
 });

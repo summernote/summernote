@@ -88,4 +88,24 @@ describe('AutoLink', () => {
       expect($editable.find('a').attr('href')).toBe('javascript://%0aalert(1)');
     });
   });
+
+  // https://github.com/summernote/summernote/issues/1759
+  it('should follow the word when the key splits its text', () => {
+    typeAfter('hello', 'RIGHT');
+    const text = $editable.find('p')[0].firstChild;
+    text.data = 'see www.summernote.org';
+    select(text, text.length);
+    dispatchKey($editable[0], 'keydown', key.code.SPACE);
+    text.splitText(1);
+    context.modules.autoLink.replace();
+    expect($editable.html())
+      .toBe('<p>see <a href="http://www.summernote.org" target="_blank">www.summernote.org</a></p>');
+  });
+
+  it('should use a word only once', () => {
+    typeAfter('hello', 'SPACE');
+    $editable.find('p')[0].firstChild.data = 'www.summernote.org';
+    context.modules.autoLink.replace();
+    expect($editable.find('a')).toHaveLength(0);
+  });
 });

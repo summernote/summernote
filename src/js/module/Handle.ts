@@ -57,6 +57,7 @@ export default class Handle {
       if (dom.isControlSizing(event.target)) {
         event.preventDefault();
         event.stopPropagation();
+        this.context.invoke('editor.beforeCommand');
 
         const $target: JQuery = this.$handle.find('.note-control-selection').data('target');
         const posStart = $target.offset()!;

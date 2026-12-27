@@ -141,6 +141,14 @@ function pointToTextRange(point: BoundaryPoint): TextRange {
   return textRange;
 }
 
+/** The node before it on the line, also if it is the first one in an inline element. */
+function inlinePrevious(node: Node): Node | null {
+  while (!node.previousSibling && node.parentNode && dom.isInline(node.parentNode)) {
+    node = node.parentNode;
+  }
+  return node.previousSibling;
+}
+
 /** An <hr> or a video has no children either, but is not blank. */
 function isBlank(node: Node | null | undefined): node is Node {
   return !!node && dom.isEmpty(node) && (!dom.isVoid(node) || dom.isBR(node));
@@ -287,8 +295,9 @@ class WrappedRange {
   nativeRange(): Range {
     if (env.isW3CRangeSupport) {
       const w3cRange = document.createRange();
-      w3cRange.setStart(this.sc, this.so);
-      w3cRange.setEnd(this.ec, (this.ec as Text).data ? Math.min(this.eo, (this.ec as Text).data.length) : this.eo);
+      // the nodes may have become shorter since the range was made
+      w3cRange.setStart(this.sc, Math.min(this.so, dom.nodeLength(this.sc)));
+      w3cRange.setEnd(this.ec, Math.min(this.eo, dom.nodeLength(this.ec)));
 
       return w3cRange;
     } else {
@@ -395,7 +404,7 @@ class WrappedRange {
             (dom.isRightEdgePoint(point) && !isLeftToRight) ||
             (dom.isLeftEdgePoint(point) && isLeftToRight) ||
             (dom.isRightEdgePoint(point) && isLeftToRight && dom.isVoid(point.node.nextSibling)) ||
-            (dom.isLeftEdgePoint(point) && !isLeftToRight && dom.isVoid(point.node.previousSibling)) ||
+            (dom.isLeftEdgePoint(point) && !isLeftToRight && dom.isVoid(inlinePrevious(point.node))) ||
             (dom.isBlock(point.node) && dom.isEmpty(point.node))) {
           return point;
         }
@@ -686,7 +695,9 @@ class WrappedRange {
      *  - chrome: <p>|text|</p>
      */
     const rng = this.normalize();
-    if (dom.isParaInline(this.sc) || dom.isPara(this.sc)) {
+    // an item or a <div> around a table is not the paragraph of the text in a cell
+    const isInPara = (node: Node) => dom.isPara(dom.ancestor(node, (node) => dom.isPara(node) || dom.isCell(node)));
+    if (isInPara(this.sc) || isInPara(rng.sc)) {
       return rng;
     }
 
@@ -704,8 +715,9 @@ class WrappedRange {
 
     if (topAncestor) {
       // siblings not in paragraph
-      let inlineSiblings: Node[] = dom.listPrev(topAncestor, dom.isParaInline).reverse();
-      inlineSiblings = inlineSiblings.concat(dom.listNext(topAncestor.nextSibling!, dom.isParaInline));
+      const isBlock = func.not(dom.isInline);
+      let inlineSiblings: Node[] = dom.listPrev(topAncestor, isBlock).reverse();
+      inlineSiblings = inlineSiblings.concat(inlineSiblings.length ? dom.listNext(topAncestor.nextSibling, isBlock) : []);
 
       // wrap with paragraph
       if (inlineSiblings.length) {

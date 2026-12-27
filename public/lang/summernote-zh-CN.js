@@ -60,6 +60,8 @@
         delRow: '删除行',
         delCol: '删除列',
         delTable: '删除表格',
+        mergeCells: '合并单元格',
+        splitCell: '拆分单元格',
       },
       hr: {
         insert: '水平线',

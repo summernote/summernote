@@ -61,6 +61,8 @@
         delRow: 'Excluir linha',
         delCol: 'Excluir coluna',
         delTable: 'Excluir tabela',
+        mergeCells: 'Mesclar células',
+        splitCell: 'Dividir célula',
       },
       hr: {
         insert: 'Linha horizontal',

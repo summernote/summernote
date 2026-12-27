@@ -9,6 +9,7 @@ import { isForbiddenLink } from '../core/disarm';
 import { readFileAsDataURL, createImage } from '../core/async';
 import History from '../editing/History';
 import Style from '../editing/Style';
+import * as format from '../editing/Format';
 import Typing from '../editing/Typing';
 import Table from '../editing/Table';
 import Bullet from '../editing/Bullet';
@@ -37,7 +38,29 @@ export interface LinkInfo {
   isNewWindow?: boolean;
 }
 
+type FormatCommand = format.ToggleName | `justify${'Left' | 'Center' | 'Right' | 'Full'}` |
+  'removeFormat' | 'foreColor' | 'backColor' | 'formatBlock' | 'unlink';
+
 type HeadingCommand = `formatH${1 | 2 | 3 | 4 | 5 | 6}`;
+
+/** What browsers say about these commands in their input events. */
+const INPUT_TYPES: Record<FormatCommand, string> = {
+  bold: 'formatBold',
+  italic: 'formatItalic',
+  underline: 'formatUnderline',
+  strikethrough: 'formatStrikeThrough',
+  superscript: 'formatSuperscript',
+  subscript: 'formatSubscript',
+  justifyLeft: 'formatJustifyLeft',
+  justifyCenter: 'formatJustifyCenter',
+  justifyRight: 'formatJustifyRight',
+  justifyFull: 'formatJustifyFull',
+  removeFormat: 'formatRemove',
+  foreColor: 'formatFontColor',
+  backColor: 'formatBackColor',
+  formatBlock: '',
+  unlink: '',
+};
 
 const KEY_BOGUS = 'bogus';
 const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -59,6 +82,10 @@ export default class Editor {
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
   filler?: Node | null;
+  /** Removes the styles that the browser adds to text it moves to another block. */
+  cleanJoin?: (() => void) | null;
+  /** Whether an input event comes from a command that triggers change itself. */
+  isChangeTriggered?: boolean;
 
   style: Style;
   table: Table;
@@ -100,6 +127,7 @@ export default class Editor {
   pasteText: (text: string) => void;
   pasteHTML: Command<[markup: string]>;
   insertContents: Command<[container: Node]>;
+  pasteContents: Command<[container: Node]>;
   formatBlock: Command<[tagName: string, $target?: JQuery]>;
   insertHorizontalRule: Command;
   lineHeight: Command<[value: string | number]>;
@@ -144,7 +172,7 @@ export default class Editor {
     this.context.memo('help.insertHorizontalRule', this.lang.help.insertHorizontalRule);
     this.context.memo('help.fontName', (this.lang.help as { fontName?: string }).fontName);
 
-    // native commands(with execCommand), generate function for execCommand
+    // the commands that browsers have as well
     const commands = [
       'bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript',
       'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull',
@@ -155,9 +183,9 @@ export default class Editor {
       (this as Editor)[commands[idx]] = ((sCmd) => {
         return (value?: string) => {
           this.beforeCommand();
-          document.execCommand(sCmd, false, value);
+          this.applyFormat(sCmd, value, false);
           this.setLastRange(); // the command may have replaced its nodes
-          this.afterCommand(true);
+          this.afterCommand(true); // as the input event leads to change
         };
       })(commands[idx]);
       this.context.memo('help.' + commands[idx], (this.lang.help as Partial<Record<string, string>>)[commands[idx]]);
@@ -280,6 +308,52 @@ export default class Editor {
     });
 
     /**
+     * like insertContents, but replace the selection as a paste does, and put the
+     * caret where typing goes on
+     * @param {Node} container
+     */
+    this.pasteContents = this.wrapCommand((container) => {
+      const added = container.textContent!.length - (this.context.invoke('cellSelection.getTextLength') || 0);
+      if (!container.hasChildNodes() || this.isLimited(added)) {
+        return;
+      }
+      this.context.invoke('cellSelection.replace');
+      const rng = this.getLastRange().deleteContents();
+      const line = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node)) as HTMLElement | null;
+      const filler = line && dom.isEmpty(line) ? line.querySelector('br') : null;
+      let last = lists.last(rng.insertContents(container))!;
+      if (filler && (filler.previousSibling || filler.nextSibling)) {
+        filler.remove();
+      }
+      // The contents take the place of an empty line.
+      let empty: HTMLElement | null = line;
+      while (empty && this.editable.contains(empty) && !dom.isEditable(empty) && !dom.isCell(empty) && dom.isEmpty(empty)) {
+        const parent: HTMLElement | null = empty.parentElement;
+        empty.remove();
+        empty = parent;
+      }
+      while (last.lastChild && !dom.isBR(last.lastChild)) {
+        last = last.lastChild;
+      }
+      let caret: WrappedRange;
+      if (dom.isText(last)) {
+        // afterCommand() merges texts, and WebKit does not keep the caret then.
+        let offset = last.length;
+        for (let prev = last.previousSibling; dom.isText(prev); prev = prev.previousSibling) {
+          offset += prev.length;
+          last = prev.length ? prev : last;
+        }
+        this.normalizeContent();
+        caret = range.create(last, offset);
+      } else if (last.lastChild) {
+        caret = range.create(last, dom.position(last.lastChild)); // in front of the <br>
+      } else {
+        caret = range.createFromNodeAfter(last);
+      }
+      this.setLastRange(caret.select().scrollIntoView(this.editable));
+    });
+
+    /**
      * formatBlock
      *
      * @param {String} tagName
@@ -336,11 +410,7 @@ export default class Editor {
         const anchor = rng.insertNode($('<A></A>').text(linkText)[0]);
         anchors.push(anchor);
       } else {
-        anchors = this.style.styleNodes(rng, {
-          nodeName: 'A',
-          expandClosestSibling: true,
-          onlyPartialContains: true,
-        });
+        anchors = format.wrapWithLink(rng);
       }
 
       $.each(anchors as HTMLElement[], (idx, anchor) => {
@@ -398,8 +468,8 @@ export default class Editor {
       const foreColor = colorInfo.foreColor;
       const backColor = colorInfo.backColor;
 
-      if (foreColor) { document.execCommand('foreColor', false, foreColor); }
-      if (backColor) { document.execCommand('backColor', false, backColor); }
+      if (foreColor) { this.applyFormat('foreColor', foreColor); }
+      if (backColor) { this.applyFormat('backColor', backColor); }
     });
 
     /**
@@ -408,7 +478,7 @@ export default class Editor {
      * @param {String} colorCode foreground color code
      */
     this.foreColor = this.wrapCommand((colorInfo) => {
-      document.execCommand('foreColor', false, colorInfo);
+      this.applyFormat('foreColor', colorInfo);
     });
 
     /**
@@ -481,7 +551,7 @@ export default class Editor {
       this.context.triggerEvent('keydown', event);
 
       // keep a snapshot to limit text on input event
-      this.snapshot = this.history.makeSnapshot();
+      this.snapshot = this.options.maxTextLength > 0 ? this.history.makeSnapshot() : null;
       this.hasKeyShortCut = false;
       if (!event.isDefaultPrevented()) {
         if (this.options.shortcuts) {
@@ -489,6 +559,10 @@ export default class Editor {
         } else {
           this.preventDefaultEditableShortCuts(event);
         }
+      }
+      if (event.keyCode === key.code.BACKSPACE && !event.isDefaultPrevented() && this.joinItem(event)) {
+        event.preventDefault();
+        this.hasKeyShortCut = true;
       }
       // here, as the key map ends some keys that type with afterCommand()
       const isShortCut = event.metaKey || (event.ctrlKey && !event.altKey);
@@ -506,7 +580,7 @@ export default class Editor {
       // record undo in the key event except keyMap.
       if (this.options.recordEveryKeystroke) {
         if (this.hasKeyShortCut === false) {
-          this.history.recordUndo();
+          this.history.recordCommand();
         }
       }
     }).on('keyup', (event) => {
@@ -524,7 +598,7 @@ export default class Editor {
       this.context.triggerEvent('mousedown', event);
     }).on('mouseup', (event) => {
       this.setLastRange();
-      this.history.recordUndo();
+      this.history.recordCommand();
       this.context.triggerEvent('mouseup', event);
     }).on('scroll', (event) => {
       this.context.triggerEvent('scroll', event);
@@ -535,9 +609,17 @@ export default class Editor {
       this.context.triggerEvent('paste', event);
     }).on('copy', (event) => {
       this.context.triggerEvent('copy', event);
-    }).on('beforeinput', () => {
+    }).on('beforeinput', (event) => {
+      this.history.openStep();
       this.filler = this.getFillerRange()?.sc ?? null;
+      const input = event.originalEvent as InputEvent | undefined;
+      // what is pasted has styles of its own
+      const isJoin = !!input && !input.isComposing && !/^insertFrom/.test(input.inputType);
+      const target = isJoin && input.getTargetRanges?.()[0];
+      this.cleanJoin = target ? format.watchJoin(target) : null;
     }).on('input', (event) => {
+      this.cleanJoin?.();
+      this.cleanJoin = null;
       if (!(event.originalEvent as InputEvent | undefined)?.isComposing) {
         this.removeFiller();
       }
@@ -562,9 +644,14 @@ export default class Editor {
       this.$editable.html(dom.html(this.$note) || dom.emptyPara);
     }
 
-    this.$editable.on(env.inputEventName, func.debounce(() => {
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
-    }, 10));
+    const triggerChange = func.debounce(() => {
+      this.context.triggerEvent('change', this.history.html(), this.$editable);
+    }, 10);
+    this.$editable.on(env.inputEventName, () => {
+      if (!this.isChangeTriggered) {
+        triggerChange();
+      }
+    });
 
     this.$editable.on('focusin', (event) => {
       this.context.triggerEvent('focusin', event);
@@ -600,6 +687,7 @@ export default class Editor {
 
   destroy() {
     this.$editable.off();
+    this.history.destroy();
   }
 
   handleKeyMap(event: JQuery.TriggeredEvent): boolean {
@@ -733,7 +821,8 @@ export default class Editor {
    * @return {WrappedRange}
    */
   getLastRange() {
-    if (!this.lastRange) {
+    // its nodes are gone once a site has set the contents
+    if (!this.lastRange || !this.editable.contains(this.lastRange.sc) || !this.editable.contains(this.lastRange.ec)) {
       this.setLastRange();
     }
     return this.lastRange!;
@@ -804,36 +893,44 @@ export default class Editor {
    * undo
    */
   undo() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
     this.history.undo();
     this.setLastRange(); // the nodes of the old one are gone
-    this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    this.context.triggerEvent('change', this.history.html(), this.$editable);
   }
 
   /*
   * commit
   */
   commit() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
     this.history.commit();
-    this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    this.context.triggerEvent('change', this.history.html(), this.$editable);
   }
 
   /**
    * redo
    */
   redo() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
     this.history.redo();
     this.setLastRange();
-    this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+    this.context.triggerEvent('change', this.history.html(), this.$editable);
+  }
+
+  /**
+   * Give what changed since the last record an undo step of its own, before and
+   * after the contents are set without a command.
+   */
+  recordChanges() {
+    this.history.recordChanges();
   }
 
   /**
    * before command
    */
   beforeCommand() {
-    this.context.triggerEvent('before.command', this.$editable.html());
+    this.context.triggerEvent('before.command', this.history.html());
 
     // Set styleWithCSS before run a command
     document.execCommand('styleWithCSS', false, this.options.styleWithCSS as unknown as string);
@@ -844,6 +941,7 @@ export default class Editor {
     // record what was typed since the last record, so that undoing the command
     // does not take it back as well
     this.history.recordChanges();
+    this.history.openStep();
     this.selectFiller();
   }
 
@@ -856,7 +954,7 @@ export default class Editor {
     this.collapseFiller();
     this.history.recordCommand();
     if (!isPreventTrigger) {
-      this.context.triggerEvent('change', this.$editable.html(), this.$editable);
+      this.context.triggerEvent('change', this.history.html(), this.$editable);
     }
   }
 
@@ -921,12 +1019,27 @@ export default class Editor {
   }
 
   /**
+   * Handle Backspace at the start of a list item, unless the browser has to.
+   */
+  joinItem(event: JQuery.TriggeredEvent): boolean {
+    const isComposing = (event.originalEvent as KeyboardEvent | undefined)?.isComposing;
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+    const join = !isComposing && !hasModifier && this.bullet.getJoin(range.create(this.editable));
+    if (join) {
+      this.wrapCommand(join).call(this);
+    }
+    return !!join;
+  }
+
+  /**
    * handle tab key
    */
   tab(): false | void {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng);
+    } else if (this.bullet.isAtItemStart(rng)) {
+      this.indent();
     } else {
       if (this.options.tabSize === 0) {
         return false;
@@ -947,6 +1060,8 @@ export default class Editor {
     const rng = this.getLastRange();
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.table.tab(rng, true);
+    } else if (this.bullet.isAtItemStart(rng)) {
+      this.outdent();
     } else {
       if (this.options.tabSize === 0) {
         return false;
@@ -1062,8 +1177,7 @@ export default class Editor {
   }
 
   onFormatBlock(tagName: string, $target?: JQuery) {
-    // [workaround] for MSIE, IE need `<`
-    document.execCommand('FormatBlock', false, env.isMSIE ? '<' + tagName + '>' : tagName);
+    this.applyFormat('formatBlock', tagName);
 
     // support custom class
     if ($target && $target.length) {
@@ -1089,27 +1203,95 @@ export default class Editor {
     this.formatBlock('P');
   }
 
+  /**
+   * Run a command on the selection, like document.execCommand
+   *
+   * @param isChangeTriggered - whether the caller triggers change
+   */
+  applyFormat(command: FormatCommand, value?: string, isChangeTriggered = true) {
+    const rng = range.create();
+    if (!rng || !this.editable.contains(rng.sc) || !this.editable.contains(rng.ec)) {
+      return;
+    }
+
+    const isWithCSS = this.options.styleWithCSS;
+    let result: WrappedRange | null;
+    switch (command) {
+      case 'formatBlock':
+        result = format.formatBlock(rng, value!);
+        break;
+      case 'justifyLeft':
+      case 'justifyCenter':
+      case 'justifyRight':
+      case 'justifyFull':
+        result = format.justify(rng, command.slice(7).toLowerCase().replace('full', 'justify') as format.Align);
+        break;
+      default:
+        if (rng.isCollapsed()) {
+          // The browser keeps the format for the text typed next. It also does
+          // so while an input method composes, which we could not do from here.
+          this.isChangeTriggered = isChangeTriggered;
+          document.execCommand(command, false, value);
+          this.isChangeTriggered = false;
+          return;
+        }
+        if (command === 'removeFormat') {
+          result = format.removeFormat(rng);
+        } else if (command === 'foreColor' || command === 'backColor') {
+          result = format.setColor(rng, command, value!, isWithCSS);
+        } else {
+          result = format.toggle(rng, command as format.ToggleName, isWithCSS);
+        }
+    }
+
+    if (result) {
+      format.mergeTexts(result, this.editable).select();
+      this.triggerInput(command, isChangeTriggered);
+    }
+  }
+
+  /**
+   * Tell the page about a command, as a browser does
+   */
+  triggerInput(command: FormatCommand, isChangeTriggered: boolean) {
+    this.isChangeTriggered = isChangeTriggered;
+    this.editable.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: INPUT_TYPES[command] }));
+    this.isChangeTriggered = false;
+  }
+
+  /**
+   * Insert the filler at the caret, in the format of the text to come
+   */
+  insertFiller(rng: WrappedRange): WrappedRange {
+    const pending = format.getPending(rng);
+    const filler = dom.createText(dom.ZERO_WIDTH_NBSP_CHAR);
+    rng = rng.wrapBodyInlineWithPara();
+    const anchor = dom.ancestor(rng.sc, dom.isAnchor);
+    if (anchor && dom.isRightEdgePointOf(rng.getStartPoint(), anchor)) {
+      dom.insertAfter(filler, anchor); // what is typed behind a link is not part of it
+    } else {
+      rng.nativeRange().insertNode(filler);
+    }
+
+    return pending.reduce((result, [command, value]) => (
+      (command === 'foreColor' || command === 'backColor'
+        ? format.setColor(result, command, value!, this.options.styleWithCSS)
+        : format.toggle(result, command, this.options.styleWithCSS)) || result
+    ), range.createFromNode(filler));
+  }
+
   fontStyling(target: string, value: string | number) {
     let rng = this.getLastRange();
 
     if ((rng as unknown) !== '') {
-      rng = rng.splitText(); // here, as the range has to be selected again
-      const spans = this.style.styleNodes(rng) as HTMLElement[];
       this.$editor.find('.note-status-output').html('');
-      $(spans).css(target, value);
-
-      // [workaround] added styled bogus span for style
-      //  - also bogus character needed for cursor position
-      if (rng.isCollapsed()) {
-        const firstSpan = lists.head(spans);
-        if (firstSpan && !dom.nodeLength(firstSpan)) {
-          firstSpan.innerHTML = dom.ZERO_WIDTH_NBSP_CHAR;
-          range.createFromNode(firstSpan.firstChild!).select();
-          this.setLastRange();
-          this.$editable.data(KEY_BOGUS, firstSpan);
-        }
-      } else {
-        this.setLastRange(rng.select());
+      const isCollapsed = rng.isCollapsed();
+      // [workaround] a bogus character holds the font until text is typed
+      rng = isCollapsed ? this.insertFiller(rng) : rng;
+      rng = format.mergeTexts(format.setStyle(rng, target, String(value)) || rng, this.editable).select();
+      this.setLastRange(rng);
+      if (isCollapsed) {
+        this.$editable.data(KEY_BOGUS, rng.sc.parentNode);
       }
     } else {
       const noteStatusOutput = Date.now();
@@ -1132,7 +1314,8 @@ export default class Editor {
       this.setLastRange();
 
       this.beforeCommand();
-      document.execCommand('unlink');
+      this.setLastRange(format.unlink(anchor).select());
+      this.triggerInput('unlink', true);
       this.afterCommand();
     }
   }
@@ -1210,6 +1393,28 @@ export default class Editor {
     if (rng.isCollapsed() && rng.isOnCell()) {
       this.beforeCommand();
       this.table.deleteTable(rng);
+      this.afterCommand();
+    }
+  }
+
+  /** Merge the selected cells of a table. */
+  mergeCells() {
+    const cells: HTMLTableCellElement[] = this.context.invoke('cellSelection.getCells') || [];
+    if (this.table.canMerge(cells)) {
+      this.beforeCommand();
+      const cell = this.table.mergeCells(cells);
+      this.setLastRange(this.table.createRangeAtEnd(cell).select());
+      this.afterCommand();
+    }
+  }
+
+  /** Split the merged cell at the caret, or those among the selected cells. */
+  splitCell() {
+    const cells: HTMLTableCellElement[] = this.context.invoke('cellSelection.getCells') || [];
+    const merged = cells.filter((cell) => this.table.canSplit(cell));
+    if (merged.length) {
+      this.beforeCommand();
+      merged.forEach((cell) => this.table.splitCell(cell));
       this.afterCommand();
     }
   }

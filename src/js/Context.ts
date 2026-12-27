@@ -118,7 +118,16 @@ export default class Context {
       if (isActivated) {
         this.invoke('codeview.sync', html);
       } else {
+        // What was typed before is a step of its own, and so is this. A site that
+        // answers every change with the same contents adds none.
+        const isChange = this.layoutInfo.editable.html() !== html;
+        if (isChange) {
+          this.invoke('editor.recordChanges');
+        }
         this.layoutInfo.editable.html(html);
+        if (isChange) {
+          this.invoke('editor.recordChanges');
+        }
       }
       this.$note.val(html);
       this.triggerEvent('change', html, this.layoutInfo.editable);

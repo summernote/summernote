@@ -805,10 +805,10 @@ function splitNode(point: BoundaryPoint, options?: SplitOptions): Node | null {
 
     if (isDiscardEmptySplits) {
       if (isEmpty(point.node)) {
-        remove(point.node);
+        remove(point.node, true);
       }
       if (isEmpty(clone)) {
-        remove(clone);
+        remove(clone, true);
         return point.node.nextSibling;
       }
     }

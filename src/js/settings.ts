@@ -27,6 +27,8 @@ import VideoDialog from './module/VideoDialog';
 import HelpDialog from './module/HelpDialog';
 import AirPopover from './module/AirPopover';
 import HintPopover from './module/HintPopover';
+import CellSelection from './module/CellSelection';
+import TableCaret from './module/TableCaret';
 import type { Settings } from './types';
 
 $.summernote = $.extend($.summernote, {
@@ -65,6 +67,9 @@ $.summernote = $.extend($.summernote, {
       'videoDialog': VideoDialog,
       'helpDialog': HelpDialog,
       'airPopover': AirPopover,
+      // behind the modules whose popovers it shows, and that end a key or a click
+      'cellSelection': CellSelection,
+      'tableCaret': TableCaret,
     },
 
     buttons: {},
@@ -101,6 +106,7 @@ $.summernote = $.extend($.summernote, {
       ],
       table: [
         ['add', ['addRowDown', 'addRowUp', 'addColLeft', 'addColRight']],
+        ['merge', ['mergeCells', 'splitCell']],
         ['delete', ['deleteRow', 'deleteCol', 'deleteTable']],
       ],
       air: [
@@ -211,6 +217,7 @@ $.summernote = $.extend($.summernote, {
     acceptImageFileTypes: "image/*",
 
     allowClipboardImagePasting: true,
+    cleanPaste: true,
 
     callbacks: {
       onBeforeCommand: null,
@@ -331,6 +338,8 @@ $.summernote = $.extend($.summernote, {
       'rowAbove': 'note-icon-row-above',
       'rowRemove': 'note-icon-row-remove',
       'colRemove': 'note-icon-col-remove',
+      'mergeCells': 'note-icon-merge-cells',
+      'splitCell': 'note-icon-split-cell',
       'indent': 'note-icon-align-indent',
       'outdent': 'note-icon-align-outdent',
       'arrowsAlt': 'note-icon-arrows-alt',

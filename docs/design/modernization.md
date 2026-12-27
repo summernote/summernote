@@ -1,6 +1,7 @@
 # Modernization
 
-Status: Proposed. Nothing here is agreed yet; comments are welcome.
+Status: In progress. The editing part of the design is done, the jQuery part is
+not started.
 
 ## Problem
 
@@ -9,7 +10,7 @@ Summernote is built on two things that are going away.
 - **jQuery.** Every layer uses it, including `src/js/core`, so the editor cannot
   be used without it. Some calls no longer exist in jQuery 4.
 - **`document.execCommand`.** It is deprecated and its output differs between
-  browsers. Bold, italic, alignment, colors, block format and unlink use it.
+  browsers. Bold, italic, alignment, colors, block format and unlink used it.
 
 At the same time, many sites depend on the current API and on their HTML coming
 back unchanged. A new major version they cannot move to would not help them.
@@ -40,19 +41,34 @@ Replace the parts in place, behind the current API, and release as we go.
 3. **TypeScript.** Done for all of `src` at once, as types only: without them,
    every file has the same code as before. Tests, languages and plugins stay
    JavaScript, and the published bundles do not change.
-4. **`execCommand` replaced one command at a time.** First put all calls behind
-   one internal function, then replace them one by one. Each replacement gets
-   browser tests that record the old result first.
+4. **Editing without `execCommand`.** Done for everything that works on a
+   selection, in `editing/Format.ts`. What Chromium wrote is the reference, and
+   `test/support/format-cases.js` lists every case where the result differs.
 
-Step 4 goes slowly because commands carry more than markup:
+### Editing in place
 
-- Undo is a stack of HTML snapshots taken after each command. A replacement
-  must still record one step and leave a selection that can be restored.
-- The browser fires `input` after `execCommand`. For bold, italic and the other
-  commands generated in `Editor.ts`, only that event leads to
-  `summernote.change`, so a replacement has to trigger it itself.
-- With a collapsed selection, `bold` applies to the text typed next. The
-  replacement has to keep that state.
+The document stays the DOM. These parts replace what the browser did, each
+behind the methods that were there before:
+
+| Part | What it does |
+| --- | --- |
+| `editing/Format.ts` | Inline formats, colors, alignment, blocks and links on a selection |
+| `editing/Bullet.ts` | Lists by item, with nested ones |
+| `editing/History.ts` | Undo steps as differences to one copy of the contents. Undo replaces only the nodes that changed |
+| `core/cleanPaste.ts` | Writes the HTML of Word, Excel and Google Docs anew |
+| `module/CellSelection.ts` | Selects a rectangle of cells. It is drawn over the editable, so that nothing of it gets into the contents |
+
+Every change goes between `beforeCommand()` and `afterCommand()`, which make one
+undo step and one `change` event of it. What changes the contents before the
+browser does, such as emptying cells for the text typed next, starts the step
+with `history.openStep()`.
+
+These still use `execCommand`, each for a reason:
+
+- Inline commands at a caret. The browser holds the format for the text typed
+  next, also while an input method composes. Doing it ourselves means changing
+  the DOM under the composition.
+- `insertText`, which types like the user does.
 
 ### Order
 
@@ -61,8 +77,9 @@ Step 4 goes slowly because commands carry more than markup:
 2. Keep untrusted HTML from running scripts. Done: dropped HTML keeps only what
    `core/sanitize.ts` allows, and `core/disarm.ts` removes what runs scripts from
    the source in the code view.
-3. Start the replacement above, with browser tests for real typing, paste and
-   shortcuts in place first.
+3. Edit without the help of the browser, with browser tests for real typing,
+   paste and shortcuts in place first. Done, see "Editing in place".
+4. Take jQuery out of the core.
 
 ### Risks
 
@@ -77,7 +94,8 @@ Step 4 goes slowly because commands carry more than markup:
 
 | Alternative | Why not |
 | --- | --- |
-| Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized, so users' arbitrary HTML would change or be lost. API and plugins would break too |
+| Rewrite on ProseMirror or Lexical | They parse HTML into a schema and write it back normalized. In a trial, a stock ProseMirror schema changed or lost 74 of 81 fragments of HTML; one that tolerates unknown HTML lost 2. Plugins that change the DOM would break, and a build has 117 KB instead of 44 KB (gzip). Most of the open editing issues could be fixed in place |
+| ProseMirror as a separate build | Two engines to maintain. Worth another look if collaborative editing becomes a goal |
 | New package written from scratch | Two code bases to maintain, and current users get nothing until it is complete |
 | Convert to TypeScript file by file | Types are only reliable once the files below them have some, and two languages side by side need rules for both. Few pull requests were open when everything was converted |
 | Remove jQuery in one major release | Breaks every plugin and integration at once |

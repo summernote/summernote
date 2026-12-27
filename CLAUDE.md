@@ -76,9 +76,9 @@ The HTML structure the editing code assumes is described in
 - There is no IME handling: nothing listens to composition events. `test/e2e`
   simulates Hangul composition in Chromium only, so also try a real Korean or
   Japanese IME by hand when you change key or input handling.
-- Undo is our own stack of HTML snapshots, not the browser's. A command that
-  changes the document goes through `wrapCommand`, or calls `beforeCommand` and
-  `afterCommand`, or it gets no undo step of its own.
+- Undo is our own stack of differences between HTML snapshots, not the
+  browser's. A command that changes the document goes through `wrapCommand`, or
+  calls `beforeCommand` and `afterCommand`, or it gets no undo step of its own.
 - `$.summernote.ui` is global and replaced each time an editor is created.
 - Reproduce a bug with a failing test before fixing it.
 

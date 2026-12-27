@@ -29,7 +29,7 @@ const ALLOWED_URLS: Record<string, Record<string, RegExp>> = {
 // e.g. <form> or <o:p>, leave their children behind.
 const REMOVED_WITH_CONTENTS = [
   'applet', 'audio', 'canvas', 'embed', 'iframe', 'input', 'math', 'noembed', 'noframes', 'noscript', 'object',
-  'script', 'select', 'style', 'svg', 'template', 'textarea', 'title', 'video', 'xmp',
+  'script', 'select', 'style', 'svg', 'template', 'textarea', 'title', 'video', 'xml', 'xmp',
 ].join(',');
 
 function isAllowedUrl(url: string, pattern: RegExp) {
@@ -54,13 +54,18 @@ function isAllowedAttribute(tagName: string, { name, value }: Attr) {
  * again may bring back what was removed.
  *
  * @param markup
+ * @param prepare - gets the contents before anything is removed, such as an id
+ *   that a selector looks for
  * @return contents, in a document that runs and loads nothing
  */
-export default function sanitize(markup: string): HTMLElement {
+export default function sanitize(markup: string, prepare?: (body: HTMLElement) => void): HTMLElement {
   // Take the body before it has contents: `document.body` may be a <form> or an
   // <img> with that name afterwards.
   const { body } = new DOMParser().parseFromString('', 'text/html');
   body.innerHTML = markup;
+  if (prepare) {
+    prepare(body);
+  }
 
   // Controls outside of a form can hide its properties as well.
   body.querySelectorAll('[form]').forEach((node) => node.removeAttribute('form'));

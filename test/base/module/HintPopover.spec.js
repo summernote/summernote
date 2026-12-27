@@ -118,6 +118,23 @@ describe('HintPopover', () => {
       await nextTick();
       expectContents(context, '<p>hello #sam world</p>');
     });
+
+    it('should be undone without the typed text, and tell the change once', () => {
+      const textNode = $editable.find('p')[0].firstChild;
+      textNode.data = 'hello #al';
+      editor.setLastRange(range.create(textNode, 9, textNode, 9).select());
+      $editable.trigger('keyup');
+      const onChange = vi.fn();
+      $note.on('summernote.change', onChange);
+
+      $editable.trigger($.Event('keydown', { keyCode: key.code.ENTER }));
+      expect($editable.text()).toBe('hello #alvin');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      context.invoke('editor.undo');
+      expectContents(context, '<p>hello #al</p>');
+      context.invoke('editor.undo');
+      expectContents(context, '<p>hello world</p>');
+    });
   });
 
   describe('Multiple words hint', () => {
