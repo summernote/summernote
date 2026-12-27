@@ -7,7 +7,6 @@ import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from '
 
 type Methods = Record<string, (...args: unknown[]) => unknown>;
 
-/** One editor. Modules and plugins get it as their first argument. */
 /**
  * Triggers a change that is still to come, while the modules that pass it on are
  * there. What the site does in it must not stop the work of the caller, unless
@@ -26,6 +25,7 @@ function endChanges(context: Context): boolean {
   return !hadEditor || !!context.modules.editor;
 }
 
+/** One editor. Modules and plugins get it as their first argument. */
 export default class Context {
   $note: JQuery;
   memos: Record<string, Memo>;
