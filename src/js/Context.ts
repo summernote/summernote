@@ -8,6 +8,24 @@ import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from '
 type Methods = Record<string, (...args: unknown[]) => unknown>;
 
 /** One editor. Modules and plugins get it as their first argument. */
+/**
+ * Triggers a change that is still to come, while the modules that pass it on are
+ * there. What the site does in it must not stop the work of the caller, unless
+ * it destroyed the editor: then there is nothing left to do, and this is false.
+ */
+function endChanges(context: Context): boolean {
+  const hadEditor = !!context.modules.editor;
+  try {
+    context.invoke('editor.flushChange');
+  } catch (error) {
+    // where it would be without the hurry: in a timer
+    setTimeout(() => {
+      throw error;
+    });
+  }
+  return !hadEditor || !!context.modules.editor;
+}
+
 export default class Context {
   $note: JQuery;
   memos: Record<string, Memo>;
@@ -49,6 +67,9 @@ export default class Context {
    * destroy modules and other resources and remove layout
    */
   destroy(): void {
+    if (!endChanges(this)) {
+      return;
+    }
     this._destroy();
     this.$note.removeData('summernote');
     this.ui.removeLayout(this.$note, this.layoutInfo);
@@ -60,6 +81,9 @@ export default class Context {
   reset(): void {
     const disabled = this.isDisabled();
     this.code(dom.emptyPara);
+    if (!endChanges(this)) {
+      return;
+    }
     this._destroy();
     this._initialize();
 
@@ -93,9 +117,6 @@ export default class Context {
   }
 
   _destroy(): void {
-    // while the modules that pass a change on are there
-    this.invoke('editor.flushChange');
-
     // destroy modules with reversed order
     Object.keys(this.modules)
       .reverse()

@@ -465,3 +465,77 @@ describe('Several resets', () => {
     });
   });
 });
+
+describe('A pending change that goes wrong on destroy', () => {
+  const type = (context) => context.layoutInfo.editable[0].dispatchEvent(new InputEvent('input', { bubbles: true }));
+  const open = ($note, callbacks) => $note.summernote({ callbacks }).data('summernote');
+  let $note;
+
+  beforeEach(() => {
+    $note = $('<div><p>hello</p></div>').appendTo('body');
+  });
+
+  afterEach(() => {
+    $note.data('summernote')?.destroy();
+    $note.remove();
+  });
+
+  ['destroy', 'reset'].forEach((method) => {
+    it(`should not keep ${method} from its work if onChange throws`, async() => {
+      const errors = [];
+      const onError = (event) => {
+        errors.push(event.message);
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+      window.addEventListener('error', onError, true);
+      let isThrowing = true;
+      const context = open($note, {
+        onChange: () => {
+          if (isThrowing) {
+            isThrowing = false;
+            throw new Error('of the site');
+          }
+        },
+      });
+      type(context);
+      if (method === 'reset') {
+        // reset() empties the editor first, which is a change of its own
+        context.code = () => {};
+      }
+      context[method]();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      window.removeEventListener('error', onError, true);
+
+      expect(errors.join()).to.contain('of the site');
+      expect($('.note-editor').length).to.equal(method === 'reset' ? 1 : 0);
+      expect(Boolean($note.data('summernote'))).to.equal(method === 'reset');
+    });
+  });
+
+  it('should destroy once if onChange destroys the editor as well', () => {
+    const onDestroy = vi.fn();
+    const context = open($note, { onChange: () => $note.summernote('destroy'), onDestroy });
+    type(context);
+    $note.summernote('destroy');
+
+    expect(onDestroy.mock.calls.length).to.equal(1);
+    expect($('.note-editor').length).to.equal(0);
+  });
+
+  it('should leave the editor alone that onChange puts in its place', () => {
+    const context = open($note, {
+      onChange: () => {
+        $note.summernote('destroy');
+        $note.summernote();
+      },
+    });
+    type(context);
+    context.destroy();
+
+    expect($('.note-editor').length).to.equal(1);
+    expect($note.data('summernote')).to.not.equal(context);
+    expect($note.data('summernote')).to.be.an('object');
+    expect($note.css('display')).to.equal('none');
+  });
+});
