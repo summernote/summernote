@@ -1,5 +1,6 @@
 import $ from 'jquery';
 import renderer from '@/js/renderer';
+import { addKeyboard, updateTabStop } from './keyboard';
 import type {
   ButtonOptions,
   CheckboxOptions,
@@ -30,7 +31,7 @@ export interface StyleAdapter {
   dropdown: string;
   dropdownCheck: string;
   /** An item without its content, which goes into the link. */
-  dropdownItem(value: string, attributes: string): string;
+  dropdownItem(attributes: string): string;
   /** Whether the buttons with a dropdown need the icon of a caret. */
   caret: boolean;
 
@@ -81,7 +82,7 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
   const output = '<output class="note-status-output" role="status" aria-live="polite"></output>';
 
   const editor = div(classes.editor);
-  const toolbar = div(classes.toolbar, ' role="toolbar"');
+  const toolbar = renderer.create(`<div class="${classes.toolbar}" role="toolbar"></div>`, addKeyboard);
   const editingArea = div('note-editing-area');
   const codable = renderer.create('<textarea class="note-codable" aria-multiline="true"></textarea>');
   const editable = div(classes.editable, editableAttributes);
@@ -107,8 +108,11 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
         const option = typeof item === 'object' && !isCheck ? item.option : undefined;
         const content = options.template ? options.template(item) : item;
 
-        const attributes = `data-value="${value}"` + (option !== undefined ? ` data-option="${option}"` : '');
-        const $item = $(style.dropdownItem(value, attributes));
+        const $item = $(style.dropdownItem([
+          `data-value="${value}" aria-label="${value}"`,
+          option !== undefined ? `data-option="${option}"` : '',
+          isCheck ? 'role="menuitemradio" aria-checked="false"' : 'role="menuitem"',
+        ].join(' ')));
         const $link = $item.is('a') ? $item : $item.find('a');
         $link.html((isCheck ? [icon(options.checkClassName!), ' ', content] : content) as JQuery.htmlString);
         $links.push($link);
@@ -118,7 +122,8 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
     } else {
       $node.html(options.items!);
     }
-    $node.attr({ 'aria-label': options.title });
+    // Only a list of items is a menu, as others hold groups, palettes and such.
+    $node.attr({ role: Array.isArray(options.items) ? 'menu' : 'group', 'aria-label': options.title });
 
     if (options.codeviewKeepButton) {
       $node.addClass('note-codeview-keep');
@@ -210,6 +215,7 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
           style.addTooltip($node, options.tooltip, container, isToggle);
         }
         if (isToggle) {
+          $node.attr('aria-expanded', 'false');
           style.addDropdown?.($node, container);
         }
         if (options.codeviewButton || options.codeviewKeepButton) {
@@ -221,10 +227,14 @@ export default function createUI(style: StyleAdapter): (options: Settings) => UI
     toggleBtn($btn, isEnable) {
       $btn.toggleClass('disabled', !isEnable);
       $btn.attr('disabled', !isEnable as unknown as string);
+      $btn.closest('.note-toolbar').each((idx, toolbar) => updateTabStop($(toolbar)));
     },
 
+    updateTabStop,
+
     toggleBtnActive($btn, isActive) {
-      $btn.toggleClass('active', isActive);
+      $btn.toggleClass('active', isActive)
+        .attr('aria-pressed', (idx) => String($btn.eq(idx).hasClass('active')));
     },
 
     onDialogShown: ($dialog, handler) => style.onModal($dialog, 'shown', handler),

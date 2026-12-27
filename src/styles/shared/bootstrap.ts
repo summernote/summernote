@@ -5,11 +5,9 @@ export const TOOLTIP: BootstrapTooltipOptions = { trigger: 'hover', placement: '
 
 /** What Bootstrap 4 and 5 have in common, and Bootstrap 3 for the most part. */
 export const bootstrap = {
-  dropdown: '<div class="note-dropdown-menu dropdown-menu" role="list">',
-  dropdownCheck: '<div class="note-dropdown-menu dropdown-menu note-check" role="list">',
-  dropdownItem: (value, attributes) => (
-    `<a class="dropdown-item" href="#" ${attributes} role="listitem" aria-label="${value}"></a>`
-  ),
+  dropdown: '<div class="note-dropdown-menu dropdown-menu">',
+  dropdownCheck: '<div class="note-dropdown-menu dropdown-menu note-check">',
+  dropdownItem: (attributes) => `<a class="dropdown-item" href="#" ${attributes}></a>`,
   caret: false,
 
   modal: 'modal note-modal',

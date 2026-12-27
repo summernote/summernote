@@ -400,8 +400,8 @@ export default function createHelpers(ui: UI) {
     linkDialog,
 
     check: function($dom: JQuery, value: string) {
-      $dom.find('.checked').removeClass('checked');
-      $dom.find('[data-value="' + value + '"]').addClass('checked');
+      $dom.find('.checked').removeClass('checked').attr('aria-checked', 'false');
+      $dom.find('[data-value="' + value + '"]').addClass('checked').attr('aria-checked', 'true');
     },
 
     /** Get the content area of a popover. */

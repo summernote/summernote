@@ -16,7 +16,7 @@ register('bs3', {
   },
   dropdown: '<ul class="note-dropdown-menu dropdown-menu">',
   dropdownCheck: '<ul class="note-dropdown-menu dropdown-menu note-check">',
-  dropdownItem: (value, attributes) => `<li aria-label="${value}"><a href="#" ${attributes}></a></li>`,
+  dropdownItem: (attributes) => `<li role="none"><a href="#" ${attributes}></a></li>`,
   caret: true,
   modalHeader: (title, closeLabel) => closeButton(closeLabel) + `<h4 class="modal-title">${title}</h4>`,
   checkbox: () => ({ label: '', input: '', gap: '' }),

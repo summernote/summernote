@@ -29,6 +29,7 @@ exports[`Markup of bs5 > should have the same components 1`] = `
   "toggleBtn",
   "toggleBtnActive",
   "toolbar",
+  "updateTabStop",
 ]
 `;
 
@@ -40,57 +41,57 @@ exports[`Markup of bs5 > should render an editor with { airMode: false } 1`] = `
   <div class="note-toolbar card-header" role="toolbar">
     <div class="note-btn-group btn-group note-style">
       <div class="note-btn-group btn-group">
-        <button aria-label="Style" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Style" type="button">
+        <button aria-expanded="false" aria-label="Style" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="0" title="Style" type="button">
           <i class="note-icon-magic">
-        <div aria-label="Style" class="note-dropdown-menu dropdown-menu dropdown-style" role="list">
-          <a aria-label="p" class="dropdown-item" data-value="p" href="#" role="listitem">
+        <div aria-label="Style" class="note-dropdown-menu dropdown-menu dropdown-style" role="menu">
+          <a aria-label="p" class="dropdown-item" data-value="p" href="#" role="menuitem">
             <p>
               Normal
-          <a aria-label="h1" class="dropdown-item" data-value="h1" href="#" role="listitem">
+          <a aria-label="h1" class="dropdown-item" data-value="h1" href="#" role="menuitem">
             <h1 class="title">
               Title
       <button aria-label="Title" class="note-btn btn btn-outline-secondary btn-sm note-btn-style-h1" data-bs-original-title="Title" tabindex="-1" type="button">
         <div data-value="h1">
           H1
     <div class="note-btn-group btn-group note-font">
-      <button aria-label="Bold" class="note-btn btn btn-outline-secondary btn-sm note-btn-bold" data-bs-original-title="Bold" tabindex="-1" type="button">
+      <button aria-label="Bold" aria-pressed="false" class="note-btn btn btn-outline-secondary btn-sm note-btn-bold" data-bs-original-title="Bold" tabindex="-1" type="button">
         <i class="note-icon-bold">
       <button aria-label="Remove Font Style" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Remove Font Style" tabindex="-1" type="button">
         <i class="note-icon-eraser">
       <div class="note-btn-group btn-group">
-        <button aria-label="Font Family" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Family" type="button">
+        <button aria-expanded="false" aria-label="Font Family" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Family" type="button">
           <span class="note-current-fontname" style="">
             CURRENT
-        <div aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="list">
-          <a aria-label="Font" class="dropdown-item" data-value="Font" href="#" role="listitem">
+        <div aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="menu">
+          <a aria-checked="false" aria-label="Font" class="dropdown-item" data-value="Font" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             <span style="font-family: 'Font'">
               Font
       <div class="note-btn-group btn-group">
-        <button aria-label="Font Size" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size" type="button">
+        <button aria-expanded="false" aria-label="Font Size" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size" type="button">
           <span class="note-current-fontsize">
             CURRENT
-        <div aria-label="Font Size" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsize" role="list">
-          <a aria-label="8" class="dropdown-item" data-value="8" href="#" role="listitem">
+        <div aria-label="Font Size" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsize" role="menu">
+          <a aria-checked="false" aria-label="8" class="dropdown-item" data-value="8" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             8
       <div class="note-btn-group btn-group">
-        <button aria-label="Font Size Unit" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size Unit" type="button">
+        <button aria-expanded="false" aria-label="Font Size Unit" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size Unit" type="button">
           <span class="note-current-fontsizeunit">
             CURRENT
-        <div aria-label="Font Size Unit" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsizeunit" role="list">
-          <a aria-label="px" class="dropdown-item checked" data-value="px" href="#" role="listitem">
+        <div aria-label="Font Size Unit" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsizeunit" role="menu">
+          <a aria-checked="true" aria-label="px" class="dropdown-item checked" data-value="px" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             px
-          <a aria-label="pt" class="dropdown-item" data-value="pt" href="#" role="listitem">
+          <a aria-checked="false" aria-label="pt" class="dropdown-item" data-value="pt" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             pt
     <div class="note-btn-group btn-group note-color">
       <div class="note-btn-group btn-group note-color note-color-all">
         <button aria-label="Recent Color" class="note-btn btn btn-outline-secondary btn-sm note-current-color-button" data-backcolor="#FFFF00" data-bs-original-title="Recent Color" data-forecolor="#000000" tabindex="-1" type="button">
           <i class="note-icon-font note-recent-color" style="background-color: rgb(255, 255, 0); color: rgb(0, 0, 0);">
-        <button aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
-        <div class="note-dropdown-menu dropdown-menu" role="list">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
+        <div class="note-dropdown-menu dropdown-menu" role="group">
           <div class="note-palette">
             <div class="note-palette-title">
               Background Color
@@ -146,8 +147,8 @@ exports[`Markup of bs5 > should render an editor with { airMode: false } 1`] = `
       <div class="note-btn-group btn-group note-color note-color-fore">
         <button aria-label="Text Color" class="note-btn btn btn-outline-secondary btn-sm note-current-color-button" data-bs-original-title="Text Color" data-forecolor="#000000" tabindex="-1" type="button">
           <i class="note-icon-font note-recent-color" style="color: rgb(0, 0, 0);">
-        <button aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
-        <div class="note-dropdown-menu dropdown-menu" role="list">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
+        <div class="note-dropdown-menu dropdown-menu" role="group">
           <div class="note-palette">
             <div class="note-palette-title">
               Text Color
@@ -178,9 +179,9 @@ exports[`Markup of bs5 > should render an editor with { airMode: false } 1`] = `
       <button aria-label="Unordered list" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Unordered list" tabindex="-1" type="button">
         <i class="note-icon-unorderedlist">
       <div class="note-btn-group btn-group">
-        <button aria-label="Paragraph" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Paragraph" type="button">
+        <button aria-expanded="false" aria-label="Paragraph" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Paragraph" type="button">
           <i class="note-icon-align-left">
-        <div class="note-dropdown-menu dropdown-menu" role="list">
+        <div class="note-dropdown-menu dropdown-menu" role="group">
           <div class="note-btn-group btn-group note-align">
             <button aria-label="Align left" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Align left" tabindex="-1" type="button">
               <i class="note-icon-align-left">
@@ -196,17 +197,17 @@ exports[`Markup of bs5 > should render an editor with { airMode: false } 1`] = `
             <button aria-label="Indent" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Indent" tabindex="-1" type="button">
               <i class="note-icon-align-indent">
       <div class="note-btn-group btn-group">
-        <button aria-label="Line Height" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Line Height" type="button">
+        <button aria-expanded="false" aria-label="Line Height" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Line Height" type="button">
           <i class="note-icon-text-height">
-        <div aria-label="Line Height" class="note-dropdown-menu dropdown-menu note-check dropdown-line-height" role="list">
-          <a aria-label="1.0" class="dropdown-item" data-value="1.0" href="#" role="listitem">
+        <div aria-label="Line Height" class="note-dropdown-menu dropdown-menu note-check dropdown-line-height" role="menu">
+          <a aria-checked="false" aria-label="1.0" class="dropdown-item" data-value="1.0" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             1.0
     <div class="note-btn-group btn-group note-insert">
       <div class="note-btn-group btn-group">
-        <button aria-label="Table" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Table" type="button">
+        <button aria-expanded="false" aria-label="Table" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Table" type="button">
           <i class="note-icon-table">
-        <div aria-label="Table" class="note-dropdown-menu dropdown-menu note-table" role="list">
+        <div aria-label="Table" class="note-dropdown-menu dropdown-menu note-table" role="group">
           <div class="note-dimension-picker">
             <div class="note-dimension-picker-mousecatcher" data-event="insertTable" data-value="1x1" style="width: 10em; height: 10em;">
             <div class="note-dimension-picker-highlighted">
@@ -215,9 +216,9 @@ exports[`Markup of bs5 > should render an editor with { airMode: false } 1`] = `
             1 x 1
       <button aria-label="Link" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Link" tabindex="-1" type="button">
         <i class="note-icon-link">
-      <button aria-label="Full Screen" class="note-btn btn btn-outline-secondary btn-sm btn-fullscreen note-codeview-keep" data-bs-original-title="Full Screen" tabindex="-1" type="button">
+      <button aria-label="Full Screen" aria-pressed="false" class="note-btn btn btn-outline-secondary btn-sm btn-fullscreen note-codeview-keep" data-bs-original-title="Full Screen" tabindex="-1" type="button">
         <i class="note-icon-arrows-alt">
-      <button aria-label="Code View" class="note-btn btn btn-outline-secondary btn-sm btn-codeview note-codeview-keep" data-bs-original-title="Code View" tabindex="-1" type="button">
+      <button aria-label="Code View" aria-pressed="false" class="note-btn btn btn-outline-secondary btn-sm btn-codeview note-codeview-keep" data-bs-original-title="Code View" tabindex="-1" type="button">
         <i class="note-icon-code">
   <div class="note-editing-area">
     <div class="note-handle">
@@ -265,13 +266,13 @@ exports[`Markup of bs5 > should render an editor with { airMode: true } 1`] = `
   <div class="popover-body note-popover-content note-children-container">
     <div class="note-btn-group btn-group note-style">
       <div class="note-btn-group btn-group">
-        <button aria-label="Style" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Style" type="button">
+        <button aria-expanded="false" aria-label="Style" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Style" type="button">
           <i class="note-icon-magic">
-        <div aria-label="Style" class="note-dropdown-menu dropdown-menu dropdown-style" role="list">
-          <a aria-label="p" class="dropdown-item" data-value="p" href="#" role="listitem">
+        <div aria-label="Style" class="note-dropdown-menu dropdown-menu dropdown-style" role="menu">
+          <a aria-label="p" class="dropdown-item" data-value="p" href="#" role="menuitem">
             <p>
               Normal
-          <a aria-label="h1" class="dropdown-item" data-value="h1" href="#" role="listitem">
+          <a aria-label="h1" class="dropdown-item" data-value="h1" href="#" role="menuitem">
             <h1 class="title">
               Title
       <button aria-label="Title" class="note-btn btn btn-outline-secondary btn-sm note-btn-style-h1" data-bs-original-title="Title" tabindex="-1" type="button">
@@ -283,39 +284,39 @@ exports[`Markup of bs5 > should render an editor with { airMode: true } 1`] = `
       <button aria-label="Remove Font Style" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Remove Font Style" tabindex="-1" type="button">
         <i class="note-icon-eraser">
       <div class="note-btn-group btn-group">
-        <button aria-label="Font Family" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Family" type="button">
+        <button aria-expanded="false" aria-label="Font Family" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Family" type="button">
           <span class="note-current-fontname">
             CURRENT
-        <div aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="list">
-          <a aria-label="Font" class="dropdown-item" data-value="Font" href="#" role="listitem">
+        <div aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="menu">
+          <a aria-checked="false" aria-label="Font" class="dropdown-item" data-value="Font" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             <span style="font-family: 'Font'">
               Font
       <div class="note-btn-group btn-group">
-        <button aria-label="Font Size" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size" type="button">
+        <button aria-expanded="false" aria-label="Font Size" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size" type="button">
           <span class="note-current-fontsize">
             CURRENT
-        <div aria-label="Font Size" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsize" role="list">
-          <a aria-label="8" class="dropdown-item" data-value="8" href="#" role="listitem">
+        <div aria-label="Font Size" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsize" role="menu">
+          <a aria-checked="false" aria-label="8" class="dropdown-item" data-value="8" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             8
       <div class="note-btn-group btn-group">
-        <button aria-label="Font Size Unit" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size Unit" type="button">
+        <button aria-expanded="false" aria-label="Font Size Unit" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Size Unit" type="button">
           <span class="note-current-fontsizeunit">
             CURRENT
-        <div aria-label="Font Size Unit" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsizeunit" role="list">
-          <a aria-label="px" class="dropdown-item" data-value="px" href="#" role="listitem">
+        <div aria-label="Font Size Unit" class="note-dropdown-menu dropdown-menu note-check dropdown-fontsizeunit" role="menu">
+          <a aria-checked="false" aria-label="px" class="dropdown-item" data-value="px" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             px
-          <a aria-label="pt" class="dropdown-item" data-value="pt" href="#" role="listitem">
+          <a aria-checked="false" aria-label="pt" class="dropdown-item" data-value="pt" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             pt
     <div class="note-btn-group btn-group note-color">
       <div class="note-btn-group btn-group note-color note-color-all">
         <button aria-label="Recent Color" class="note-btn btn btn-outline-secondary btn-sm note-current-color-button" data-backcolor="#FFFF00" data-bs-original-title="Recent Color" data-forecolor="#000000" tabindex="-1" type="button">
           <i class="note-icon-font note-recent-color" style="background-color: rgb(255, 255, 0); color: rgb(0, 0, 0);">
-        <button aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
-        <div class="note-dropdown-menu dropdown-menu" role="list">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
+        <div class="note-dropdown-menu dropdown-menu" role="group">
           <div class="note-palette">
             <div class="note-palette-title">
               Background Color
@@ -371,8 +372,8 @@ exports[`Markup of bs5 > should render an editor with { airMode: true } 1`] = `
       <div class="note-btn-group btn-group note-color note-color-fore">
         <button aria-label="Text Color" class="note-btn btn btn-outline-secondary btn-sm note-current-color-button" data-bs-original-title="Text Color" data-forecolor="#000000" tabindex="-1" type="button">
           <i class="note-icon-font note-recent-color" style="color: rgb(0, 0, 0);">
-        <button aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
-        <div class="note-dropdown-menu dropdown-menu" role="list">
+        <button aria-expanded="false" aria-label="More Color" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="More Color" type="button">
+        <div class="note-dropdown-menu dropdown-menu" role="group">
           <div class="note-palette">
             <div class="note-palette-title">
               Text Color
@@ -403,9 +404,9 @@ exports[`Markup of bs5 > should render an editor with { airMode: true } 1`] = `
       <button aria-label="Unordered list" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Unordered list" tabindex="-1" type="button">
         <i class="note-icon-unorderedlist">
       <div class="note-btn-group btn-group">
-        <button aria-label="Paragraph" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Paragraph" type="button">
+        <button aria-expanded="false" aria-label="Paragraph" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Paragraph" type="button">
           <i class="note-icon-align-left">
-        <div class="note-dropdown-menu dropdown-menu" role="list">
+        <div class="note-dropdown-menu dropdown-menu" role="group">
           <div class="note-btn-group btn-group note-align">
             <button aria-label="Align left" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Align left" tabindex="-1" type="button">
               <i class="note-icon-align-left">
@@ -421,17 +422,17 @@ exports[`Markup of bs5 > should render an editor with { airMode: true } 1`] = `
             <button aria-label="Indent" class="note-btn btn btn-outline-secondary btn-sm" data-bs-original-title="Indent" tabindex="-1" type="button">
               <i class="note-icon-align-indent">
       <div class="note-btn-group btn-group">
-        <button aria-label="Line Height" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Line Height" type="button">
+        <button aria-expanded="false" aria-label="Line Height" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Line Height" type="button">
           <i class="note-icon-text-height">
-        <div aria-label="Line Height" class="note-dropdown-menu dropdown-menu note-check dropdown-line-height" role="list">
-          <a aria-label="1.0" class="dropdown-item" data-value="1.0" href="#" role="listitem">
+        <div aria-label="Line Height" class="note-dropdown-menu dropdown-menu note-check dropdown-line-height" role="menu">
+          <a aria-checked="false" aria-label="1.0" class="dropdown-item" data-value="1.0" href="#" role="menuitemradio">
             <i class="note-icon-menu-check">
             1.0
     <div class="note-btn-group btn-group note-insert">
       <div class="note-btn-group btn-group">
-        <button aria-label="Table" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Table" type="button">
+        <button aria-expanded="false" aria-label="Table" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Table" type="button">
           <i class="note-icon-table">
-        <div aria-label="Table" class="note-dropdown-menu dropdown-menu note-table" role="list">
+        <div aria-label="Table" class="note-dropdown-menu dropdown-menu note-table" role="group">
           <div class="note-dimension-picker">
             <div class="note-dimension-picker-mousecatcher" data-event="insertTable" data-value="1x1" style="width: 10em; height: 10em;">
             <div class="note-dimension-picker-highlighted">
@@ -458,11 +459,11 @@ exports[`Markup of bs5 > should render buttons 1`] = `
   <i class="note-icon-bold">
 
 # toggle
-<button class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" type="button">
+<button aria-expanded="false" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" type="button">
   <i class="note-icon-bold">
 
 # toggle with tooltip
-<button aria-label="Bold" class="note-btn btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown" tabindex="-1" title="Bold" type="button">
+<button aria-expanded="false" aria-label="Bold" class="note-btn btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown" tabindex="-1" title="Bold" type="button">
   <i class="note-icon-bold">
 
 # codeviewButton
@@ -524,34 +525,34 @@ exports[`Markup of bs5 > should render dialogs 1`] = `
 exports[`Markup of bs5 > should render dropdown 1`] = `
 "
 # texts
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu custom" role="list">
-  <a aria-label="a" class="dropdown-item" data-value="a" href="#" role="listitem">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu custom" role="menu">
+  <a aria-label="a" class="dropdown-item" data-value="a" href="#" role="menuitem">
     a
-  <a aria-label="b" class="dropdown-item" data-value="b" href="#" role="listitem">
+  <a aria-label="b" class="dropdown-item" data-value="b" href="#" role="menuitem">
     b
 
 # objects
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu" role="list">
-  <a aria-label="a" class="dropdown-item" data-value="a" href="#" role="listitem">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu" role="menu">
+  <a aria-label="a" class="dropdown-item" data-value="a" href="#" role="menuitem">
     <b>
       a
-  <a aria-label="b" class="dropdown-item" data-option="o" data-value="b" href="#" role="listitem">
+  <a aria-label="b" class="dropdown-item" data-option="o" data-value="b" href="#" role="menuitem">
     <b>
       B
-  <a aria-label="" class="dropdown-item" data-value="" href="#" role="listitem">
+  <a aria-label="" class="dropdown-item" data-value="" href="#" role="menuitem">
     <b>
       none
 
 # markup
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu" role="list">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu" role="group">
   <div>
     items
 
 # codeviewKeepButton
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-codeview-keep" role="list">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-codeview-keep" role="menu">
 
 # children
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu" role="list">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu" role="group">
   <div class="note-btn-group btn-group">
 "
 `;
@@ -559,39 +560,39 @@ exports[`Markup of bs5 > should render dropdown 1`] = `
 exports[`Markup of bs5 > should render dropdownCheck 1`] = `
 "
 # texts
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check custom" role="list">
-  <a aria-label="a" class="dropdown-item" data-value="a" href="#" role="listitem">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check custom" role="menu">
+  <a aria-checked="false" aria-label="a" class="dropdown-item" data-value="a" href="#" role="menuitemradio">
     <i class="note-icon-menu-check">
     a
-  <a aria-label="b" class="dropdown-item" data-value="b" href="#" role="listitem">
+  <a aria-checked="false" aria-label="b" class="dropdown-item" data-value="b" href="#" role="menuitemradio">
     <i class="note-icon-menu-check">
     b
 
 # objects
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="list">
-  <a aria-label="a" class="dropdown-item" data-value="a" href="#" role="listitem">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="menu">
+  <a aria-checked="false" aria-label="a" class="dropdown-item" data-value="a" href="#" role="menuitemradio">
     <i class="note-icon-menu-check">
     <b>
       a
-  <a aria-label="b" class="dropdown-item" data-value="b" href="#" role="listitem">
+  <a aria-checked="false" aria-label="b" class="dropdown-item" data-value="b" href="#" role="menuitemradio">
     <i class="note-icon-menu-check">
     <b>
       B
-  <a aria-label="" class="dropdown-item" data-value="" href="#" role="listitem">
+  <a aria-checked="false" aria-label="" class="dropdown-item" data-value="" href="#" role="menuitemradio">
     <i class="note-icon-menu-check">
     <b>
       none
 
 # markup
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="list">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="group">
   <div>
     items
 
 # codeviewKeepButton
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check note-codeview-keep" role="list">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check note-codeview-keep" role="menu">
 
 # children
-<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="list">
+<div aria-label="Title" class="note-dropdown-menu dropdown-menu note-check" role="group">
   <div class="note-btn-group btn-group">
 "
 `;
@@ -661,11 +662,11 @@ exports[`Markup of bs5 > should render states of a button 1`] = `
   B
 
 # active
-<button class="note-btn btn btn-outline-secondary btn-sm active" tabindex="-1" type="button">
+<button aria-pressed="true" class="note-btn btn btn-outline-secondary btn-sm active" tabindex="-1" type="button">
   B
 
 # inactive
-<button class="note-btn btn btn-outline-secondary btn-sm" tabindex="-1" type="button">
+<button aria-pressed="false" class="note-btn btn btn-outline-secondary btn-sm" tabindex="-1" type="button">
   B
 "
 `;

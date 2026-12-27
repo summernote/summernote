@@ -20,11 +20,9 @@ const createShared = createUI({
     checkbox: 'checkbox',
   },
 
-  dropdown: '<div class="note-dropdown-menu" role="list">',
-  dropdownCheck: '<div class="note-dropdown-menu note-check" role="list">',
-  dropdownItem: (value, attributes) => (
-    `<a class="note-dropdown-item" href="#" ${attributes} role="listitem" aria-label="${value}"></a>`
-  ),
+  dropdown: '<div class="note-dropdown-menu">',
+  dropdownCheck: '<div class="note-dropdown-menu note-check">',
+  dropdownItem: (attributes) => `<a class="note-dropdown-item" href="#" ${attributes}></a>`,
   caret: true,
 
   modal: 'note-modal',
