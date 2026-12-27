@@ -33,4 +33,5 @@ styles for Bootstrap, buttons, menus and dialogs have the colors of Bootstrap.
 | `--note-tooltip-color`, `--note-tooltip-bg` | tooltips (lite) |
 
 `dark.scss` sets them where `data-bs-theme="dark"` is, for Bootstrap 5 and lite.
-The setting of the system is not followed, as the page may be light.
+Your own properties on the same element or inside it win. The setting of the
+system is not followed, as the page may be light.

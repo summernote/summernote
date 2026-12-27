@@ -169,6 +169,65 @@ for (const style of Object.keys(styles)) {
       await expect(editor.editable.locator('p')).toHaveCSS('text-align', 'center');
     });
 
+    test('presses the buttons in a menu once with Space', async({ editor, page }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      await editor.focus();
+      await page.evaluate(() => {
+        window.clicks = [];
+        document.addEventListener('click', ({ target }) => {
+          if (target.closest('.note-align, .note-palette')) {
+            window.clicks.push(target.className);
+          }
+        }, true);
+      });
+      await editor.button('align-left').first().focus();
+      await editor.press('Enter', 'ArrowRight', 'Space');
+      await expect(editor.editable.locator('p')).toHaveCSS('text-align', 'center');
+      expect(await page.evaluate(() => window.clicks.length)).toBe(1);
+    });
+
+    test('moves with all arrows in menus of buttons', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      for (const [toggle, items] of [
+        [editor.toolbar.locator('.note-color .dropdown-toggle'), editor.toolbar.locator('.note-color .note-dropdown-menu button:visible')],
+        [editor.button('align-left').first(), editor.toolbar.locator('.note-align button')],
+      ]) {
+        await toggle.focus();
+        await editor.press('ArrowDown');
+        await expect(items.nth(0)).toBeFocused();
+        for (const [key, idx] of [['ArrowDown', 1], ['ArrowDown', 2], ['ArrowUp', 1], ['ArrowRight', 2], ['ArrowLeft', 1]]) {
+          await editor.press(key);
+          await expect(items.nth(idx)).toBeFocused();
+        }
+        await editor.press('Escape');
+        await expect(toggle).toBeFocused();
+      }
+    });
+
+    test('closes the colors after a pick with the keyboard, not with the mouse', async({ editor }) => {
+      await editor.open({ style, html: '<p>hello</p>' });
+      await editor.focus();
+      await editor.selectLeft(5);
+      const toggle = editor.toolbar.locator('.note-color .dropdown-toggle');
+      const menu = editor.toolbar.locator('.note-color .note-dropdown-menu');
+
+      await toggle.click();
+      await menu.locator('[data-value="#FF0000"]').first().click();
+      await expect(editor.editable.locator('[style*="rgb(255, 0, 0)"]')).toHaveText('hello');
+      await expect(menu).toBeVisible();
+      await toggle.click();
+      await expect(menu).toBeHidden();
+
+      for (const [key, color] of [['Enter', 'rgb(66, 66, 66)'], ['Space', 'rgb(99, 99, 99)']]) {
+        await toggle.focus();
+        await editor.press('Enter', 'ArrowRight', 'ArrowRight', ...(key === 'Space' ? ['ArrowRight'] : []), key);
+        await expect(editor.editable.locator(`[style*="${color}"]`)).toHaveText('hello');
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(editor.editable).toBeFocused();
+      }
+    });
+
     test('tells the current value in a menu', async({ editor }) => {
       await editor.open({
         style, html: '<p style="font-family: Arial">hello</p>',
@@ -240,5 +299,46 @@ for (const style of Object.keys(styles)) {
       await setTheme('.note-editor', 'light');
       expect(await surfaces()).toEqual(light);
     });
+
+    test('takes its colors from the page in any theme', async({ editor, page }) => {
+      await editor.open({ style });
+      const bar = () => editor.root.locator('.note-statusbar').evaluate((node) => getComputedStyle(node).backgroundColor);
+      const color = 'rgb(1, 2, 3)';
+      for (const selector of ['html', ':root', 'body', '.note-editor']) {
+        const tag = await page.addStyleTag({ content: `${selector} { --note-bar-bg: ${color}; }` });
+        for (const theme of [null, 'light', 'dark']) {
+          await page.evaluate((theme) => window.$('html').attr('data-bs-theme', theme), theme);
+          expect(await bar(), `${selector}, ${theme}`).toBe(color);
+        }
+        // a light part of a light page changes nothing either
+        await page.evaluate(() => {
+          window.$('html').attr('data-bs-theme', 'light');
+          window.$('.note-editor').attr('data-bs-theme', 'light');
+        });
+        expect(await bar(), `${selector}, light twice`).toBe(color);
+        await page.evaluate(() => window.$('.note-editor').removeAttr('data-bs-theme'));
+        await tag.evaluate((node) => node.remove());
+      }
+    });
+
+    if (style === 'lite') {
+      test('has a readable main button in a dark dialog', async({ editor, page }) => {
+        await editor.open({ style });
+        const contrast = () => page.evaluate(() => {
+          const { color, backgroundColor } = getComputedStyle(window.$('.note-btn-primary')[0]);
+          const [a, b] = [color, backgroundColor].map((value) => {
+            const [r, g, b] = value.match(/[\d.]+/g).map((part) => {
+              const c = part / 255;
+              return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+          });
+          return Math.max(a, b) / Math.min(a, b);
+        });
+        expect(await contrast()).toBeCloseTo(2.99, 1);
+        await page.evaluate(() => window.$('html').attr('data-bs-theme', 'dark'));
+        expect(await contrast()).toBeGreaterThan(4.5);
+      });
+    }
   });
 }
