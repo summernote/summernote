@@ -21,7 +21,7 @@
     function changeAirMode () {
       $('.summernote').summernote('destroy');      
       $('.summernote').summernote({
-        tabsize: 2,
+        tabSize: 2,
         airMode: true
       });
     }
@@ -29,7 +29,7 @@
     function changeDefaultMode() {
       $('.summernote').summernote('destroy');
       $('.summernote').summernote({
-        tabsize: 2,
+        tabSize: 2,
         callbacks: {
           onInit: function () {
             $(".summernote").summernote('codeview.activate')
