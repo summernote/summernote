@@ -159,7 +159,8 @@ export default class CellSelection {
     // a triple click selects up to the start of the next cell
     const last = dom.ancestor(rng.ec, dom.isCell);
     if (cells.length > 1 && dom.isLeftEdgePointOf(rng.getEndPoint(), last)) {
-      return this.editor.table.findCells(rng.sc, rng.sc);
+      const all = Array.from(last!.closest('table')!.rows).flatMap((row) => Array.from(row.cells));
+      return this.editor.table.findCells(rng.sc, all[all.indexOf(last!) - 1] || rng.sc);
     }
     return cells;
   }
@@ -345,6 +346,11 @@ export default class CellSelection {
     this.editor.beforeCommand();
     this.blank();
     this.editor.afterCommand();
+  }
+
+  /** The length of the text that replace() removes. */
+  getTextLength(): number {
+    return this.isActive() ? this.cells.reduce((sum, cell) => sum + cell.textContent!.length, 0) : 0;
   }
 
   /** Make room for the input that follows, which is undone together with this. */

@@ -649,7 +649,7 @@ function findLines(rng: WrappedRange): Lines[] {
   let leaves: Node[];
   if (rng.isCollapsed()) {
     const { sc, so } = rng;
-    if (isRoot(sc) && !sc.firstChild) {
+    if ((isRoot(sc) || (isBlock(sc) && !dom.isVoid(sc))) && !sc.firstChild) {
       sc.appendChild(dom.create('br'));
     }
     leaves = [sc.childNodes[so] ? firstLeaf(sc.childNodes[so]) : lastLeaf(sc)];
@@ -663,7 +663,7 @@ function findLines(rng: WrappedRange): Lines[] {
   leaves.forEach((leaf) => {
     let node = leaf;
     if (isBlock(leaf)) {
-      if (leaf.nodeName !== 'HR' && isLeaf(leaf)) {
+      if (!dom.isVoid(leaf) && !leaf.firstChild) {
         result.push({ parent: leaf as HTMLElement, nodes: [], before: [], after: [], isAlone: true });
       }
       return;
@@ -779,10 +779,11 @@ export function formatBlock(rng: WrappedRange, tagName: string): WrappedRange | 
     return null;
   }
 
+  const lines = findLines(rng); // first, as it opens a line in an empty block
   const anchors = anchorsOf(rng);
   let previous: HTMLElement | null = null;
   let changed: HTMLElement | null = null;
-  findLines(rng).forEach(({ parent, nodes, before, after, isAlone }) => {
+  lines.forEach(({ parent, nodes, before, after, isAlone }) => {
     const isReplaced = isAlone && isBlock(parent) && !CONTAINER.test(parent.nodeName);
     if (isReplaced && parent.nodeName === name) {
       previous = null;
@@ -812,7 +813,7 @@ export function formatBlock(rng: WrappedRange, tagName: string): WrappedRange | 
       block.append(...nodes);
       container.insertBefore(block, next);
     } else {
-      wrapNodes(nodes, block);
+      wrapNodes(nodes.length ? nodes : [parent.appendChild(dom.create('br'))], block);
     }
     dropBreak(before);
     if (after.length) {

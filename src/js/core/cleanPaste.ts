@@ -57,20 +57,48 @@ function styleSheets(source: Document): CSSStyleSheet[] {
     .filter((sheet): sheet is CSSStyleSheet => !!sheet);
 }
 
+/** The specificity of a selector without a comma, as a number to compare. */
+function specificityOf(selector: string): number {
+  const count = (pattern: RegExp) => (selector.match(pattern) || []).length;
+  return count(/#[\w-]+/g) * 1e6 + count(/\.[\w-]+|\[[^\]]*\]|[^:]:[\w-]+/g) * 1e3 + count(/(?:^|[\s>+~])[a-z][\w-]*/gi);
+}
+
 /** Write the rules of style sheets into the elements, like browsers do to paste them. */
 function inlineStyles(contents: HTMLElement, sheets: CSSStyleSheet[], isUsed?: (selector: string) => boolean) {
-  const rules = sheets.reduce<CSSRule[]>((all, sheet) => all.concat(Array.from(sheet.cssRules)), []);
-  // The last one wins, unless the element has a style of its own.
-  rules.reverse().forEach((rule) => {
-    if (!(rule instanceof CSSStyleRule) || (isUsed && !isUsed(rule.selectorText))) {
-      return;
-    }
-    contents.querySelectorAll<HTMLElement>(rule.selectorText).forEach(({ style }) => {
-      Array.from(rule.style)
-        .filter((name) => !style.getPropertyValue(name))
-        .forEach((name) => style.setProperty(name, rule.style.getPropertyValue(name)));
+  const rules = sheets.reduce<CSSRule[]>((all, sheet) => all.concat(Array.from(sheet.cssRules)), [])
+    .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && (!isUsed || isUsed(rule.selectorText)))
+    // a comma in brackets, as in :is(a, b), does not separate selectors
+    .reduce<{ selector: string; style: CSSStyleDeclaration }[]>((all, { selectorText, style }) => (
+      all.concat(selectorText.split(/,(?![^([]*[)\]])/).map((selector) => ({ selector: selector.trim(), style })))
+    ), []);
+  // The first to set a property wins: the important rules, then the style of the element, then the others.
+  rules.reverse().sort((a, b) => specificityOf(b.selector) - specificityOf(a.selector));
+  ['important', ''].forEach((priority) => rules.forEach((rule) => {
+    contents.querySelectorAll<HTMLElement>(rule.selector).forEach(({ style }) => {
+      // a control with that name hides the style of its form
+      if (style instanceof CSSStyleDeclaration) {
+        Array.from(rule.style)
+          .filter((name) => rule.style.getPropertyPriority(name) === priority)
+          .filter((name) => priority ? !style.getPropertyPriority(name) : !style.getPropertyValue(name))
+          .forEach((name) => style.setProperty(name, rule.style.getPropertyValue(name), priority));
+      }
     });
-  });
+  }));
+}
+
+/** The number that a marker stands for in a list of the given type. */
+function parseMarker(marker: string, type: string | undefined): number {
+  const letters = marker.toLowerCase();
+  if (/^i$/i.test(type || '')) {
+    const values = letters.split('').map((letter) => (
+      ({ i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 } as Record<string, number>)[letter]
+    ));
+    return values.reduce((sum, value, idx) => sum + (value < values[idx + 1] ? -value : value), 0);
+  }
+  if (/^a$/i.test(type || '')) {
+    return (letters.length - 1) * 26 + letters.charCodeAt(0) - 96; // Word goes on with aa, bb after z
+  }
+  return Number(marker);
 }
 
 /**
@@ -78,9 +106,8 @@ function inlineStyles(contents: HTMLElement, sheets: CSSStyleSheet[], isUsed?: (
  * would paste as they are.
  */
 export function cleanPage(markup: string): HTMLElement {
-  const contents = sanitize(markup);
-  inlineStyles(contents, styleSheets(new DOMParser().parseFromString(markup, 'text/html')));
-  return contents;
+  const sheets = styleSheets(new DOMParser().parseFromString(markup, 'text/html'));
+  return sanitize(markup, (body) => inlineStyles(body, sheets));
 }
 
 /** The number formats of the lists of Word, by list and level: { 'l0:level1': 'bullet' } */
@@ -325,8 +352,7 @@ export default function cleanOffice(markup: string): HTMLElement | null {
     }
     if (!lists.length || lists[lists.length - 1].level < level) {
       const type = LIST_TYPES[numberFormat];
-      const start = /^a$/i.test(type || '') && number.length === 1 ? number.toLowerCase().charCodeAt(0) - 96 : Number(number);
-      const list = createList(isOrdered, type, start);
+      const list = createList(isOrdered, type, parseMarker(number, type));
       (lists[lists.length - 1]?.node.lastElementChild || box).append(list);
       lists.push({ key, level, node: list });
     }

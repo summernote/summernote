@@ -214,6 +214,16 @@ test.describe('cell selection', () => {
     await editor.expectHtml(grid);
   });
 
+  test('leaves out the cell that a text selection only touches', async({ editor }) => {
+    await editor.open({ html: grid });
+    const cells = await editor.page.evaluate(() => {
+      const [a, , c] = document.querySelectorAll('.note-editable td');
+      window.getSelection().setBaseAndExtent(a.firstChild, 0, c.firstChild, 0);
+      return window.$('#summernote').data('summernote').modules.cellSelection.getCells().map((cell) => cell.textContent);
+    });
+    expect(cells).toEqual(['aa', 'bb']);
+  });
+
   test('paste by the site is kept', async({ editor }) => {
     await editor.open({ html: grid });
     await editor.copyText('new');

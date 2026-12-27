@@ -153,7 +153,8 @@ export default class History {
    * done again only after a change.
    */
   html(): string {
-    if (!this.observer || this.observer.takeRecords().length) {
+    // the contents of a <template> cannot be observed from here
+    if (!this.observer || this.observer.takeRecords().length || this.editable.querySelector('template')) {
       this.current = null;
     }
     if (this.current === null) {

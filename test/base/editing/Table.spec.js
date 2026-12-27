@@ -852,4 +852,10 @@ describe('base:editing.Table', () => {
       expect(html(cont)).toContain('<caption>');
     });
   });
+
+  it('should keep a meter when cells are merged', () => {
+    const $table = $('<table><tbody><tr><td><meter value="1"></meter></td><td>a</td></tr></tbody></table>');
+    const cell = new Table().mergeCells($table.find('td').toArray());
+    expect(cell.querySelector('meter')).not.toBe(null);
+  });
 });

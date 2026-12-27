@@ -48,7 +48,7 @@ interface Area {
 }
 
 /** What makes an element not empty besides text. */
-const CONTENT = 'img,hr,table,iframe,video,audio,embed,object,canvas,svg,math,input,button,select,textarea';
+const CONTENT = 'img,hr,table,iframe,video,audio,embed,object,canvas,svg,math,input,button,select,textarea,progress,meter';
 
 /**
  * Get the cell at every position of a table. A merged cell is at each position

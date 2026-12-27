@@ -41,6 +41,27 @@ describe('Format', () => {
     });
   });
 
+  describe('formatBlock', () => {
+    it.each(['td', 'li'])('should put a block into an empty %s', (name) => {
+      editable.innerHTML = name === 'td' ? '<table><tbody><tr><td></td></tr></tbody></table>' : '<ul><li></li></ul>';
+      const box = editable.querySelector(name);
+      range.create(box, 0).select();
+      editor.setLastRange();
+      editor.formatBlock('h2');
+      expect(box.innerHTML).toBe('<h2><br></h2>');
+      expect(box.firstChild.contains(window.getSelection().anchorNode)).toBe(true);
+    });
+
+    it('should keep a block that is not editable', () => {
+      const locked = '<div contenteditable="false">x</div>';
+      editable.innerHTML = `<p>a</p>${locked}<p>b</p>`;
+      range.create(editable.firstChild.firstChild, 0, editable.lastChild.firstChild, 1).select();
+      editor.setLastRange();
+      editor.formatBlock('h2');
+      expect(editable.innerHTML).toBe(`<h2>a</h2>${locked}<h2>b</h2>`);
+    });
+  });
+
   describe('toggles', () => {
     const toggles = ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript'];
 

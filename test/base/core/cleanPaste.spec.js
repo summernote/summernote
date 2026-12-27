@@ -69,6 +69,32 @@ describe('cleanPaste', () => {
   });
 
   [
+    ['an id', '#x { color: red }', 'color: red;'],
+    ['the more specific rule', '.b { color: red } p { color: blue }', 'color: red;'],
+    ['the more specific of several selectors', 'p, #x { color: red } .b { color: blue }', 'color: red;'],
+    ['the later rule', 'p { color: red } p { color: blue }', 'color: blue;'],
+    ['an important rule', 'p { color: red !important } .b { color: blue }', 'color: red !important;'],
+  ].forEach(([name, rules, style]) => {
+    it(`should apply ${name} of a style sheet`, () => {
+      expect(cleanPage(`<style>${rules}</style><p id="x" class="b">a</p>`).innerHTML).toBe(`<p class="b" style="${style}">a</p>`);
+    });
+  });
+
+  it('should clean a page with controls that hide the properties of their form', () => {
+    expect(cleanPage('<style>form { color: red }</style><form><input name="style">a</form>').innerHTML).toBe('a');
+  });
+
+  [
+    ['roman-upper', 'IV.', 'I', 4], ['roman-lower', 'xlii.', 'i', 42], ['alpha-lower', 'c)', 'a', 3], ['alpha-upper', 'BB.', 'A', 28],
+  ].forEach(([format, marker, type, start]) => {
+    it(`should start a list of Word at ${marker}`, () => {
+      const markup = `<html xmlns:o="urn:schemas-microsoft-com:office:office"><style>@list l0:level1 { mso-level-number-format:${format}; }</style>` +
+        `<body><p style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">${marker} </span>a</p></body></html>`;
+      expect(cleanOffice(markup).innerHTML).toBe(`<ol type="${type}" start="${start}"><li>a</li></ol>`);
+    });
+  });
+
+  [
     ['an office document', cleanOffice, clipboard.hostileWord],
     ['a page', cleanPage, clipboard.hostile],
   ].forEach(([name, clean, markup]) => {

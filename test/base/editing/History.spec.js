@@ -274,4 +274,14 @@ describe('History', () => {
     context.invoke('editor.undo');
     expect($editable.html()).toBe('<p>hello</p><p>world</p>');
   });
+
+  it('should record a change in a template', () => {
+    const { history } = context.modules.editor;
+    $editable.html('<p>a</p><template>b</template>');
+    history.commit();
+    $editable.find('template')[0].content.textContent = 'c';
+    history.recordChanges();
+    history.undo();
+    expect($editable.html()).toBe('<p>a</p><template>b</template>');
+  });
 });

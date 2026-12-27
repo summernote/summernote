@@ -313,7 +313,8 @@ export default class Editor {
      * @param {Node} container
      */
     this.pasteContents = this.wrapCommand((container) => {
-      if (!container.hasChildNodes() || this.isLimited(container.textContent!.length)) {
+      const added = container.textContent!.length - (this.context.invoke('cellSelection.getTextLength') || 0);
+      if (!container.hasChildNodes() || this.isLimited(added)) {
         return;
       }
       this.context.invoke('cellSelection.replace');
@@ -612,7 +613,9 @@ export default class Editor {
       this.history.openStep();
       this.filler = this.getFillerRange()?.sc ?? null;
       const input = event.originalEvent as InputEvent | undefined;
-      const target = input && !input.isComposing && input.getTargetRanges?.()[0];
+      // what is pasted has styles of its own
+      const isJoin = !!input && !input.isComposing && !/^insertFrom/.test(input.inputType);
+      const target = isJoin && input.getTargetRanges?.()[0];
       this.cleanJoin = target ? format.watchJoin(target) : null;
     }).on('input', (event) => {
       this.cleanJoin?.();

@@ -69,6 +69,43 @@ describe('Clipboard', () => {
     expect(event.defaultPrevented, 'default paste is prevented').toBe(false);
   });
 
+  describe('over selected cells', () => {
+    const table = '<p>x</p><table><tbody><tr><td>ab</td><td>cd</td></tr></tbody></table>';
+    const office = '<p><o:p></o:p>1234</p>';
+
+    function selectCells(options) {
+      createEditor(options);
+      $editable.html(table);
+      context.invoke('editor.commit');
+      const cells = $editable.find('td');
+      context.modules.cellSelection.select(cells[0], cells[1]);
+      context.modules.cellSelection.moveCaret();
+    }
+
+    it.each([['text', { text: '123456' }], ['Word', { html: '<p><o:p></o:p>123456</p>' }]])('should keep them if %s is too long', (_, data) => {
+      selectCells({ maxTextLength: 6 });
+      expect(paste(data).defaultPrevented).toBe(true);
+      expect($editable.html()).toBe(table);
+    });
+
+    it('should count what is replaced', () => {
+      selectCells({ maxTextLength: 6 });
+      expect(paste({ text: '1234' }).defaultPrevented).toBe(false);
+      selectCells({ maxTextLength: 6 });
+      paste({ html: office });
+      expect($editable.find('td').first().text()).toBe('1234');
+    });
+
+    it('should insert an image in one step', async() => {
+      selectCells();
+      paste({ file: createImageFile() });
+      await vi.waitFor(() => expect($editable.find('td').first().find('img')).toHaveLength(1));
+      expect($editable.find('td').text()).toBe('abcd');
+      context.invoke('editor.undo');
+      expect($editable.html()).toBe(table);
+    });
+  });
+
   it('should block text which exceeds maxTextLength', () => {
     createEditor({ maxTextLength: 10 });
 

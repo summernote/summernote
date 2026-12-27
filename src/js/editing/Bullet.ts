@@ -32,6 +32,26 @@ function contents(node: Node): Node[] {
   return lists.from(node.childNodes).filter((child) => !isBlank(child));
 }
 
+/** Leave out what is blank at both ends, but not a space between elements. */
+function trim(nodes: ArrayLike<Node>): Node[] {
+  const all = lists.from(nodes);
+  const visible = all.filter((node) => !isBlank(node));
+  return visible.length ? all.slice(all.indexOf(visible[0]), all.indexOf(lists.last(visible)!) + 1) : [];
+}
+
+/** Keep the look of text that leaves the elements for another one. */
+function withTextStyle(nodes: Node[], elements: HTMLElement[], target: Node): Node[] {
+  const span = dom.create('span');
+  elements.forEach(({ style }) => lists.from(style)
+    .filter((name) => /^(?:color|font|letter-spacing|text-(?:decoration|transform)|word-spacing)/.test(name))
+    .forEach((name) => span.style.setProperty(name, style.getPropertyValue(name))));
+  if (!span.style.length || span.style.cssText === (target as HTMLElement).style.cssText) {
+    return nodes;
+  }
+  move(nodes, span);
+  return [span];
+}
+
 function previousContent(node: Node): Node | null {
   let previous = node.previousSibling;
   while (previous && isBlank(previous)) {
@@ -565,7 +585,8 @@ export default class Bullet {
     const previous = item.previousElementSibling;
     const children = contents(item);
     const sublists = children.filter((node) => dom.isList(node)) as HTMLElement[];
-    const text = children.slice(0, children.length - sublists.length);
+    const end = children[children.length - sublists.length];
+    const text = trim(lists.from(item.childNodes).slice(0, end ? dom.position(end) : undefined));
 
     if (!previous && !dom.isLi(parent)) {
       const isEmpty = !sublists.length && text.length < 2 && text.every((node) => dom.isBR(node));
@@ -573,7 +594,8 @@ export default class Bullet {
       return isEmpty && isFirst ? () => range.create(this.outdentItem(item), 0).select() : null;
     }
 
-    const source = text.length === 1 && isLeafPara(text[0]) ? contents(text[0]) : text;
+    const para = text.length === 1 && isLeafPara(text[0]) ? text[0] : null;
+    let source = para ? trim(para.childNodes) : text;
     if (source.some(isBlock)) {
       return null;
     }
@@ -610,6 +632,7 @@ export default class Bullet {
         last.data = last.data.replace(/[ \t]*[\r\n][ \t\r\n]*$/, '');
       }
       if (!last || source.length !== 1 || !dom.isBR(source[0])) {
+        source = withTextStyle(source, para ? [item, para] : [item], container);
         move(source, container, before);
       }
       sublists.forEach((sublist) => {

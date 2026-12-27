@@ -39,7 +39,8 @@ export default class Clipboard {
       const hasImage = clipboardFiles.length > 0 && this.options.allowClipboardImagePasting;
 
       // onPaste ran before this, and may have pasted in its own way
-      if (!(event.originalEvent as ClipboardEvent).defaultPrevented) {
+      const isPrevented = (event.originalEvent as ClipboardEvent).defaultPrevented;
+      if (!isPrevented) {
         const contents = this.options.cleanPaste && this.clean(clipboardData.getData('text/html'), hasImage);
         if (contents) {
           event.preventDefault();
@@ -48,7 +49,6 @@ export default class Clipboard {
           }
           return;
         }
-        this.context.invoke('cellSelection.replace');
       }
 
       // paste img file
@@ -58,8 +58,11 @@ export default class Clipboard {
       }
 
       // paste text with maxTextLength check
-      if (clipboardText.length > 0 && this.context.invoke('editor.isLimited', clipboardText.length)) {
+      const added = clipboardText.length - (this.context.invoke('cellSelection.getTextLength') || 0);
+      if (clipboardText.length > 0 && this.context.invoke('editor.isLimited', added)) {
         event.preventDefault();
+      } else if (!isPrevented && !hasImage) {
+        this.context.invoke('cellSelection.replace');
       }
     } else if ((window as IEWindow).clipboardData) {
       // for IE

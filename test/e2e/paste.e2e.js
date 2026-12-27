@@ -60,6 +60,17 @@ async function pasteAndType(editor) {
   });
 });
 
+test('keeps the styles of a page that is pasted over two paragraphs', async({ editor }) => {
+  await editor.open();
+  await editor.copyHtml('x<span style="color: rgb(255, 0, 0)">red</span>y');
+  await editor.select('<p>a[b</p><p>c]d</p>');
+  await editor.paste();
+
+  await expect(editor.editable).toContainText('axredyd');
+  await editor.page.waitForTimeout(50);
+  expect(await editor.html()).toMatch(/color: rgb\(255, 0, 0\)[^>]*>red</);
+});
+
 test('goes on with a list of Word on Enter', async({ editor }) => {
   const item = (text) => `<p style='mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>\u00b7<span>&nbsp;&nbsp; </span></span>${text}</p>`;
   await editor.open();

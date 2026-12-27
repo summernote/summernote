@@ -723,5 +723,5 @@ export function runFormatCase(editor, root, [command, value, before]) {
 /** The text that is selected before the command, and has to be after it. */
 export function textOfFormatCase([, , before]) {
   const marked = /\[([^]*)\]/.exec(before);
-  return marked ? marked[1].replace(/<[^>]*>|\s/g, '') : '';
+  return marked ? marked[1].split(/<[^>]*>|\s/).join('') : '';
 }
