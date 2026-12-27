@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { nextTick } from '/test/util';
+import { nextTick, select } from '/test/util';
 import $ from 'jquery';
 import env from '@/js/core/env';
 import range from '@/js/core/range';
@@ -163,16 +163,39 @@ describe('Editor', () => {
     });
 
     it('should indent and outdent list', async() => {
-      editor.insertOrderedList();
-      await expectContentsAwait(context, '<ol><li>hello</li></ol>');
+      context.layoutInfo.editor.appendTo('body');
+      context.code('<ol><li>one<ol><li>two</li></ol></li><li>hello</li></ol>');
+      select($editable.find('li').last()[0].firstChild, 0);
       editor.indent();
-      await expectContentsAwait(context, '<ol><li><ol><li>hello</li></ol></li></ol>');
+      await expectContentsAwait(context, '<ol><li>one<ol><li>two</li><li>hello</li></ol></li></ol>');
       editor.indent();
-      await expectContentsAwait(context, '<ol><li><ol><li><ol><li>hello</li></ol></li></ol></li></ol>');
+      await expectContentsAwait(context, '<ol><li>one<ol><li>two<ol><li>hello</li></ol></li></ol></li></ol>');
       editor.outdent();
-      await expectContentsAwait(context, '<ol><li><ol><li>hello</li></ol></li></ol>');
+      await expectContentsAwait(context, '<ol><li>one<ol><li>two</li><li>hello</li></ol></li></ol>');
       editor.outdent();
-      await expectContentsAwait(context, '<ol><li>hello</li></ol>');
+      await expectContentsAwait(context, '<ol><li>one<ol><li>two</li></ol></li><li>hello</li></ol>');
+    });
+
+    it('should neither change nor record anything for the first item of a list', () => {
+      const onChange = vi.fn();
+      context.layoutInfo.note.on('summernote.change', onChange);
+      context.layoutInfo.editor.appendTo('body');
+      context.code('<ul><li>one</li><li>two</li></ul>');
+      select($editable.find('li')[0].firstChild, 0);
+      editor.recordChanges();
+      onChange.mockClear();
+      const steps = editor.history.stack.length;
+
+      editor.indent();
+      expect($editable.html()).toBe('<ul><li>one</li><li>two</li></ul>');
+      expect(editor.history.stack.length).toBe(steps);
+      expect(onChange).not.toHaveBeenCalled();
+
+      select($editable.find('li')[1].firstChild, 0);
+      editor.indent();
+      expect($editable.html()).toBe('<ul><li>one<ul><li>two</li></ul></li></ul>');
+      expect(editor.history.stack.length).toBe(steps + 1);
+      expect(onChange).toHaveBeenCalledTimes(1);
     });
   });
 

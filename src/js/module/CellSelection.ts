@@ -404,12 +404,12 @@ export default class CellSelection {
 
     // One undo step and one change event for all cells
     const { beforeCommand, afterCommand } = editor;
-    let isPreventTrigger = false;
+    let isPreventTrigger = cells.length > 0;
     this.moveCaret();
     editor.beforeCommand();
     editor.beforeCommand = () => {};
     editor.afterCommand = (isPrevented) => {
-      isPreventTrigger = isPreventTrigger || !!isPrevented;
+      isPreventTrigger = isPreventTrigger && !!isPrevented;
     };
     try {
       cells.forEach((cell) => {

@@ -312,6 +312,15 @@ function outermost(items: HTMLElement[]): HTMLElement[] {
   return items.filter((item) => !dom.ancestor(item.parentNode, (node) => all.has(node)));
 }
 
+/** The list on the first level that the item is in. */
+function rootListOf(item: Node): Node {
+  let list = item.parentNode!;
+  while (dom.isLi(list.parentNode) || dom.isList(list.parentNode)) {
+    list = list.parentNode;
+  }
+  return list;
+}
+
 function addMargin(paras: HTMLElement[], add: (margin: number) => number | string) {
   $.each(paras, (idx, para) => {
     $(para).css('marginLeft', (idx, val) => add(parseInt(val, 10) || 0));
@@ -334,12 +343,16 @@ export default class Bullet {
   }
 
   /**
-   * indent
+   * Indent. An item without one before it has nothing to be nested into. It
+   * stays, and so do the ones selected with it in the same list, as their
+   * levels would no longer match.
    */
   indent(editable: HTMLElement) {
     const { blocks, restore } = selectedBlocks(editable);
 
-    outermost(blocks.filter(dom.isLi)).forEach((item) => this.indentItem(item));
+    const items = outermost(blocks.filter(dom.isLi));
+    const fixedLists = new Set(items.filter((item) => !item.previousElementSibling).map(rootListOf));
+    items.filter((item) => !fixedLists.has(rootListOf(item))).forEach((item) => this.indentItem(item));
     addMargin(blocks.filter(dom.isPurePara), (margin) => margin + 25);
 
     restore();
@@ -417,11 +430,10 @@ export default class Bullet {
   }
 
   /**
-   * Move the item to the end of the previous one, or into a new one.
+   * Move the item to the end of the previous one, which has to exist.
    */
   indentItem(item: HTMLElement) {
-    const list = item.parentNode!;
-    const previous = item.previousElementSibling;
+    const previous = item.previousElementSibling!;
     if (dom.isList(previous)) {
       // a list right in the list belongs to the item before it
       if (dom.isLi(previous.previousElementSibling)) {
@@ -431,18 +443,12 @@ export default class Bullet {
       return;
     }
 
-    const next = item.nextSibling;
-    const parentItem = previous || list.insertBefore(dom.create('LI'), item);
-    let sublist = lists.last(contents(parentItem));
+    let sublist = lists.last(contents(previous));
     if (!dom.isList(sublist)) {
-      sublist = dom.create(list.nodeName);
-      dom.appendChildNodes(parentItem, [sublist], !previous);
+      sublist = dom.create(item.parentNode!.nodeName);
+      dom.appendChildNodes(previous, [sublist]);
     }
     sublist.appendChild(item);
-    if (!previous && dom.isList(next)) {
-      move(next.childNodes, sublist);
-      dom.remove(next, true);
-    }
   }
 
   /**

@@ -226,9 +226,12 @@ export default class Editor {
       this.bullet.insertUnorderedList(this.editable);
     });
 
-    this.indent = this.wrapCommand(() => {
+    this.indent = () => {
+      this.beforeCommand();
       this.bullet.indent(this.editable);
-    });
+      // the first item of a list stays as it is
+      this.afterCommand(this.history.isRecorded());
+    };
 
     this.outdent = this.wrapCommand(() => {
       this.bullet.outdent(this.editable);
