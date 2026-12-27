@@ -100,6 +100,7 @@ export default class Editor {
   pasteText: (text: string) => void;
   pasteHTML: Command<[markup: string]>;
   insertContents: Command<[container: Node]>;
+  pasteContents: Command<[container: Node]>;
   formatBlock: Command<[tagName: string, $target?: JQuery]>;
   insertHorizontalRule: Command;
   lineHeight: Command<[value: string | number]>;
@@ -277,6 +278,50 @@ export default class Editor {
       }
       const contents = this.getLastRange().insertContents(container);
       this.setLastRange(range.createFromNodeAfter(lists.last(contents)!).select());
+    });
+
+    /**
+     * like insertContents, but replace the selection as a paste does, and put the
+     * caret where typing goes on
+     * @param {Node} container
+     */
+    this.pasteContents = this.wrapCommand((container) => {
+      if (!container.hasChildNodes() || this.isLimited(container.textContent!.length)) {
+        return;
+      }
+      const rng = this.getLastRange().deleteContents();
+      const line = dom.ancestor(rng.sc, (node) => dom.isPara(node) || dom.isCell(node)) as HTMLElement | null;
+      const filler = line && dom.isEmpty(line) ? line.querySelector('br') : null;
+      let last = lists.last(rng.insertContents(container))!;
+      if (filler && (filler.previousSibling || filler.nextSibling)) {
+        filler.remove();
+      }
+      // The contents take the place of an empty line.
+      let empty: HTMLElement | null = line;
+      while (empty && this.editable.contains(empty) && !dom.isEditable(empty) && !dom.isCell(empty) && dom.isEmpty(empty)) {
+        const parent: HTMLElement | null = empty.parentElement;
+        empty.remove();
+        empty = parent;
+      }
+      while (last.lastChild && !dom.isBR(last.lastChild)) {
+        last = last.lastChild;
+      }
+      let caret: WrappedRange;
+      if (dom.isText(last)) {
+        // afterCommand() merges texts, and WebKit does not keep the caret then.
+        let offset = last.length;
+        for (let prev = last.previousSibling; dom.isText(prev); prev = prev.previousSibling) {
+          offset += prev.length;
+          last = prev.length ? prev : last;
+        }
+        this.normalizeContent();
+        caret = range.create(last, offset);
+      } else if (last.lastChild) {
+        caret = range.create(last, dom.position(last.lastChild)); // in front of the <br>
+      } else {
+        caret = range.createFromNodeAfter(last);
+      }
+      this.setLastRange(caret.select().scrollIntoView(this.editable));
     });
 
     /**

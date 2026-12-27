@@ -211,6 +211,7 @@ $.summernote = $.extend($.summernote, {
     acceptImageFileTypes: "image/*",
 
     allowClipboardImagePasting: true,
+    cleanPaste: true,
 
     callbacks: {
       onBeforeCommand: null,

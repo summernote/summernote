@@ -1,3 +1,5 @@
+import env from '../core/env';
+import cleanOffice, { cleanPage } from '../core/cleanPaste';
 import type Context from '../Context';
 import type { Settings } from '../types';
 
@@ -34,9 +36,22 @@ export default class Clipboard {
     if (clipboardData && clipboardData.items && clipboardData.items.length) {
       const clipboardFiles = clipboardData.files;
       const clipboardText = clipboardData.getData('Text');
+      const hasImage = clipboardFiles.length > 0 && this.options.allowClipboardImagePasting;
+
+      // onPaste ran before this, and may have pasted in its own way
+      if (this.options.cleanPaste && !(event.originalEvent as ClipboardEvent).defaultPrevented) {
+        const contents = this.clean(clipboardData.getData('text/html'), hasImage);
+        if (contents) {
+          event.preventDefault();
+          if (contents.hasChildNodes()) {
+            this.context.invoke('editor.pasteContents', contents);
+          }
+          return;
+        }
+      }
 
       // paste img file
-      if (clipboardFiles.length > 0 && this.options.allowClipboardImagePasting) {
+      if (hasImage) {
         this.context.invoke('editor.insertImagesOrCallback', clipboardFiles);
         event.preventDefault();
       }
@@ -57,5 +72,26 @@ export default class Clipboard {
     setTimeout(() => {
       this.context.invoke('editor.afterCommand');
     }, 10);
+  }
+
+  /**
+   * @param {String} markup
+   * @param {Boolean} hasImage - whether there is an image to paste instead
+   * @return {HTMLElement|null} contents to insert, or null to go on as if there
+   *   was no markup
+   */
+  clean(markup: string, hasImage: boolean): HTMLElement | null {
+    if (!markup) {
+      return null;
+    }
+    const contents = cleanOffice(markup);
+    if (contents) {
+      // Office applications also offer a picture of what is copied. Use it only
+      // for a picture, which the markup has by a name on the disk of the user.
+      return hasImage && !contents.textContent!.trim() && !contents.querySelector('table, hr') ? null : contents;
+    }
+    // Browsers paste no scripts, but Firefox pastes style sheets, which apply to
+    // the whole page.
+    return env.isFF && !hasImage && /<style/i.test(markup) ? cleanPage(markup) : null;
   }
 }
