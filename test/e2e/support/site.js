@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { jqueryPackage } from '../../support/jquery.js';
 
 export const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -9,7 +10,7 @@ export const root = fileURLToPath(new URL('../../../', import.meta.url));
 export const origin = 'http://localhost';
 
 // Only these directories are reachable from a test page.
-const served = ['dist', 'node_modules/jquery/dist', 'node_modules/bootstrap/dist',
+const served = ['dist', `node_modules/${jqueryPackage}/dist`, 'node_modules/bootstrap/dist',
   'node_modules/bootstrap3/dist', 'node_modules/bootstrap4/dist'];
 
 const contentTypes = {
@@ -34,7 +35,7 @@ function pageHtml({ file, css, js }) {
     '<title>summernote</title>',
     '<link rel="icon" href="data:,">',
     ...[...css, `dist/${file}.css`].map(styleTag),
-    ...['node_modules/jquery/dist/jquery.js', ...js, `dist/${file}.js`].map(scriptTag),
+    ...[`node_modules/${jqueryPackage}/dist/jquery.js`, ...js, `dist/${file}.js`].map(scriptTag),
     '</head>',
     '<body>',
     '<div id="summernote"></div>',
