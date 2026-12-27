@@ -287,8 +287,9 @@ export default class Context {
   createInvokeHandler(namespace: string, value?: unknown): (event: JQuery.TriggeredEvent) => void {
     return (event) => {
       event.preventDefault();
-      const target = event.target as Element | undefined;
-      const holder = target?.closest('[data-value]');
+      const target: Node | null | undefined = event.target; // or the document, or the window
+      const element = target?.nodeType === Node.TEXT_NODE ? target.parentElement : target as Element | null | undefined;
+      const holder = element?.closest?.('[data-value]');
       this.invoke(namespace, value || (holder ? getHost().getData(holder, 'value') : undefined), getHost().wrap(target));
     };
   }

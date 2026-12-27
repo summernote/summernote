@@ -23,7 +23,7 @@ const host: Host = {
     const $targets = wrap(targets);
     if (types === undefined) {
       $targets.off();
-    } else if (handler) {
+    } else if (handler !== undefined) { // `false` is one, too
       $targets.off(types, handler);
     } else {
       $targets.off(types);

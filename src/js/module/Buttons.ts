@@ -1,7 +1,7 @@
 import func from '../core/func';
 import lists from '../core/lists';
 import env from '../core/env';
-import { setAttribute } from '../core/attributes';
+import { addClass, setAttribute } from '../core/attributes';
 import { setStyle, setStyles } from '../core/css';
 import { offsetOf } from '../core/geometry';
 import { appendTo, find, findAll } from '../elements';
@@ -333,7 +333,7 @@ export default class Buttons {
             event.preventDefault();
             // formatBlock takes the class from the target
             const target = document.createElement(tag);
-            target.classList.add(...((item.className || '').match(/\S+/g) || []));
+            addClass(target, item.className);
             this.context.invoke('editor.formatBlock', item.value || tag, getHost().wrap(target));
           },
         }).render();
@@ -904,7 +904,7 @@ export default class Buttons {
   /** Shows the current value on its button, and says it if no tooltip names the button. */
   showCurrent($value: JQuery, name: string, value: string | number = ''): void {
     Array.from($value).forEach((node) => {
-      node.textContent = String(value);
+      node.textContent = value as string; // null empties it
       if (!this.options.tooltip) {
         node.closest('button')?.setAttribute('aria-label', `${name} ${value}`.trim());
       }

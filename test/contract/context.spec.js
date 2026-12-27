@@ -88,6 +88,18 @@ describe('Plugins and their context', () => {
     expect(log, 'after destroy').toEqual(['destroy']);
   });
 
+  it('should keep the handlers of a site when a plugin with `false` as a handler goes', () => {
+    const onMine = vi.fn();
+    $.summernote.plugins.probe = function() {
+      this.events = { 'summernote.mine': false };
+    };
+    $note.summernote();
+    $note.on('summernote.mine', onMine);
+    $note.summernote('reset');
+    $note.trigger('summernote.mine');
+    expect(onMine).toHaveBeenCalledTimes(1);
+  });
+
   it('should leave out a plugin that does not want to run', () => {
     const initialize = vi.fn();
     const onInit = vi.fn();
@@ -154,6 +166,25 @@ describe('Plugins and their context', () => {
     expect(memo.destroy).toHaveBeenCalledTimes(1);
     expect(context.memo('mine')).toBeUndefined();
     expect(context.memo('help.bold')).toBeTypeOf('string');
+  });
+
+  it('createInvokeHandler should work for any target', () => {
+    const run = vi.fn();
+    $.summernote.plugins.probe = function() {
+      this.run = run;
+    };
+    $note.summernote();
+    const context = $note.data('summernote');
+    const text = $('<b data-value="6">text</b>').appendTo('body')[0].firstChild;
+    [document, window, text].forEach((target) => {
+      context.createInvokeHandler('probe.run', 'given')($.Event('mine', { target }));
+      expect(run.mock.lastCall[0]).toBe('given');
+      expectJQuery(run.mock.lastCall[1], [target]);
+    });
+    context.createInvokeHandler('probe.run')($.Event('mine', { target: text }));
+    expect(run.mock.lastCall[0]).toBe(6);
+    context.createInvokeHandler('probe.run')($.Event('mine', { target: document }));
+    expect(run.mock.lastCall[0]).toBeUndefined();
   });
 
   it('createInvokeHandler should pass the value and the jQuery target', () => {

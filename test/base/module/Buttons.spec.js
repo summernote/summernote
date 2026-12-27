@@ -631,4 +631,26 @@ describe('Buttons', () => {
       expect(calls).toEqual([[true, 1, true], [true, 0, false]]);
     });
   });
+
+  describe('what plugins may pass', () => {
+    it('should take several class names of a style as an array', () => {
+      const $note = $('<div><p>text</p></div>').appendTo('body');
+      const context = new Context($note, $.extend({}, $.summernote.options, {
+        styleTags: [{ tag: 'h2', title: 'Title', value: 'h2', className: ['aa', 'bb'] }],
+        toolbar: [['style', ['style.h2']]],
+      }));
+      context.invoke('editor.focus');
+      context.layoutInfo.toolbar.find('button').trigger('click');
+      expect(context.layoutInfo.editable.find('h2').attr('class')).toBe('aa bb');
+      context.destroy();
+    });
+
+    it('should show nothing for null', () => {
+      const $value = $('<span>old</span>');
+      const context = new Context($('<div></div>').appendTo('body'), $.summernote.options);
+      context.invoke('buttons.showCurrent', $value, 'name', null);
+      expect($value.text()).toBe('');
+      context.destroy();
+    });
+  });
 });
