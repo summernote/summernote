@@ -1,0 +1,113 @@
+import { test, expect } from './support/fixtures.js';
+import { createIme } from './support/ime.js';
+import { formatCases, formatWithCSSCases, runFormatCase, textOfFormatCase } from '../support/format-cases.js';
+
+const toolbar = [['font', ['bold', 'italic', 'underline', 'strikethrough', 'fontname', 'fontsize', 'color']], ['insert', ['link']]];
+
+/** Select from a character of the text to another one, whatever the elements. */
+function select(editor, start, end) {
+  return editor.editable.evaluate((root, [start, end]) => {
+    const find = (offset, isEnd) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const { length } = walker.currentNode;
+        if (offset < length || (isEnd && offset === length)) {
+          return [walker.currentNode, offset];
+        }
+        offset -= length;
+      }
+    };
+    root.focus();
+    window.getSelection().setBaseAndExtent(...find(start), ...find(end, end > start));
+  }, [start, end]);
+}
+
+for (const [name, styleWithCSS, cases] of [
+  ['tags', false, formatCases],
+  ['styles', true, formatWithCSSCases],
+]) {
+  test(`writes the same ${name} in every browser`, async({ editor }) => {
+    await editor.open({ options: { styleWithCSS } });
+    const results = await editor.page.evaluate(([source, cases]) => {
+      const run = window.eval(`(${source})`);
+      const { modules } = window.$('#summernote').data('summernote');
+      const root = document.querySelector('.note-editable');
+      return cases.map((args) => run(modules.editor, root, args));
+    }, [runFormatCase.toString(), cases]);
+
+    results.forEach(({ html, text }, idx) => {
+      const [command, value, before, after] = cases[idx];
+      expect.soft(html, `${command}(${value}) on ${before}`).toBe(after);
+      expect.soft(text, `selected by ${command}(${value}) on ${before}`).toBe(textOfFormatCase(cases[idx]));
+    });
+  });
+}
+
+test('the shortcut and the button do the same, with one change event', async({ editor }) => {
+  const html = '<h2>ab</h2><p>cd</p>';
+  const bold = '<h2><b>ab</b></h2><p><b>cd</b></p>';
+  await editor.open({ html, options: { toolbar }, record: ['onChange'] });
+  const count = async() => (await editor.calls('onChange')).length;
+
+  await select(editor, 0, 4);
+  await editor.shortcut('B');
+  await editor.expectHtml(bold);
+  await expect.poll(count).toBe(1);
+  await expect(editor.button('bold')).toHaveClass(/active/);
+
+  await editor.button('bold').click();
+  await editor.expectHtml(html);
+  await expect.poll(count).toBe(2);
+  await expect(editor.button('bold')).not.toHaveClass(/active/);
+
+  await editor.button('bold').click();
+  await editor.expectHtml(bold);
+  await editor.undo();
+  await editor.expectHtml(html);
+});
+
+test('the button shows a format only if all of the selection has it', async({ editor }) => {
+  await editor.open({ html: '<p><b>ab</b>cd</p>', options: { toolbar } });
+  await select(editor, 0, 2);
+  await editor.press('Shift');
+  await expect(editor.button('bold')).toHaveClass(/active/);
+  await editor.press('Shift+ArrowRight');
+  await expect(editor.button('bold')).not.toHaveClass(/active/);
+});
+
+test('a format is kept for the text typed next', async({ editor }) => {
+  await editor.open({ options: { toolbar } });
+  await editor.focus();
+  await editor.type('a');
+  await editor.shortcut('B');
+  await editor.button('italic').click();
+  await expect(editor.button('bold')).toHaveClass(/active/);
+  await editor.type('b');
+  await editor.shortcut('B');
+  await editor.type('c');
+  await expect(editor.editable.locator('b')).toHaveText('b');
+  await expect(editor.editable.locator('i').first()).toHaveText(/^bc?$/);
+  await expect(editor.editable).toHaveText('abc');
+});
+
+test('Hangul is composed in bold', async({ editor, page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the IME is driven over CDP');
+  const ime = await createIme(context, page);
+  await editor.open({ options: { toolbar } });
+  await editor.focus();
+  await editor.type('a');
+  await editor.shortcut('B');
+  await ime.compose('ㅎ', '하', '한');
+  await ime.commit('한');
+  await ime.compose('ㄱ', '그', '글');
+  await ime.commit('글');
+  await editor.expectHtml('<p>a<b>한글</b></p>');
+});
+
+test('the menu of the browser still formats', async({ editor }) => {
+  await editor.open({ html: '<p>ab</p>', options: { toolbar }, record: ['onChange'] });
+  await select(editor, 0, 2);
+  await editor.page.evaluate(() => document.execCommand('bold'));
+  await expect(editor.editable.locator('b, span')).toHaveText('ab');
+  await expect.poll(async() => (await editor.calls('onChange')).length).toBe(1);
+});

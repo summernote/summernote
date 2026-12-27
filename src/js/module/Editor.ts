@@ -9,6 +9,7 @@ import { isForbiddenLink } from '../core/disarm';
 import { readFileAsDataURL, createImage } from '../core/async';
 import History from '../editing/History';
 import Style from '../editing/Style';
+import * as format from '../editing/Format';
 import Typing from '../editing/Typing';
 import Table from '../editing/Table';
 import Bullet from '../editing/Bullet';
@@ -37,7 +38,29 @@ export interface LinkInfo {
   isNewWindow?: boolean;
 }
 
+type FormatCommand = format.ToggleName | `justify${'Left' | 'Center' | 'Right' | 'Full'}` |
+  'removeFormat' | 'foreColor' | 'backColor' | 'formatBlock' | 'unlink';
+
 type HeadingCommand = `formatH${1 | 2 | 3 | 4 | 5 | 6}`;
+
+/** What browsers say about these commands in their input events. */
+const INPUT_TYPES: Record<FormatCommand, string> = {
+  bold: 'formatBold',
+  italic: 'formatItalic',
+  underline: 'formatUnderline',
+  strikethrough: 'formatStrikeThrough',
+  superscript: 'formatSuperscript',
+  subscript: 'formatSubscript',
+  justifyLeft: 'formatJustifyLeft',
+  justifyCenter: 'formatJustifyCenter',
+  justifyRight: 'formatJustifyRight',
+  justifyFull: 'formatJustifyFull',
+  removeFormat: 'formatRemove',
+  foreColor: 'formatFontColor',
+  backColor: 'formatBackColor',
+  formatBlock: '',
+  unlink: '',
+};
 
 const KEY_BOGUS = 'bogus';
 const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -59,6 +82,8 @@ export default class Editor {
   snapshot: ReturnType<History['makeSnapshot']> | null;
   hasKeyShortCut?: boolean;
   filler?: Node | null;
+  /** Whether an input event comes from a command that triggers change itself. */
+  isChangeTriggered?: boolean;
 
   style: Style;
   table: Table;
@@ -144,7 +169,7 @@ export default class Editor {
     this.context.memo('help.insertHorizontalRule', this.lang.help.insertHorizontalRule);
     this.context.memo('help.fontName', (this.lang.help as { fontName?: string }).fontName);
 
-    // native commands(with execCommand), generate function for execCommand
+    // the commands that browsers have as well
     const commands = [
       'bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript',
       'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull',
@@ -155,9 +180,9 @@ export default class Editor {
       (this as Editor)[commands[idx]] = ((sCmd) => {
         return (value?: string) => {
           this.beforeCommand();
-          document.execCommand(sCmd, false, value);
+          this.applyFormat(sCmd, value, false);
           this.setLastRange(); // the command may have replaced its nodes
-          this.afterCommand(true);
+          this.afterCommand(true); // as the input event leads to change
         };
       })(commands[idx]);
       this.context.memo('help.' + commands[idx], (this.lang.help as Partial<Record<string, string>>)[commands[idx]]);
@@ -398,8 +423,8 @@ export default class Editor {
       const foreColor = colorInfo.foreColor;
       const backColor = colorInfo.backColor;
 
-      if (foreColor) { document.execCommand('foreColor', false, foreColor); }
-      if (backColor) { document.execCommand('backColor', false, backColor); }
+      if (foreColor) { this.applyFormat('foreColor', foreColor); }
+      if (backColor) { this.applyFormat('backColor', backColor); }
     });
 
     /**
@@ -408,7 +433,7 @@ export default class Editor {
      * @param {String} colorCode foreground color code
      */
     this.foreColor = this.wrapCommand((colorInfo) => {
-      document.execCommand('foreColor', false, colorInfo);
+      this.applyFormat('foreColor', colorInfo);
     });
 
     /**
@@ -562,9 +587,14 @@ export default class Editor {
       this.$editable.html(dom.html(this.$note) || dom.emptyPara);
     }
 
-    this.$editable.on(env.inputEventName, func.debounce(() => {
+    const triggerChange = func.debounce(() => {
       this.context.triggerEvent('change', this.$editable.html(), this.$editable);
-    }, 10));
+    }, 10);
+    this.$editable.on(env.inputEventName, () => {
+      if (!this.isChangeTriggered) {
+        triggerChange();
+      }
+    });
 
     this.$editable.on('focusin', (event) => {
       this.context.triggerEvent('focusin', event);
@@ -1062,8 +1092,7 @@ export default class Editor {
   }
 
   onFormatBlock(tagName: string, $target?: JQuery) {
-    // [workaround] for MSIE, IE need `<`
-    document.execCommand('FormatBlock', false, env.isMSIE ? '<' + tagName + '>' : tagName);
+    this.applyFormat('formatBlock', tagName);
 
     // support custom class
     if ($target && $target.length) {
@@ -1087,6 +1116,62 @@ export default class Editor {
 
   formatPara() {
     this.formatBlock('P');
+  }
+
+  /**
+   * Run a command on the selection, like document.execCommand
+   *
+   * @param isChangeTriggered - whether the caller triggers change
+   */
+  applyFormat(command: FormatCommand, value?: string, isChangeTriggered = true) {
+    const rng = range.create();
+    if (!rng || !this.editable.contains(rng.sc) || !this.editable.contains(rng.ec)) {
+      return;
+    }
+
+    const isWithCSS = this.options.styleWithCSS;
+    let result: WrappedRange | null;
+    switch (command) {
+      case 'formatBlock':
+        result = format.formatBlock(rng, value!);
+        break;
+      case 'justifyLeft':
+      case 'justifyCenter':
+      case 'justifyRight':
+      case 'justifyFull':
+        result = format.justify(rng, command.slice(7).toLowerCase().replace('full', 'justify') as format.Align);
+        break;
+      default:
+        if (rng.isCollapsed()) {
+          // The browser keeps the format for the text typed next. It also does
+          // so while an input method composes, which we could not do from here.
+          this.isChangeTriggered = isChangeTriggered;
+          document.execCommand(command, false, value);
+          this.isChangeTriggered = false;
+          return;
+        }
+        if (command === 'removeFormat') {
+          result = format.removeFormat(rng);
+        } else if (command === 'foreColor' || command === 'backColor') {
+          result = format.setColor(rng, command, value!, isWithCSS);
+        } else {
+          result = format.toggle(rng, command as format.ToggleName, isWithCSS);
+        }
+    }
+
+    if (result) {
+      format.mergeTexts(result, this.editable).select();
+      this.triggerInput(command, isChangeTriggered);
+    }
+  }
+
+  /**
+   * Tell the page about a command, as a browser does
+   */
+  triggerInput(command: FormatCommand, isChangeTriggered: boolean) {
+    this.isChangeTriggered = isChangeTriggered;
+    this.editable.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: INPUT_TYPES[command] }));
+    this.isChangeTriggered = false;
   }
 
   fontStyling(target: string, value: string | number) {
@@ -1132,7 +1217,8 @@ export default class Editor {
       this.setLastRange();
 
       this.beforeCommand();
-      document.execCommand('unlink');
+      this.setLastRange(format.unlink(anchor).select());
+      this.triggerInput('unlink', true);
       this.afterCommand();
     }
   }
