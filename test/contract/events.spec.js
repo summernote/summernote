@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { dispatchKey, select } from '/test/util';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 import { BROKEN_IMAGE, expectJQuery, expectJQueryEvent } from './util';
 
 // Sites read `$editable.find()`, `event.originalEvent` and the like in these, so

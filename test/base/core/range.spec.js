@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import $ from 'jquery';
-import dom from '@/js/core/dom';
-import range from '@/js/core/range';
+import dom from '@summernote/core/dom';
+import range from '@summernote/core/range';
 
 describe('base:core.range', () => {
   it('should keep the caret in the pasted text when WebKit returns a range on the document', () => {

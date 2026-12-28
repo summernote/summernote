@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import func from '@/js/core/func';
+import func from '@summernote/core/func';
 
 describe('base:core.func', () => {
   describe('eq', () => {
@@ -151,5 +151,12 @@ describe('base:core.func', () => {
       expect(bnd.width).to.be.equal(10);
       expect(bnd.height).to.be.equal(40);
     });
+  });
+
+  it('should merge objects without values that are undefined', () => {
+    const first = { a: 1, b: 2, c: null };
+    expect(func.merge(first, undefined, null, { a: undefined, b: null, d: undefined })).toEqual({ a: 1, b: null, c: null });
+    expect('d' in func.merge(first, { d: undefined })).toBe(false);
+    expect(first.a).toBe(1);
   });
 });

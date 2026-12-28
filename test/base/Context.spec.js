@@ -6,10 +6,10 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import env from '@/js/core/env';
-import Context from '@/js/Context';
+import env from '@summernote/core/env';
+import Context from '@summernote/editor/Context';
 import 'bootstrap';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Context lifecycle', () => {
   it('should be initialized without calling callback', () => {

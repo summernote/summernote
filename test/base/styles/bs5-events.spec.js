@@ -9,7 +9,7 @@ import './global-jquery';
 import 'bootstrap/dist/css/bootstrap.css';
 import * as bootstrap from 'bootstrap';
 import $ from 'jquery';
-import '@/styles/bs5/summernote-bs5';
+import '/packages/summernote/src/styles/bs5/summernote-bs5';
 
 window.bootstrap = bootstrap;
 

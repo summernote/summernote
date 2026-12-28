@@ -17,6 +17,12 @@ importers:
       '@popperjs/core':
         specifier: ^2.9.2
         version: 2.11.8
+      '@summernote/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@summernote/editor':
+        specifier: workspace:*
+        version: link:packages/editor
       '@types/jquery':
         specifier: ^3.5.34
         version: 3.5.34
@@ -80,6 +86,47 @@ importers:
       webfont:
         specifier: ^11.1.1
         version: 11.2.26
+
+  packages/core: {}
+
+  packages/editor:
+    dependencies:
+      '@summernote/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/lang: {}
+
+  packages/plugin-databasic: {}
+
+  packages/plugin-hello: {}
+
+  packages/plugin-specialchars: {}
+
+  packages/summernote:
+    dependencies:
+      '@types/jquery':
+        specifier: '>=3'
+        version: 3.5.34
+    devDependencies:
+      '@summernote/core':
+        specifier: workspace:*
+        version: link:../core
+      '@summernote/editor':
+        specifier: workspace:*
+        version: link:../editor
+      '@summernote/lang':
+        specifier: workspace:*
+        version: link:../lang
+      '@summernote/plugin-databasic':
+        specifier: workspace:*
+        version: link:../plugin-databasic
+      '@summernote/plugin-hello':
+        specifier: workspace:*
+        version: link:../plugin-hello
+      '@summernote/plugin-specialchars':
+        specifier: workspace:*
+        version: link:../plugin-specialchars
 
 packages:
 

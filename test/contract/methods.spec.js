@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { dispatchKey, select } from '/test/util';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 import { BROKEN_IMAGE, IMAGE, expectJQuery, expectJQueryPromise } from './util';
 
 describe('Module methods that take or return jQuery objects', () => {

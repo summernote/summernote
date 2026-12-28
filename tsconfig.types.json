@@ -1,13 +1,14 @@
 {
-  // Writes the published type declarations. scripts/build-all.js runs this.
+  // Writes the published type declarations, from the assembled sources.
+  // scripts/build-all.js runs this.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "rootDir": "src/js",
-    "outDir": "dist/types"
+    "rootDir": "packages/summernote/build/src/js",
+    "outDir": "packages/summernote/build/dist/types"
   },
   "include": [],
-  "files": ["src/js/types.ts"]
+  "files": ["packages/summernote/build/src/js/types.ts"]
 }

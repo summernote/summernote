@@ -6,8 +6,8 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Statusbar', () => {
   let $editable, $codable, $statusbar;
@@ -66,5 +66,34 @@ describe('Statusbar', () => {
     createEditor({ disableResizeEditor: true });
     expect($statusbar.hasClass('locked')).toBe(true);
     expect(dragStatusbar(50)).toBe(0);
+  });
+
+  it('should resize by the position in the window of a scrolled page', () => {
+    createEditor();
+    $('<div style="height: 1000px"></div>').prependTo('body');
+    $('<div style="height: 3000px"></div>').appendTo('body');
+    window.scrollTo(0, 900);
+    const { top } = $editable[0].getBoundingClientRect();
+    mouse('mousedown', $statusbar[0], 0);
+    mouse('mousemove', document.body, top + 24 + 150);
+    expect($editable.height()).toBeCloseTo(150, 0);
+    // the code view is hidden, and so at the top of the page
+    expect($codable.height()).toBeCloseTo(Math.round(top) + 24 + 150 + 900 - 24, 0);
+    window.scrollTo(0, 0);
+  });
+
+  it('should not set a height that is not a number', () => {
+    createEditor();
+    const { height } = $editable[0].style;
+    mouse('mousedown', $statusbar[0], 0);
+    $(document).trigger('mousemove');
+    expect($editable[0].style.height).toBe(height);
+  });
+
+  it('should listen to a mousedown that a site triggers', () => {
+    createEditor();
+    const event = $.Event('mousedown');
+    $statusbar.trigger(event);
+    expect(event.isDefaultPrevented()).toBe(true);
   });
 });

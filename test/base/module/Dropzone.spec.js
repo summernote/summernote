@@ -6,8 +6,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Dropzone', () => {
   let context, $editor, $editable, $dropzone;
@@ -408,5 +408,52 @@ describe('Dropzone', () => {
 
     drag('dragenter', document.body);
     expect($editor.hasClass('dragover'), 'dropzone is shown').toBe(false);
+  });
+
+  it('should count a node once, and give up at the body', () => {
+    createEditor();
+    const $page = $('<p><b></b></p>').appendTo('body');
+    const isShown = () => $editor.hasClass('dragover');
+
+    drag('dragenter', $page[0]);
+    drag('dragenter', $page[0]);
+    drag('dragenter', $page.find('b')[0]);
+    drag('dragleave', $page[0]);
+    expect(isShown()).toBe(true);
+    drag('dragleave', $page.find('b')[0]);
+    expect(isShown()).toBe(false);
+
+    drag('dragenter', $page[0]);
+    drag('dragleave', document.body);
+    expect(isShown()).toBe(false);
+    drag('dragenter', $page[0]);
+    expect(isShown()).toBe(true);
+  });
+
+  it('should cover the editor, but only one that has a size', () => {
+    createEditor();
+    expect($editor.children().first().is($dropzone)).toBe(true);
+    drag('dragenter', document.body);
+    expect($dropzone.width()).toBeCloseTo($editor.width(), 1);
+    expect($dropzone.height()).toBeCloseTo($editor.height(), 1);
+    drag('dragleave', document.body);
+
+    $editor.css({ width: 0 });
+    drag('dragenter', document.body);
+    expect($editor.hasClass('dragover')).toBe(false);
+  });
+
+  it('should keep the browser from opening what is over the dropzone, and drop its data with it', () => {
+    createEditor();
+    const onDragover = vi.fn();
+    $(document).on('dragover', onDragover);
+    expect(drag('dragover', $dropzone[0]).defaultPrevented).toBe(true);
+    $(document).off('dragover', onDragover);
+    expect(onDragover).not.toHaveBeenCalled();
+
+    $dropzone.data('site', 1);
+    context.invoke('dropzone.destroy');
+    expect($dropzone.data('site')).toBeUndefined();
+    expect($dropzone[0].isConnected).toBe(false);
   });
 });

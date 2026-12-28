@@ -2,7 +2,7 @@ import '../styles/global-jquery';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { dispatchKey, select } from '/test/util';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('plugin:specialchars', () => {
   let $note, $editable, $dialog;

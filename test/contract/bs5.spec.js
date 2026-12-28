@@ -4,7 +4,7 @@ import 'bootstrap';
 import describePlugins from './plugins';
 import describeSurface from './surface';
 import describeUi from './ui';
-import '@/styles/bs5/summernote-bs5';
+import '/packages/summernote/src/styles/bs5/summernote-bs5';
 
 // The surface comes first, as the plugins add to it.
 describeSurface('bs5');

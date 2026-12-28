@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import $ from 'jquery';
 import { select } from '/test/util';
-import range from '@/js/core/range';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import range from '@summernote/core/range';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 /** Wait for the selectionchange event, which comes later. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));

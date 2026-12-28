@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
-import Context from '@/js/Context';
-import { stripBlockLinebreaks } from '@/js/jquery/dom';
+import '/packages/summernote/src/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import { stripBlockLinebreaks } from '@summernote/core/serialize';
 
 // What plugins and sites call on `$.summernote`, with jQuery objects.
 describe('$.summernote.dom', () => {
@@ -133,6 +133,12 @@ describe('$.summernote.dom', () => {
     const $box = $('<div style="position: absolute; left: 7px; top: 9px; height: 20px; margin: 3px"></div>').appendTo('body');
     expect(dom.posFromPlaceholder($box[0])).toEqual({ left: 10, top: 12 + 26 });
     expect(dom.posFromPlaceholder($box)).toEqual({ left: 10, top: 12 + 26 });
+  });
+
+  it('should take a selector as a placeholder, and an empty set', () => {
+    expect($.summernote.dom.posFromPlaceholder('body')).toEqual($.summernote.dom.posFromPlaceholder(document.body));
+    expect($.summernote.dom.value($('#none'))).toBeUndefined();
+    expect($.summernote.dom.html($('#none'))).toBeUndefined();
   });
 
   it('should attach and detach handlers', () => {

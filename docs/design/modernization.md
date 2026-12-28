@@ -1,8 +1,13 @@
 # Modernization
 
-Status: In progress. Editing without `execCommand` is done, and `src/js/core` and
-`src/js/editing` work without jQuery, and so do six modules. The other modules,
-`Context` and the styles still use it.
+Status: Done, except for what stays on purpose. Editing works without
+`execCommand`. The core, the modules, `Context` and the UI that the styles share
+work without jQuery. The adapter gives sites what they get from jQuery today.
+
+The sources have moved since: `src/js/core` and `src/js/editing` are in
+`packages/core/src`, `src/styles` is in `packages/summernote/src`, and the other files of
+`src/js` named here are in `packages/editor/src`, except for `settings.ts`. See
+[Monorepo](monorepo.md).
 
 ## Problem
 
@@ -35,9 +40,8 @@ Replace the parts in place, behind the current API, and release as we go.
 
 1. **jQuery-free core.** Move `src/js/core`, then `src/js/editing`, then the
    modules to plain DOM APIs. Imports only go one way (core, editing, module),
-   so each layer can be finished before the next. The first two are done, and
-   ESLint keeps them so. The modules are done in part, see "The modules".
-   `Context` and the UI are not.
+   so each layer can be finished before the next. Done, and `pnpm lint` keeps it
+   so. See "The host" for how the modules and the UI get jQuery objects.
 2. **jQuery adapter.** `$().summernote()` stays as a thin layer over the core. It
    keeps passing jQuery objects where callbacks, events and plugins get them
    today. See "The adapter".
@@ -76,23 +80,25 @@ These still use `execCommand`, each for a reason:
 ### The adapter
 
 `src/js/jquery` holds what the public API needs jQuery for. It imports only the
-core. The core and `src/js/editing` never import it or name a type of jQuery, and
+core and `src/js/host.ts`. The core and `src/js/editing` never import it or name a type of jQuery, and
 get what they need from outside.
 
 | File | What it is for |
 | --- | --- |
-| `dom.ts` | `$.summernote.dom`: the core helpers, and `value`, `html`, `attachEvents`, `detachEvents` and `posFromPlaceholder`, which take jQuery objects or measure with it |
+| `dom.ts` | `$.summernote.dom`: the core helpers, and `value`, `html`, `attachEvents`, `detachEvents` and `posFromPlaceholder`, which take jQuery objects |
 | `async.ts` | `insertImage()` returns a promise of jQuery, with `.fail()` and `.done()` |
 | `accessibleName.ts` | Names the editing area after `$note` |
 | `disarm.ts` | Gives `core/disarm.ts` the parser of `.html()`. The check has to read markup like what renders it, so this stays while anything here or on a site uses `.html()` |
 | `events.ts` | Triggers an event for listeners of jQuery and of the browser, see "Events" |
+| `host.ts` | What `Context`, the modules and the UI get, see "The host" |
 | `release.ts` | Drops handlers and data of nodes that are removed for good, as `.remove()` does and the browser does not |
 
 What to know when more code moves:
 
 - `$.summernote.dom` is the object of the core, not a copy. Sites change it, for
   example `$.summernote.dom.emptyPara = '<div><br></div>'`, and commands have to
-  notice.
+  notice. The five functions that `dom.ts` adds are only for sites: the editor
+  calls `core/serialize.ts` and `core/geometry.ts` itself.
 - `dom.isEditable`, `dom.isControlSizing` and `range.scrollIntoView` take jQuery
   objects too. They unwrap them without needing jQuery.
 - `.html('<tr>')` keeps the row, but `innerHTML` of a `<div>` drops it. Use
@@ -101,7 +107,8 @@ What to know when more code moves:
   so the text in a `<noscript>` becomes elements, and there is no quirks mode.
 - `.html()` runs the scripts of an element that is in the page. `innerHTML` and
   `parseMarkup()` do not, which is safer. Undo did it in rare cases up to
-  v0.10.1. `codeview` and `editor.code` still use `.html()`.
+  v0.10.1. The contents that
+  sites give still go through `.html()`, see "The host".
 - `.css()` adds `px` to numbers and works on detached nodes. `core/css.ts` does
   both.
 
@@ -150,30 +157,46 @@ filter. The rules, which `test/contract/events.spec.js` checks:
 The `events` of modules are still bound with jQuery, on purpose: sites call
 `$note.trigger('summernote.change')`, and a textarea takes the contents then.
 
-### The modules
+### The host
 
-`AutoLink`, `AutoReplace`, `AutoSync`, `CellSelection`, `Clipboard` and
-`TableCaret` do not import jQuery, and ESLint keeps them so. They still get jQuery
-objects from `layoutInfo` and events of jQuery from `Context`, and `Clipboard` and
-`CellSelection` bind to the editable with them.
+Sites see more of the modules than their methods. These have to stay as they are:
 
-The others keep it for what sites can see, so replacing calls inside of them would
-be a risk without getting rid of the import:
+| What | Why |
+| --- | --- |
+| Listeners on the note, the editable, the code view, the window, buttons and dialogs | Sites call `.trigger('input')` on the editable or `$(window).trigger('resize')`. `addEventListener()` does not hear that |
+| `.trigger('focus')` | It calls the handlers of jQuery even if the element has the focus already, so `summernote.focus` is triggered. `focus()` does nothing then |
+| Fields such as `$popover`, `$dialog` and `$dropzone`, arguments of callbacks, and all of `$.summernote.ui` | They are jQuery objects, also empty ones |
+| `.data()` | Sites read `$('.note-codable').data('cmEditor')`. `"5"` becomes `5` for a button |
+| `.html()` and `.append()` of what a site gave | They take markup, nodes, arrays and jQuery objects, and run scripts |
+| Promises of dialogs and `insertImage()` | `.fail()` and `.done()` |
+| Selectors that sites give | They may have what only jQuery knows, such as `:visible` |
+| `$.summernote` and copies of the options | Sites change the first, and `$.extend()` decides what a copy shares |
+| Showing and hiding the note, the toolbar, an image and the dialogs of Lite | `.show()` brings back what `.hide()` of a site has saved |
+| Checking the source in the code view | The check has to read markup like `.html()` |
 
-| What | Where | Why it stays |
-| --- | --- | --- |
-| Listeners on the note, the editable, the code view and the window | `Context`, `Editor`, `Codeview`, `Fullscreen`, `Toolbar` | Sites call `.trigger('input')` on the editable or `$(window).trigger('resize')`. `addEventListener()` does not hear that. `test/contract/events.spec.js` checks it, and fails for `Fullscreen` with a native listener |
-| `.trigger('focus')` | `Editor`, `Codeview` | It calls the handlers of jQuery even if the element has the focus already, so `summernote.focus` is triggered. `focus()` does nothing then |
-| Fields with jQuery objects | `$dropzone`, `$handle`, `$placeholder`, `$window`, `$document` | Reachable by `context.modules`, and jQuery is what creates them |
-| `.data()` | `cmEditor` on the code view, `target` and `ratio` for images | Sites read `$('.note-codable').data('cmEditor')`. The image popover and `resizeTo()` take jQuery objects |
-| Arguments of callbacks | `Editor`: `media.delete`, `onApplyCustomStyle`, `insertImage()` | They are jQuery objects, also empty ones |
-| Calls on nothing | `Editor`: `resize()`, `floatMe()`, `removeMedia()` | Without a target, jQuery does nothing where the DOM throws. `attr('href', undefined)` leaves the link alone if `onCreateLink` returns nothing |
-| `.height()`, `.width()` | `Statusbar`, `Dropzone`, `Codeview`, `Fullscreen` | They leave out padding and borders, and measure hidden elements |
-| `$.extend(true, ...)`, `.data('value')` | `Context` | How options are copied and `"5"` becomes `5` for a button |
+`src/js/host.ts` names just that, and `src/js/jquery/host.ts` implements it with
+jQuery. `settings.ts` connects the two. `Context`, the modules and the components
+of the UI do not know the library: they wrap an element when a site gets it, and take
+the elements out of what a site gives. Rules for code there:
 
-So the next step is not one module after the other. It is to create these objects
-in the adapter and hand them in, once the UI of the styles does not return jQuery
-objects any more. The dialogs and popovers wait for the same.
+- Work on elements. Use the host only for what is in the table.
+- Do not call methods of jQuery objects. `pnpm lint` runs
+  `scripts/check-jquery.js`, which finds the calls by their types, and in untyped objects only the
+  usual names.
+- A set can be empty or have several elements, for example if `container` matches
+  several. `src/js/elements.ts` has what the popovers and dialogs need for that.
+- `core/geometry.ts` and `core/css.ts` measure, resize, show and hide like jQuery.
+  Their specs compare them with it.
+
+The entry files of the styles and `src/styles/shared/bootstrap.ts` still use jQuery:
+to register the style, and for the plugins of Bootstrap 3 and 4, which are plugins
+of jQuery.
+
+### Without jQuery
+
+A build without jQuery is not planned. It would need a second host and an entry file
+that does not add `$.fn.summernote`. The types would have to change as well, as they
+say `JQuery` for what the host wraps.
 
 ### Order
 
@@ -186,9 +209,9 @@ objects any more. The dialogs and popovers wait for the same.
    paste and shortcuts in place first. Done, see "Editing in place".
 4. Take jQuery out of the core and of `src/js/editing`. Done, together with
    [one definition of blocks](block-rules.md).
-5. Bridge the events, which is done, and take jQuery out of the modules that only
-   use it inside, see "The modules". The others and `Context` follow step 6.
-6. Take it out of the UI of the styles. Bootstrap 3 and 4 need it themselves.
+5. Bridge the events. Done.
+6. Take jQuery out of the UI of the styles, the modules and `Context`. Done at
+   once, as they pass jQuery objects to each other. See "The host".
 
 ### Risks
 

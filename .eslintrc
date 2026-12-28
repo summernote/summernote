@@ -1,4 +1,7 @@
 {
+  "root": true,
+  // the assembled package, with copies of the sources
+  "ignorePatterns": ["packages/*/build"],
   "extends": "eslint:recommended",
   "plugins": [
     "chai-friendly"
@@ -34,13 +37,39 @@
         "@typescript-eslint/ban-ts-comment": "error"
       }
     },
-    // Layers: core <- editing <- module, and no style imports from src/js.
-    // What needs jQuery to work on the core is in src/js/jquery, between the
-    // core and the modules.
+    // Layers: core <- editing <- editor and its modules <- styles, which are in
+    // packages/summernote. A pattern without a slash matches that name anywhere
+    // in a path, so it finds `@summernote/editor/host` as well as a relative
+    // path that leaves the package.
+    // jQuery is only in packages/editor/src/jquery and in the entry files, which
+    // are listed below. The others get what they need of it from
+    // packages/editor/src/host.ts. For calls on jQuery objects, which this can
+    // not tell from others, there is scripts/check-jquery.js.
     // Only the last matching override applies to a file, so each layer
     // repeats the restrictions of the ones above it.
     {
-      "files": ["src/js/**/*.ts"],
+      "files": ["packages/*/src/**/*.ts"],
+      "excludedFiles": [
+        "packages/editor/src/jquery/**",
+        "packages/editor/src/types.ts",
+        "packages/summernote/src/js/{settings,summernote,summernote-en-US}.ts",
+        "packages/summernote/src/styles/{bs3,bs4,bs5,lite}/summernote-{bs3,bs4,bs5,lite}.ts",
+        "packages/summernote/src/styles/shared/bootstrap.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["**/styles"], "message": "Only an entry file of a style imports styles."},
+          {"group": ["jquery", "**/jquery/*"], "message": "Only packages/editor/src/jquery and the entry files use jQuery. See packages/editor/src/host.ts."}
+        ]}],
+        "no-restricted-globals": ["error", "$", "jQuery", "JQueryStatic"],
+        "no-restricted-properties": ["error",
+          {"object": "window", "property": "$"},
+          {"object": "window", "property": "jQuery"}
+        ]
+      }
+    },
+    {
+      "files": ["packages/summernote/src/js/{settings,summernote,summernote-en-US}.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
           {"group": ["**/styles"], "message": "src/js must not import src/styles."}
@@ -48,59 +77,56 @@
       }
     },
     {
-      "files": ["src/js/jquery/**/*.ts"],
+      "files": ["packages/editor/src/**/*.ts"],
+      "excludedFiles": ["packages/editor/src/jquery/**", "packages/editor/src/types.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
-          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["**/editing", "**/module"], "message": "src/js/jquery must not import src/js/editing or src/js/module."}
+          {"group": ["summernote", "**/styles"], "message": "packages/editor must not import packages/summernote."},
+          {"group": ["jquery", "**/jquery/*"], "message": "Only packages/editor/src/jquery and the entry files use jQuery. See packages/editor/src/host.ts."}
         ]}]
       }
     },
     {
-      "files": ["src/js/editing/**/*.ts"],
+      "files": ["packages/editor/src/types.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
-          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["**/module"], "message": "src/js/editing must not import src/js/module."},
-          {"group": ["jquery"], "message": "src/js/editing works without jQuery. See docs/design/modernization.md."}
+          {"group": ["summernote", "**/styles"], "message": "packages/editor must not import packages/summernote."}
         ]}]
       }
     },
     {
-      "files": ["src/js/core/**/*.ts"],
+      "files": ["packages/editor/src/jquery/**/*.ts"],
       "rules": {
         "no-restricted-imports": ["error", {"patterns": [
-          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["**/editing", "**/module"], "message": "src/js/core must not import src/js/editing or src/js/module."},
-          {"group": ["jquery"], "message": "src/js/core works without jQuery. See docs/design/modernization.md."}
+          {"group": ["summernote", "**/styles"], "message": "packages/editor must not import packages/summernote."},
+          {"group": ["**/editing", "**/module", "**/Context", "**/elements", "**/renderer"], "message": "packages/editor/src/jquery imports only @summernote/core, host.ts and types.ts."}
         ]}]
       }
     },
     {
-      "files": ["src/js/core/**/*.ts", "src/js/editing/**/*.ts"],
+      "files": ["packages/core/src/editing/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["editor", "summernote", "**/module", "**/styles"], "message": "packages/core must not import other packages."},
+          {"group": ["jquery", "**/jquery/*", "**/host"], "message": "packages/core works without jQuery. See docs/design/modernization.md."}
+        ]}]
+      }
+    },
+    {
+      "files": ["packages/core/src/core/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["editor", "summernote", "**/module", "**/styles"], "message": "packages/core must not import other packages."},
+          {"group": ["**/editing"], "message": "src/core must not import src/editing."},
+          {"group": ["jquery", "**/jquery/*", "**/host"], "message": "packages/core works without jQuery. See docs/design/modernization.md."}
+        ]}]
+      }
+    },
+    {
+      "files": ["packages/core/src/**/*.ts"],
       "rules": {
         // these also find the types
-        "no-restricted-globals": ["error", "$", "jQuery", "JQuery", "JQueryStatic", "JQueryEventObject"],
-        "no-restricted-properties": ["error",
-          {"object": "window", "property": "$"},
-          {"object": "window", "property": "jQuery"}
-        ]
-      }
-    },
-    // These modules use the jQuery objects of layoutInfo and get events of
-    // jQuery, but need no jQuery themselves. The types stay for that reason.
-    {
-      "files": ["src/js/module/{AutoLink,AutoReplace,AutoSync,CellSelection,Clipboard,TableCaret}.ts"],
-      "rules": {
-        "no-restricted-imports": ["error", {"patterns": [
-          {"group": ["**/styles"], "message": "src/js must not import src/styles."},
-          {"group": ["jquery"], "message": "This module works without jQuery. See docs/design/modernization.md."}
-        ]}],
-        "no-restricted-globals": ["error", "$", "jQuery", "JQueryStatic"],
-        "no-restricted-properties": ["error",
-          {"object": "window", "property": "$"},
-          {"object": "window", "property": "jQuery"}
-        ]
+        "no-restricted-globals": ["error", "$", "jQuery", "JQuery", "JQueryStatic", "JQueryEventObject"]
       }
     }
   ],

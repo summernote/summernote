@@ -1,0 +1,14 @@
+# scripts/assemble-package.js copies this to build/, which is what is published.
+# Publish only what is listed here. Everything else stays out without having to
+# be named.
+# scripts/check-package.js verifies the result.
+/*
+!/dist
+!/src
+!/CHANGES.md
+!/LICENSE
+!/README.md
+
+# attached to the GitHub release instead
+/dist/*.zip
+.DS_Store

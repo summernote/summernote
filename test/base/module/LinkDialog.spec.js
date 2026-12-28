@@ -6,10 +6,10 @@
 
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import range from '@/js/core/range';
-import Context from '@/js/Context';
-import LinkDialog from '@/js/module/LinkDialog';
-import '@/styles/lite/summernote-lite';
+import range from '@summernote/core/range';
+import Context from '@summernote/editor/Context';
+import LinkDialog from '@summernote/editor/module/LinkDialog';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('LinkDialog', () => {
   var context, dialog, $editable;

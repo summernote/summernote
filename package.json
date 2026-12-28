@@ -1,22 +1,11 @@
 {
-  "name": "summernote",
-  "description": "Super simple WYSIWYG editor",
-  "version": "0.10.2",
+  "name": "summernote-monorepo",
+  "private": true,
   "license": "MIT",
-  "keywords": [
-    "editor",
-    "WYSIWYG"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/summernote/summernote.git"
   },
-  "author": {
-    "name": "hackerwins",
-    "email": "susukang98@gmail.com"
-  },
-  "main": "dist/summernote.js",
-  "types": "dist/summernote.d.ts",
   "type": "module",
   "packageManager": "pnpm@10.34.10",
   "scripts": {
@@ -24,7 +13,7 @@
     "prebuild": "node ./scripts/build-fonts.js",
     "build": "node ./scripts/build-all.js",
     "buildall": "pnpm build",
-    "lint": "eslint --ext .js,.ts src public/plugin public/lang test scripts",
+    "lint": "eslint --ext .js,.ts packages test scripts && node ./scripts/check-jquery.js",
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -32,20 +21,15 @@
     "test:e2e": "playwright test",
     "test:e2e:jquery4": "JQUERY=4 playwright test",
     "check:package": "node ./scripts/check-package.js",
+    "compare:package": "node ./scripts/compare-package.js",
     "verify": "pnpm lint && pnpm typecheck && pnpm test",
     "verify:full": "pnpm verify && pnpm build && pnpm check:package && pnpm test:e2e"
-  },
-  "peerDependencies": {
-    "@types/jquery": ">=3"
-  },
-  "peerDependenciesMeta": {
-    "@types/jquery": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@popperjs/core": "^2.9.2",
+    "@summernote/core": "workspace:*",
+    "@summernote/editor": "workspace:*",
     "@types/jquery": "^3.5.34",
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",

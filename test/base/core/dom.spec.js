@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import $ from 'jquery';
-import dom from '@/js/core/dom';
-import func from '@/js/core/func';
+import dom from '@summernote/core/dom';
+import func from '@summernote/core/func';
 
 describe('base:core.dom', () => {
   describe('ancestor', () => {

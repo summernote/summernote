@@ -16,6 +16,8 @@ import vm from 'vm';
 import { fileURLToPath } from 'url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const packagesDir = path.join(root, 'packages');
+const buildDir = path.join(packagesDir, 'summernote/build');
 
 // Published basename => value of `$.summernote.interface`. These names are
 // written out rather than taken from the build, so that a change in the build
@@ -52,11 +54,14 @@ function cleanEnv() {
 }
 
 function pack(destination) {
+  // else the message would say that npm is not there
+  if (!fs.existsSync(buildDir)) throw new Error('packages/summernote/build is missing');
+
   const windows = process.platform === 'win32';
   const output = execFileSync(
     'npm',
     ['pack', '--json', '--ignore-scripts', '--pack-destination', windows ? `"${destination}"` : destination],
-    { cwd: root, env: cleanEnv(), encoding: 'utf-8', shell: windows, stdio: ['ignore', 'pipe', 'inherit'] }
+    { cwd: buildDir, env: cleanEnv(), encoding: 'utf-8', shell: windows, stdio: ['ignore', 'pipe', 'inherit'] }
   );
   return path.join(destination, JSON.parse(output)[0].filename);
 }
@@ -267,6 +272,11 @@ function checkFileList(files, packageDir, languages, plugins) {
 }
 
 function checkContents(files, read, version) {
+  // the packages of the workspace are not on npm
+  for (const file of files) {
+    if (read(file).includes('@summernote/')) report(`${file}: refers to an internal package (@summernote/)`);
+  }
+
   for (const file of files.filter(name => /^dist\/(lang\/)?[^/]+\.(js|css)$/.test(name))) {
     const code = read(file);
 
@@ -398,11 +408,16 @@ function checkPackage(tarball, tempDir) {
   const read = (file) => fs.readFileSync(path.join(packageDir, file), 'utf-8');
 
   const { main, types, version } = JSON.parse(read('package.json'));
-  const languages = fs.readdirSync(path.join(root, 'public/lang'))
+  const languages = fs.readdirSync(path.join(packagesDir, 'lang/src'))
     .filter(name => name.endsWith('.js'))
     .map(name => name.replace(/\.js$/, ''))
-    .concat('summernote-en-US'); // built from src/js
-  const plugins = listFiles(path.join(root, 'public/plugin')).map(name => `dist/plugin/${name}`);
+    .concat('summernote-en-US'); // part of packages/summernote
+  // From the directories, not from the list that the build uses, so that a plugin
+  // that is missing there is noticed.
+  const plugins = fs.readdirSync(packagesDir)
+    .filter(name => name.startsWith('plugin-'))
+    .flatMap(name => listFiles(path.join(packagesDir, name, 'src'))
+      .map(file => `dist/plugin/${name.replace('plugin-', '')}/${file}`));
 
   checkFileList(files, packageDir, languages, plugins);
   checkContents(files, read, version);
