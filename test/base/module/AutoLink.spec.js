@@ -70,6 +70,20 @@ describe('AutoLink', () => {
   });
 
   it.each([
+    ['https://telegram.org/faq', 'telegram.org'],
+    ['http://techcrunch.com', 'techcrunch.com'],
+    ['https://mailtrap.io', 'mailtrap.io'],
+    ['https://xmpp.org/about', 'xmpp.org'],
+    ['ftp://ftp.summernote.org/pub', 'ftp.summernote.org'],
+    ['www.telegram.org/faq', 'telegram.org'],
+    ['mailto:hello@summernote.org', 'hello@summernote.org'],
+    ['tel:123456', '123456'],
+  ])('should show only the domain of %s', (url, text) => {
+    typeAfter(url, 'SPACE', { options: { showDomainOnlyForAutolink: true } });
+    expect($editable.find('a').text()).toBe(text);
+  });
+
+  it.each([
     [{ linkAddNoReferrer: true }, 'noreferrer'],
     [{ linkAddNoOpener: true }, 'noopener'],
     [{ linkAddNoReferrer: true, linkAddNoOpener: true }, 'noreferrer noopener'],

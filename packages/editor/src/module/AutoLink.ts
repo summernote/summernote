@@ -55,7 +55,7 @@ export default class AutoLink {
         return;
       }
       const urlText = this.options.showDomainOnlyForAutolink ?
-        keyword.replace(/^(?:https?:\/\/)?(?:tel?:?)?(?:mailto?:?)?(?:xmpp?:?)?(?:www\.)?/i, '').split('/')[0]
+        keyword.replace(/^(?:[a-z][a-z0-9+.-]*:\/\/|tel:|mailto:|xmpp:)?(?:www\.)?/i, '').split('/')[0]
         : keyword;
       const node = document.createElement('a');
       node.textContent = urlText;
