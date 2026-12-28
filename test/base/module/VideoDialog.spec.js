@@ -45,11 +45,11 @@ describe('VideoDialog', () => {
       // v.qq.com
       expectUrl(
         'http://v.qq.com/cover/6/640ewqy2v071ppd.html?vid=f0196y2b2cx',
-        '//v.qq.com/txp/iframe/player.html?vid=f0196y2b2cx&amp;auto=0',
+        '//v.qq.com/txp/iframe/player.html?vid=f0196y2b2cx&auto=0',
       );
       expectUrl(
         'http://v.qq.com/x/page/p0330y279lm.html',
-        '//v.qq.com/txp/iframe/player.html?vid=p0330y279lm&amp;auto=0',
+        '//v.qq.com/txp/iframe/player.html?vid=p0330y279lm&auto=0',
       );
       // Facebook
       expectUrl(
@@ -68,6 +68,25 @@ describe('VideoDialog', () => {
       expect(src(watch + '?start=5&stop=18&loop=1&autoplay=0&muted=1'))
         .to.equal(embed + '?start=5&stop=18&loop=1&autoplay=0&muted=1');
       expect(src(watch + '?muted=1&stop=18')).to.equal(embed + '?stop=18&muted=1');
+    });
+
+    it('should keep the hash of an unlisted Vimeo video', () => {
+      const src = (url) => $video.createVideoNode(url).getAttribute('src');
+      const embed = '//player.vimeo.com/video/123456789';
+
+      expect(src('https://vimeo.com/123456789/0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://vimeo.com/123456789/0a1b2c3d4e?share=copy')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://player.vimeo.com/video/123456789?h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://player.vimeo.com/video/123456789/?h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://player.vimeo.com/video/123456789?title=0&h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+
+      expect(src('https://player.vimeo.com/video/123456789?h=0a1b2c3d4e#t=10s&h=1')).to.equal(embed + '?h=0a1b2c3d4e');
+
+      expect(src('https://vimeo.com/123456789')).to.equal(embed);
+      expect(src('https://vimeo.com/123456789?share=copy#t=10s&h=1')).to.equal(embed);
+      expect(src('https://vimeo.com/channels/staffpicks/123456789')).to.equal(embed);
+      expect(src('https://vimeo.com/123456789?share=copy')).to.equal(embed);
+      expect(src('https://vimeo.com/123456789/settings')).to.equal(embed);
     });
 
     it('should be embedded start parameter when insert YouTube video with t', () => {

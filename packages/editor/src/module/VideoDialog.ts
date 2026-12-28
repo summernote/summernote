@@ -83,7 +83,8 @@ export default class VideoDialog {
     const vRegExp = /\/\/vine\.co\/v\/([a-zA-Z0-9]+)/;
     const vMatch = url.match(vRegExp);
 
-    const vimRegExp = /\/\/(player\.)?vimeo\.com\/([a-z]*\/)*(\d+)[?]?.*/;
+    // an unlisted video has a hash, as in `vimeo.com/1/0a1b2c` or `player.vimeo.com/video/1?h=0a1b2c`
+    const vimRegExp = /\/\/(player\.)?vimeo\.com\/([a-z]*\/)*(\d+)(?:(?:\/|\/?\?(?:[^#]*&)?h=)([\da-f]+)\b)?.*/;
     const vimMatch = url.match(vimRegExp);
 
     const dmRegExp = /.+dailymotion.com\/(video|hub)\/([^_]+)[^#]*(#video=([^_&]+))?/;
@@ -160,7 +161,7 @@ export default class VideoDialog {
     } else if (vimMatch && vimMatch[3].length) {
       video = createVideo('<iframe webkitallowfullscreen mozallowfullscreen allowfullscreen>', {
         frameborder: '0',
-        src: '//player.vimeo.com/video/' + vimMatch[3],
+        src: '//player.vimeo.com/video/' + vimMatch[3] + (vimMatch[4] ? '?h=' + vimMatch[4] : ''),
         width: '640',
         height: '360',
       });
@@ -195,7 +196,7 @@ export default class VideoDialog {
         frameborder: '0',
         height: '310',
         width: '500',
-        src: 'https://v.qq.com/txp/iframe/player.html?vid=' + vid + '&amp;auto=0',
+        src: 'https://v.qq.com/txp/iframe/player.html?vid=' + vid + '&auto=0',
       });
     } else if (mp4Match || oggMatch || webmMatch) {
       video = createVideo('<video controls>', {
