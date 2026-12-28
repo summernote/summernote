@@ -80,7 +80,10 @@ describe('VideoDialog', () => {
       expect(src('https://player.vimeo.com/video/123456789/?h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
       expect(src('https://player.vimeo.com/video/123456789?title=0&h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
 
+      expect(src('https://player.vimeo.com/video/123456789?h=0a1b2c3d4e#t=10s&h=1')).to.equal(embed + '?h=0a1b2c3d4e');
+
       expect(src('https://vimeo.com/123456789')).to.equal(embed);
+      expect(src('https://vimeo.com/123456789?share=copy#t=10s&h=1')).to.equal(embed);
       expect(src('https://vimeo.com/channels/staffpicks/123456789')).to.equal(embed);
       expect(src('https://vimeo.com/123456789?share=copy')).to.equal(embed);
       expect(src('https://vimeo.com/123456789/settings')).to.equal(embed);

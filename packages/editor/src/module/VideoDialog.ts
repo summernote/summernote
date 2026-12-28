@@ -84,7 +84,7 @@ export default class VideoDialog {
     const vMatch = url.match(vRegExp);
 
     // an unlisted video has a hash, as in `vimeo.com/1/0a1b2c` or `player.vimeo.com/video/1?h=0a1b2c`
-    const vimRegExp = /\/\/(player\.)?vimeo\.com\/([a-z]*\/)*(\d+)(?:(?:\/|\/?\?(?:.*&)?h=)([\da-f]+)\b)?.*/;
+    const vimRegExp = /\/\/(player\.)?vimeo\.com\/([a-z]*\/)*(\d+)(?:(?:\/|\/?\?(?:[^#]*&)?h=)([\da-f]+)\b)?.*/;
     const vimMatch = url.match(vimRegExp);
 
     const dmRegExp = /.+dailymotion.com\/(video|hub)\/([^_]+)[^#]*(#video=([^_&]+))?/;
