@@ -202,7 +202,9 @@ Git follows the renames in open pull requests, but not for files that they add.
 ### Adding a plugin
 
 Add `packages/plugin-<name>` with a `package.json` and `src/summernote-ext-<name>.js`, and
-list it in the `devDependencies` of `packages/summernote`. The build publishes the plugins
+list it in the `devDependencies` of `packages/summernote`. Run `pnpm install` and commit
+the lock file as well. Everything in `src` is published, so specs go to `test` next to
+it. The build publishes the plugins
 in that list as `dist/plugin/<name>`. A new file there is public API from then on,
 so it needs the same care as a new option.
 
