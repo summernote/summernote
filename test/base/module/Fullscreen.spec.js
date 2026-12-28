@@ -76,6 +76,16 @@ describe('Fullscreen', () => {
       editor.parent().remove();
     });
 
+    it('should keep the fullscreen height when leaving code view', () => {
+      fullscreen.toggle();
+      context.invoke('codeview.activate');
+      fullscreen.resizeTo({ h: 300 });
+      context.invoke('codeview.deactivate');
+      const height = editable[0].style.height;
+      fullscreen.toggle();
+      expect(height).to.equal('300px');
+    });
+
     [
       ['height', 'padding: 10px; border: 1px solid'],
       ['height of a border box', 'box-sizing: border-box; padding: 10px; border: 1px solid'],
