@@ -1,6 +1,6 @@
 # Monorepo
 
-Status: Proposed
+Status: Done
 
 ## Problem
 
@@ -24,7 +24,6 @@ name from npm and CDNs, so nothing about it may change.
 - A plugin can be added, changed and tested in the same pull request as the
   editor.
 - npm gets one package, `summernote`, and its users notice nothing.
-- Every step can be merged and released on its own.
 
 ### Non-Goals
 
@@ -75,7 +74,7 @@ summernote/                    private root: tooling, tests, examples, docs
 | Package | Depends on | Notes |
 | --- | --- | --- |
 | `core` | nothing | No jQuery, as today |
-| `editor` | `core` | Includes `src/js/jquery`, because the public types refer to it |
+| `editor` | `core` | Includes `src/jquery`, because the public types refer to it |
 | `summernote` | `core`, `editor`, `lang`, the plugins | Puts the parts together: registers `$.fn.summernote`, the options and the styles |
 | `lang`, `plugin-*` | nothing | Plain scripts that use the global `jQuery` |
 
@@ -111,8 +110,8 @@ tests, the type check or the dev server.
 `@summernote/editor/Context`, and the alias `@` goes away. Dependencies are
 declared as `workspace:*`. Tools and test libraries stay in the root.
 
-`core` and `editing` import `Context` and `Settings` today, in four files and only as
-types. They get small interfaces of their own in `packages/core/src/core/types.ts`, with
+`core` and `editing` imported `Context` and `Settings` before, in four files and only as
+types. They have small interfaces of their own in `packages/core/src/core/types.ts`, with
 just what they read: `layoutInfo.editable`, `historyLimit`, `blockquoteBreakingLevel`,
 `tableClassName` and the options of the code view filter. `Context` and
 `Settings` fit them by structure.
@@ -184,30 +183,21 @@ may have its specs in its own directory, and `vitest.config.js` collects both.
 
 ### Steps
 
-Each step is one pull request that leaves `main` ready for a release.
+Everything lands in one pull request, in commits that move files without editing
+them where that is possible. `scripts/compare-package.js` compares the package
+with the one of the commit before: the list of files, then their contents without
+the date in the banners. The scripts and styles in `dist` have to be identical.
+Only these may differ:
 
-1. **Compare packages.** Add `scripts/compare-package.js`, which compares two tarballs:
-   the list of files, then their contents without the date in the banners. Build
-   `main` twice to see that the build gives the same result each time.
-2. **Move everything.** The root becomes private, and all sources go to
-   `packages/summernote`. Add the assembly, and adapt the scripts, hooks, ESLint, CI,
-   examples and documents.
-3. **Languages and plugins.** Move them out of `public`. The dev server and the unit
-   tests serve plugins and fonts from the new places, at the same URLs.
-4. **Core.** Add the interfaces that `core` needs, then move it.
-5. **Editor.** Move the rest, and remove the alias `@`.
+- `package.json`, without `private`, `scripts` and `devDependencies`
+- import paths in `src/styles`
+- types in `src/js/{core,editing}` and the new `src/js/core/types.ts`, and with them
+  `dist/types`
+- the source maps of the bundles, which contain these sources
+- the source maps of the languages, which named `public/lang` and now name
+  `packages/lang/src`. Neither is in the package, but the maps contain the source
 
-Steps 2 to 5 compare their package with the one of the commit before. The scripts and
-styles in `dist` have to be identical. Only these may differ:
-
-| Step | May differ |
-| --- | --- |
-| 2 | `package.json`, import paths in `src/styles`, and the source maps of the bundles, which contain these sources |
-| 3 | The source maps of the languages, which name `public/lang` today and `packages/lang/src` then. Neither is in the package, but the maps contain the source |
-| 4 | Types in `src/js/{core,editing}`, their source maps, and `dist/types` |
-
-Open pull requests should be merged or closed before step 2. Git follows the
-renames, but not for files that a pull request adds.
+Git follows the renames in open pull requests, but not for files that they add.
 
 ### Adding a plugin
 
@@ -220,18 +210,17 @@ so it needs the same care as a new option.
 
 | Risk | Mitigation |
 | --- | --- |
-| The published package changes unnoticed | Compare the tarballs in every step. `check:package` and the e2e tests run on the assembled package |
+| The published package changes unnoticed | Compare the tarballs before and after the move. `check:package` and the e2e tests run on the assembled package |
 | An internal name reaches users | The assembly fails on it, and `check:package` looks for it again |
 | Someone publishes the wrong directory | All packages of the workspace are private |
 | Tests use the packages, users get the assembled tree | Only import paths differ. The e2e tests load `build/dist` |
-| The move makes `git blame` harder to read | Move files without editing them. List the commits in `.git-blame-ignore-revs` where imports change |
-| The work stops halfway | Each step is useful alone. After step 3, the goal for plugins is reached |
+| The move makes `git blame` harder to read | Move files without editing them, and change imports in another commit |
 
 ## Alternatives Considered
 
 | Alternative | Why not |
 | --- | --- |
-| Split off only the languages and plugins | The smallest change that solves #4695, and the same as stopping after step 3. The layers of the editor would stay in one package |
+| Split off only the languages and plugins | The smallest change that solves #4695. The layers of the editor would stay in one package |
 | Publish `@summernote/core` and others too | Every module path would become public API, with versions to keep in step. This can still be done later for one package, but not undone |
 | One package per style | Four packages with a few files each, which are always released together |
 | Bundle from the packages and repair the output | Source maps, declarations and the published `src` would each need their own fix |

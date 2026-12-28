@@ -4,6 +4,11 @@ Status: Done, except for what stays on purpose. Editing works without
 `execCommand`. The core, the modules, `Context` and the UI that the styles share
 work without jQuery. The adapter gives sites what they get from jQuery today.
 
+The sources have moved since: `src/js/core` and `src/js/editing` are in
+`packages/core/src`, `src/styles` is in `packages/summernote/src`, and the other files of
+`src/js` named here are in `packages/editor/src`, except for `settings.ts`. See
+[Monorepo](monorepo.md).
+
 ## Problem
 
 Summernote is built on two things that are going away.
