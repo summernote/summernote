@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import $ from 'jquery';
-import '@/styles/bs5/summernote-bs5';
+import '/packages/summernote/src/styles/bs5/summernote-bs5';
 
 // Bootstrap triggers an event with jQuery and then natively. Here without the
 // rest of it, whose animations would only make the test slow.

@@ -6,7 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Accessible name of the editing area', () => {
   beforeEach(() => {

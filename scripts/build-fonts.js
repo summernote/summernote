@@ -3,12 +3,12 @@ import fs from 'fs';
 import path from 'path';
 
 const webfontConfig = {
-  files: 'src/font/icons/*.svg',
-  dest: 'public/font/',
+  files: 'packages/summernote/src/font/icons/*.svg',
+  dest: 'packages/summernote/font/',
   formats: ['ttf', 'eot', 'woff', 'woff2'],
   fontName: 'summernote',
-  template: 'src/font/template.scss',
-  destTemplate: 'src/styles/summernote/font.scss',
+  template: 'packages/summernote/src/font/template.scss',
+  destTemplate: 'packages/summernote/src/styles/summernote/font.scss',
   templateFontName: 'summernote',
   templateClassName: 'note-icon',
   templateFontPath: './font/',

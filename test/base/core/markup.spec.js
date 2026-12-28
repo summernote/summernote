@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import { createElementFrom, parseMarkup } from '@/js/core/markup';
-import range from '@/js/core/range';
+import { createElementFrom, parseMarkup } from '@summernote/core/markup';
+import range from '@summernote/core/range';
 
 describe('base:core.markup', () => {
   const htmlOf = (fragment) => {

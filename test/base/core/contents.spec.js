@@ -1,6 +1,6 @@
-import '@/js/jquery/release';
+import '@summernote/editor/jquery/release';
 import { describe, it, expect } from 'vitest';
-import { discard } from '@/js/core/contents';
+import { discard } from '@summernote/core/contents';
 
 describe('base:core.contents', () => {
   it('should remove more nodes than a function takes arguments', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import disarm from '@/js/jquery/disarm';
+import disarm from '@summernote/editor/jquery/disarm';
 
 describe('base:jquery.disarm', () => {
   const IMAGE = '<img src=x onerror=X=1>';

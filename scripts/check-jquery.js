@@ -8,10 +8,10 @@ import ts from 'typescript';
 
 // what connects the editor with jQuery, the entry files, and Bootstrap's plugins
 const allowed = [
-  /^src\/js\/jquery\//,
-  /^src\/js\/(?:settings|summernote|summernote-en-US)\.ts$/,
-  /^src\/styles\/(bs3|bs4|bs5|lite)\/summernote-\1\.ts$/,
-  /^src\/styles\/shared\/bootstrap\.ts$/,
+  /^packages\/editor\/src\/jquery\//,
+  /^packages\/summernote\/src\/js\/(?:settings|summernote|summernote-en-US)\.ts$/,
+  /^packages\/summernote\/src\/styles\/(bs3|bs4|bs5|lite)\/summernote-\1\.ts$/,
+  /^packages\/summernote\/src\/styles\/shared\/bootstrap\.ts$/,
 ];
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -36,11 +36,13 @@ const isUntyped = (node) => !!(checker.getTypeAtLocation(node).flags & ts.TypeFl
 const memberOf = (node) => checker.getPropertyOfType(checker.getTypeAtLocation(node.expression), node.argumentExpression.text);
 
 const found = [];
+let checked = 0;
 for (const file of program.getSourceFiles()) {
   const name = path.relative(root, file.fileName).split(path.sep).join('/');
-  if (!name.startsWith('src/') || file.isDeclarationFile || allowed.some((pattern) => pattern.test(name))) {
+  if (!/^packages\/[^/]+\/src\//.test(name) || file.isDeclarationFile || allowed.some((pattern) => pattern.test(name))) {
     continue;
   }
+  checked += 1;
   const add = (node, text) => {
     const { line } = file.getLineAndCharacterOfPosition(node.getStart());
     found.push(`${name}:${line + 1} ${text}`);
@@ -66,7 +68,11 @@ for (const file of program.getSourceFiles()) {
   visit(file);
 }
 
+if (!checked) {
+  console.error('check-jquery found no sources in packages/*/src.');
+  process.exitCode = 1;
+}
 if (found.length) {
-  console.error(`jQuery is used outside of src/js/jquery. Work on the elements, or use src/js/host.ts:\n${found.join('\n')}`);
+  console.error(`jQuery is used outside of packages/editor/src/jquery. Work on the elements, or use packages/editor/src/host.ts:\n${found.join('\n')}`);
   process.exitCode = 1;
 }

@@ -7,10 +7,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { nextTick, select } from '/test/util';
 import $ from 'jquery';
-import env from '@/js/core/env';
-import range from '@/js/core/range';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import env from '@summernote/core/env';
+import range from '@summernote/core/range';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Editor', () => {
   var editor, context, $editable;

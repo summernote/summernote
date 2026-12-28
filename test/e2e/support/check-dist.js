@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { root } from './site.js';
+import { dist, root } from './site.js';
 import { styles } from './styles.js';
 
 /**
@@ -8,7 +8,7 @@ import { styles } from './styles.js';
  */
 export default function checkDist() {
   const missing = Object.values(styles)
-    .flatMap(({ file }) => [`dist/${file}.js`, `dist/${file}.css`])
+    .flatMap(({ file }) => [`${dist}/${file}.js`, `${dist}/${file}.css`])
     .filter((file) => !fs.existsSync(path.join(root, file)));
 
   if (missing.length) {

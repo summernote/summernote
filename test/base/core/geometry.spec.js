@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import * as geometry from '@/js/core/geometry';
-import { hide, show } from '@/js/core/css';
+import * as geometry from '@summernote/core/geometry';
+import { hide, show } from '@summernote/core/css';
 
 const content = '<div style="width: 900px; height: 900px"></div>';
 const cases = {

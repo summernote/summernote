@@ -4,24 +4,26 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { build, transformWithEsbuild } from 'vite';
 import { zipSync } from 'fflate';
+import { assemblePackage } from './assemble-package.js';
 import { banners, createBundleConfig, createConfig, targets, version } from '../vite.config.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const distDir = path.join(root, 'dist');
-const publicDir = path.join(root, 'public');
-const langDir = path.join(publicDir, 'lang');
-
-// Vite resolves its root and the entries from the working directory
-process.chdir(root);
+const packageDir = path.join(root, 'packages/summernote');
+const distDir = path.join(packageDir, 'build/dist');
+const langDir = path.join(root, 'packages/lang/src');
 
 // Clean once, before anything is written. Every step below runs in sequence, so
 // that no build can remove or overwrite the output of another one.
-fs.rmSync(distDir, { recursive: true, force: true });
+assemblePackage();
 fs.mkdirSync(distDir);
 
 // fonts and plugins are published as they are
-for (const dir of ['font', 'plugin']) {
-  fs.cpSync(path.join(publicDir, dir), path.join(distDir, dir), { recursive: true });
+fs.cpSync(path.join(packageDir, 'font'), path.join(distDir, 'font'), { recursive: true });
+const { devDependencies } = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf-8'));
+for (const name of Object.keys(devDependencies)) {
+  const [, plugin] = /^@summernote\/plugin-(.+)$/.exec(name) || [];
+  if (!plugin) continue;
+  fs.cpSync(path.join(root, `packages/plugin-${plugin}/src`), path.join(distDir, 'plugin', plugin), { recursive: true });
 }
 
 // languages are published both readable and minified
@@ -39,8 +41,8 @@ for (const file of fs.readdirSync(langDir).filter(name => name.endsWith('.js')))
       target: 'es2015',
     });
 
-    // point to the source from the place where the map is published
-    map.sources = [`../../public/lang/${file}`];
+    // The source is not in the package. This names its place in the repository.
+    map.sources = [`../../packages/lang/src/${file}`];
     fs.writeFileSync(outFile, `${code.trimEnd()}\n//# sourceMappingURL=${path.basename(outFile)}.map\n`);
     fs.writeFileSync(`${outFile}.map`, JSON.stringify(map));
   }
@@ -60,7 +62,7 @@ for (const style of Object.keys(targets)) {
 // Types of the public API. Every bundle has the same one, so each gets a file that
 // TypeScript finds next to it and that refers to the shared types.
 const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
-execFileSync(process.execPath, [tsc, '--project', 'tsconfig.types.json'], { stdio: 'inherit' });
+execFileSync(process.execPath, [tsc, '--project', path.join(root, 'tsconfig.types.json')], { stdio: 'inherit' });
 for (const name of Object.values(targets).flatMap(target => [target, `${target}.min`])) {
   fs.writeFileSync(path.join(distDir, `${name}.d.ts`), "export * from './types/types';\n");
 }

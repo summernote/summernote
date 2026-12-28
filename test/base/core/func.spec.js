@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import func from '@/js/core/func';
+import func from '@summernote/core/func';
 
 describe('base:core.func', () => {
   describe('eq', () => {

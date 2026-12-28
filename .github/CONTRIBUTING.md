@@ -36,7 +36,7 @@ $ ./scripts/setup.sh
 $ pnpm build
 ```
 
-After running `pnpm build`, you should now have a `dist/` directory populated with everything you need to use Summernote.
+After running `pnpm build`, you should now have a `packages/summernote/build/dist/` directory populated with everything you need to use Summernote.
 
 ### Starting the local server
 
@@ -61,7 +61,7 @@ They run in headless Chromium, and some specs depend on it. [Browser Tests](#bro
 
 ### Browser Tests
 
-Typing, pasting and shortcuts are tested in real browsers with [Playwright](https://playwright.dev). These tests run against `dist/`, so build first.
+Typing, pasting and shortcuts are tested in real browsers with [Playwright](https://playwright.dev). These tests run against `packages/summernote/build/dist/`, so build first.
 
 ```bash
 $ pnpm build

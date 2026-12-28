@@ -13,3 +13,5 @@ as a normal pull request.
   step by step without breaking `$().summernote()`
 - [Block rules](block-rules.md) (Done): which elements are paragraphs, which hold
   paragraphs, and which are inline
+- [Monorepo](monorepo.md) (Done): split the source into packages and publish
+  the same `summernote` package

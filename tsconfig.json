@@ -8,7 +8,6 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "types": ["jquery"],
-    "paths": { "@/*": ["./src/*"] },
 
     // esbuild compiles each file on its own
     "isolatedModules": true,
@@ -18,5 +17,5 @@
     // become `undefined` properties of the published classes.
     "useDefineForClassFields": false
   },
-  "include": ["src"]
+  "include": ["packages/*/src"]
 }

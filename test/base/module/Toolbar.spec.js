@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Toolbar', () => {
   afterEach(() => {

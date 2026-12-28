@@ -6,8 +6,8 @@
 
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import range from '@/js/core/range';
-import Style from '@/js/editing/Style';
+import range from '@summernote/core/range';
+import Style from '@summernote/core/editing/Style';
 
 describe('base:editing.Style', () => {
   var style = new Style();

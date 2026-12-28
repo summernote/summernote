@@ -7,9 +7,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { select } from '/test/util';
 import $ from 'jquery';
-import key from '@/js/core/key';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import key from '@summernote/core/key';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('ImageDialog', () => {
   const imageUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAGCAYAAADgzO9IAAAAF0lEQVQYGWP8////fwYsgAmLGFiIHhIAT+oECGHuN2UAAAAASUVORK5CYII=';
