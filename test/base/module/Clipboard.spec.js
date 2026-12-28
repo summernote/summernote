@@ -6,9 +6,9 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import env from '@/js/core/env';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import env from '@summernote/core/env';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 import * as clipboard from '../../support/clipboard';
 
 describe('Clipboard', () => {

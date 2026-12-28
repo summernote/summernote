@@ -7,11 +7,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { nextTick } from '/test/util';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import range from '@/js/core/range';
-import env from '@/js/core/env';
-import key from '@/js/core/key';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import range from '@summernote/core/range';
+import env from '@summernote/core/env';
+import key from '@summernote/core/key';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('HintPopover', () => {
   var $note, editor, context, $editable;

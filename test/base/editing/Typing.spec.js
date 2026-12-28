@@ -9,8 +9,8 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { markSelection, selectMarks } from '/test/util';
 import $ from 'jquery';
-import range from '@/js/core/range';
-import Typing from '@/js/editing/Typing';
+import range from '@summernote/core/range';
+import Typing from '@summernote/core/editing/Typing';
 
 describe('base:editing.Style', () => {
   function typing(level) {

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import range from '@/js/core/range';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import range from '@summernote/core/range';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Lite dropdown dismissal', () => {
   let $note, context, $toolbar;

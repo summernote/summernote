@@ -5,8 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import range from '@/js/core/range';
-import Table from '@/js/editing/Table';
+import range from '@summernote/core/range';
+import Table from '@summernote/core/editing/Table';
 
 describe('base:editing.Table', () => {
   var table = new Table();

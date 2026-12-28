@@ -13,7 +13,7 @@ while IFS= read -r -d '' file; do
     partial+=("$file")
   fi
 done < <(git diff --cached --name-only --diff-filter=d -z -- \
-  'src/*.ts' 'public/plugin/*.js' 'public/lang/*.js' 'test/*.js' 'scripts/*.js')
+  'packages/*.ts' 'packages/*.js' 'test/*.js' 'scripts/*.js')
 
 if [ $((${#clean[@]} + ${#partial[@]})) -eq 0 ]; then
   exit 0

@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import { getStyle, setStyle } from '@/js/core/css';
+import { getStyle, setStyle } from '@summernote/core/css';
 
 describe('base:core.css', () => {
   afterEach(() => {

@@ -2,10 +2,10 @@ import { afterEach, describe, it, expect } from 'vitest';
 import $ from 'jquery';
 import { dispatchKey, markSelection, selectMarks } from '/test/util';
 import { customCases, otherCases, partCases, parts, pasteCases, sectionCases, sections } from '/test/support/block-cases';
-import Context from '@/js/Context';
-import dom from '@/js/jquery/dom';
-import { BLOCK_SELECTOR } from '@/js/core/blocks';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import dom from '@summernote/editor/jquery/dom';
+import { BLOCK_SELECTOR } from '@summernote/core/blocks';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('base:core.blocks', () => {
   const contexts = [];

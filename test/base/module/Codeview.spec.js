@@ -5,9 +5,9 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import Codeview from '@/js/module/Codeview';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import Codeview from '@summernote/editor/module/Codeview';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 function loadScript(url) {
   var script = document.createElement('script');

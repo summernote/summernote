@@ -9,7 +9,7 @@ import 'bootstrap/dist/css/bootstrap.css';
 import * as bootstrap from 'bootstrap';
 import $ from 'jquery';
 import describeStyle from './smoke';
-import '@/styles/bs5/summernote-bs5';
+import '/packages/summernote/src/styles/bs5/summernote-bs5';
 
 // jQuery is not global here, so Bootstrap adds no plugins to it (#4704).
 window.bootstrap = bootstrap;

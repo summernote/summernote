@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
 import describeStyle from './smoke';
 import describeMarkup from './markup';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describeStyle('lite', { editor: 'note-frame', toolbar: 'note-toolbar', button: 'note-btn', dialog: '.note-modal-content' });
 describeMarkup('lite');

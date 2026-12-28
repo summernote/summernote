@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findLineStart } from '@/js/core/lineEnd';
+import { findLineStart } from '@summernote/core/lineEnd';
 
 describe('findLineStart', () => {
   const newline = '<br class="Apple-interchange-newline">';

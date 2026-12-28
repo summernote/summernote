@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { select } from '/test/util';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 import { expectJQueryEvent } from './util';
 
 const { dom, range, lists } = $.summernote;

@@ -4,7 +4,7 @@ import 'bootstrap3';
 import describePlugins from './plugins';
 import describeSurface from './surface';
 import describeUi from './ui';
-import '@/styles/bs3/summernote-bs3';
+import '/packages/summernote/src/styles/bs3/summernote-bs3';
 
 // The surface comes first, as the plugins add to it.
 describeSurface('bs3');

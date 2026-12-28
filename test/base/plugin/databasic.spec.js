@@ -1,7 +1,7 @@
 import '../styles/global-jquery';
 import { describe, it, expect, beforeAll } from 'vitest';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('plugin:databasic', () => {
   // Plugins are plain scripts that use the global jQuery. A page loads them

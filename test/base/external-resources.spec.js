@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 // Not /index.html: vitest serves its own page there, so it cannot be imported.
 const pages = import.meta.glob(
-  ['/examples/**/*.html', '/src/styles/**/*.html'],
+  ['/examples/**/*.html', '/packages/summernote/src/styles/**/*.html'],
   { query: '?raw', import: 'default', eager: true }
 );
 
@@ -39,7 +39,7 @@ describe('external scripts and stylesheets of the html pages', () => {
   it('should find the pages', () => {
     const paths = Object.keys(pages);
     expect(paths).toContain('/examples/summernote-bs5.html');
-    expect(paths).toContain('/src/styles/bs5/summernote-bs5.html');
+    expect(paths).toContain('/packages/summernote/src/styles/bs5/summernote-bs5.html');
   });
 
   it.each(Object.keys(pages))('should have an integrity hash in %s', (path) => {

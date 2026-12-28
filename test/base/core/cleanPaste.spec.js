@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import cleanOffice, { cleanPage } from '@/js/core/cleanPaste';
+import cleanOffice, { cleanPage } from '@summernote/core/cleanPaste';
 import * as clipboard from '../../support/clipboard';
 
 const word = (body, head = '') => `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head>${head}</head><body>${body}</body></html>`;

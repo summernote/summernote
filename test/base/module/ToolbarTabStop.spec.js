@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Tab stop of the toolbar', () => {
   let $note;

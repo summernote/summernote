@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
 import viteBanner from './scripts/vite-plugins/viteBanner.mjs';
 import vitePostCSSSourceMap from './scripts/vite-plugins/vitePostCSSSourceMap.mjs';
 
-const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
+const pkg = JSON.parse(readFileSync(new URL('./packages/summernote/package.json', import.meta.url), 'utf-8'));
 const version = pkg.version;
 const date = (new Date()).toISOString().replace(/:\d+\.\d+Z$/, 'Z');
 const banners = {
@@ -47,11 +48,9 @@ function createBundleConfig(entry, name, { minify = false } = {}) {
     // prevent to build twice while calling `build` function manually
     configFile: false,
 
-    resolve: {
-      alias: {
-        '@': '/src',
-      },
-    },
+    // The package that scripts/assemble-package.js creates. The entries and the
+    // output directory are relative to it.
+    root: fileURLToPath(new URL('./packages/summernote/build', import.meta.url)),
 
     plugins: [
       viteBanner(minify ? banners.minimal : banners.default),

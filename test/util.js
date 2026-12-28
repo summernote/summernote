@@ -1,4 +1,4 @@
-import range from '@/js/core/range';
+import range from '@summernote/core/range';
 
 function nextTick() {
   return new Promise(resolve => setTimeout(resolve, 0));

@@ -6,9 +6,9 @@
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import Fullscreen from '@/js/module/Fullscreen';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import Fullscreen from '@summernote/editor/module/Fullscreen';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Fullscreen', () => {
   var fullscreen, context;

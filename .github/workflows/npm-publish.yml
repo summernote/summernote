@@ -39,6 +39,6 @@ jobs:
       - run: pnpm check:package
       - name: Check the tarball that is published
         run: |
-          pnpm pack --out "$RUNNER_TEMP/summernote.tgz"
+          (cd packages/summernote/build && pnpm pack --out "$RUNNER_TEMP/summernote.tgz")
           pnpm check:package "$RUNNER_TEMP/summernote.tgz"
       - run: npm publish "$RUNNER_TEMP/summernote.tgz"

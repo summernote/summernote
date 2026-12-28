@@ -6,9 +6,9 @@
 
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import VideoDialog from '@/js/module/VideoDialog';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import VideoDialog from '@summernote/editor/module/VideoDialog';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('VideoDialog', () => {
   var context, $video;

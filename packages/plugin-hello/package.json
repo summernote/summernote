@@ -1,0 +1,8 @@
+{
+  "name": "@summernote/plugin-hello",
+  "description": "The hello plugin of Summernote",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module"
+}

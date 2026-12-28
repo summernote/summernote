@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import '@/styles/bs5/summernote-bs5';
+import '/packages/summernote/src/styles/bs5/summernote-bs5';
 
 describe('Style bs5 without the scripts of Bootstrap', () => {
   it('should edit, and warn that a dialog can not open', () => {

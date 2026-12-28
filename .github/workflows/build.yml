@@ -67,7 +67,7 @@ jobs:
           node-version: 22.x
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      # the tests load the published files from dist
+      # the tests load the published files from packages/summernote/build/dist
       - run: pnpm build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm test:e2e --project=${{ matrix.browser }}
@@ -102,7 +102,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: npx playwright install --with-deps chromium
       - run: pnpm test:jquery4
-      # the tests load the published files from dist
+      # the tests load the published files from packages/summernote/build/dist
       - run: pnpm build
       - run: pnpm test:e2e:jquery4 --project=chromium
       - name: Upload the Playwright report
