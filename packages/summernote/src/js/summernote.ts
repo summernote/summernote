@@ -1,9 +1,9 @@
 import $ from 'jquery';
-import env from './core/env';
-import lists from './core/lists';
-import { nameEditable } from './jquery/accessibleName';
-import Context from './Context';
-import type { Settings } from './types';
+import env from '@summernote/core/env';
+import lists from '@summernote/core/lists';
+import { nameEditable } from '@summernote/editor/jquery/accessibleName';
+import Context from '@summernote/editor/Context';
+import type { Settings } from '@summernote/editor/types';
 
 $.fn.extend({
   /**

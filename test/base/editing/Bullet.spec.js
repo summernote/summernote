@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { markSelection, select, selectMarks } from '/test/util';
 import $ from 'jquery';
-import range from '@/js/core/range';
-import Bullet from '@/js/editing/Bullet';
+import range from '@summernote/core/range';
+import Bullet from '@summernote/core/editing/Bullet';
 
 describe('Bullet', () => {
   let $editable;

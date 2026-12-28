@@ -30,14 +30,8 @@ coverage/
 .idea/
 *.iml
 
-# NuGet
-build/
-
 #log files
 *.log
-
-# Ignoring dist folder content
-dist/*
 
 # Ignoring visual studio
 .vs
@@ -57,7 +51,8 @@ selenium-debug.log
 # asdf
 .tool-versions
 
-# build files
+# build files, also packages/summernote/build
+build/
 dist/
 
 # playwright

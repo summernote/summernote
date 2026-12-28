@@ -1,7 +1,7 @@
-import lists from '../core/lists';
-import dom from '../core/dom';
-import key from '../core/key';
-import range from '../core/range';
+import lists from '@summernote/core/lists';
+import dom from '@summernote/core/dom';
+import key from '@summernote/core/key';
+import range from '@summernote/core/range';
 import type Context from '../Context';
 import type { EventHandler, Replace } from '../types';
 

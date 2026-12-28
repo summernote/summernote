@@ -1,5 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
+import { serveAssets } from './scripts/vite-plugins/serve-assets.js';
 import { jqueryPackage, major, unsupportedStyles } from './test/support/jquery.js';
 
 export default defineConfig({
@@ -8,16 +9,21 @@ export default defineConfig({
   cacheDir: `node_modules/.vite/jquery${major}`,
 
   resolve: {
+    // for the files in `packages` as well, which must share one jQuery with the tests
     alias: {
-      '@': '/src',
       'jquery': jqueryPackage,
     },
+    dedupe: [jqueryPackage],
   },
+
+  plugins: [serveAssets()],
 
   test: {
     globals: true,
     env: { JQUERY: major },
-    exclude: [...configDefaults.exclude, ...unsupportedStyles.map((style) => `test/**/${style}.spec.js`)],
+    // a plugin may keep its specs in its own package
+    include: ['test/**/*.spec.js', 'packages/*/test/**/*.spec.js'],
+    exclude: [...configDefaults.exclude, ...unsupportedStyles.map((style) => `**/test/**/${style}.spec.js`)],
     setupFiles: [
       './test/vitest.setup.js'
     ],

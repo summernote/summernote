@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import key from '@/js/core/key';
+import key from '@summernote/core/key';
 
 describe('base:core.key', () => {
   describe('isEdit', () => {

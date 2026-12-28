@@ -3,9 +3,9 @@
  * container that matches several elements, or none, so there can be several
  * popovers and dialogs of an editor, or none.
  */
-import { setValue } from './core/contents';
-import { setStyles } from './core/css';
-import { offsetOf, type Offset } from './core/geometry';
+import { setValue } from '@summernote/core/contents';
+import { setStyles } from '@summernote/core/css';
+import { offsetOf, type Offset } from '@summernote/core/geometry';
 import { getHost } from './host';
 import type { Settings } from './types';
 

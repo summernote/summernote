@@ -1,9 +1,9 @@
-import { discard, setContents } from '@/js/core/contents';
-import { hide } from '@/js/core/css';
-import { parseMarkup } from '@/js/core/markup';
-import { getHost } from '@/js/host';
-import { setAttribute } from '@/js/core/attributes';
-import renderer from '@/js/renderer';
+import { discard, setContents } from '@summernote/core/contents';
+import { hide } from '@summernote/core/css';
+import { parseMarkup } from '@summernote/core/markup';
+import { getHost } from '@summernote/editor/host';
+import { setAttribute } from '@summernote/core/attributes';
+import renderer from '@summernote/editor/renderer';
 import { addKeyboard, updateTabStop } from './keyboard';
 import type {
   ButtonOptions,
@@ -15,7 +15,7 @@ import type {
   PopoverOptions,
   Settings,
   UI,
-} from '@/js/types';
+} from '@summernote/editor/types';
 
 type Container = Settings['container'] | undefined;
 

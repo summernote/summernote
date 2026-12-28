@@ -1,7 +1,7 @@
-import func from './core/func';
-import lists from './core/lists';
-import dom from './core/dom';
-import { setValue } from './core/contents';
+import func from '@summernote/core/func';
+import lists from '@summernote/core/lists';
+import dom from '@summernote/core/dom';
+import { setValue } from '@summernote/core/contents';
 import { getHost } from './host';
 import type { LayoutInfo, Memo, Module, ModuleConstructor, Settings, UI } from './types';
 

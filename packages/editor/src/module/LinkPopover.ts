@@ -1,13 +1,13 @@
-import lists from '../core/lists';
-import dom from '../core/dom';
-import { discard, setContents } from '../core/contents';
-import { hide } from '../core/css';
-import { belowOf } from '../core/geometry';
-import { parseMarkup } from '../core/markup';
+import lists from '@summernote/core/lists';
+import dom from '@summernote/core/dom';
+import { discard, setContents } from '@summernote/core/contents';
+import { hide } from '@summernote/core/css';
+import { belowOf } from '@summernote/core/geometry';
+import { parseMarkup } from '@summernote/core/markup';
 import { getHost } from '../host';
 import { find, findAll, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
-import type { WrappedRange } from '../core/range';
+import type { WrappedRange } from '@summernote/core/range';
 import type { EventHandler, Settings, UI } from '../types';
 
 export default class LinkPopover {

@@ -1,5 +1,5 @@
-import { addClass, setAttribute } from './core/attributes';
-import { parseMarkup } from './core/markup';
+import { addClass, setAttribute } from '@summernote/core/attributes';
+import { parseMarkup } from '@summernote/core/markup';
 import { findAll } from './elements';
 import { getHost } from './host';
 import type { Contents } from './host';

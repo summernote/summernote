@@ -1,9 +1,9 @@
-import dom from '../core/dom';
-import { setValue } from '../core/contents';
-import { heightOf, outerHeightOf, setHeight } from '../core/geometry';
-import { markupOf, prettyMarkupOf, stripBlockLinebreaks } from '../core/serialize';
-import key from '../core/key';
-import { isScriptAllowed } from '../core/disarm';
+import dom from '@summernote/core/dom';
+import { setValue } from '@summernote/core/contents';
+import { heightOf, outerHeightOf, setHeight } from '@summernote/core/geometry';
+import { markupOf, prettyMarkupOf, stripBlockLinebreaks } from '@summernote/core/serialize';
+import key from '@summernote/core/key';
+import { isScriptAllowed } from '@summernote/core/disarm';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { Settings } from '../types';

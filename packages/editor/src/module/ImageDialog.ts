@@ -1,6 +1,6 @@
-import env from '../core/env';
-import key from '../core/key';
-import { discard, setValue } from '../core/contents';
+import env from '@summernote/core/env';
+import key from '@summernote/core/key';
+import { discard, setValue } from '@summernote/core/contents';
 import { find, getValue, setValues } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';

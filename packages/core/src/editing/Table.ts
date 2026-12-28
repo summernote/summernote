@@ -3,7 +3,7 @@ import range from '../core/range';
 import lists from '../core/lists';
 import { discard } from '../core/contents';
 import type { WrappedRange } from '../core/range';
-import type { Settings } from '../types';
+import type { EditingOptions } from '../core/types';
 
 interface VirtualCell {
   baseCell: HTMLTableCellElement;
@@ -499,7 +499,7 @@ export default class Table {
    * @param {Number} colCount
    * @return {Node}
    */
-  createTable(colCount: number, rowCount: number, options?: Partial<Pick<Settings, 'tableClassName'>>): HTMLElement {
+  createTable(colCount: number, rowCount: number, options?: Partial<Pick<EditingOptions, 'tableClassName'>>): HTMLElement {
     const tds: string[] = [];
     let tdHTML;
     for (let idxCol = 0; idxCol < colCount; idxCol++) {

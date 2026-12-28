@@ -1,10 +1,10 @@
 import $ from 'jquery';
-import '@/js/settings';
-import { hide } from '@/js/core/css';
-import { getHost } from '@/js/host';
-import { addClass, setAttribute } from '@/js/core/attributes';
+import '../../js/settings';
+import { hide } from '@summernote/core/css';
+import { getHost } from '@summernote/editor/host';
+import { addClass, setAttribute } from '@summernote/core/attributes';
 import createUI from '../shared/createUI';
-import type { Settings, UI } from '@/js/types';
+import type { Settings, UI } from '@summernote/editor/types';
 
 import './summernote-lite.scss';
 import TooltipUI from './js/TooltipUI';

@@ -6,9 +6,9 @@
 
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import { version } from '../../../package.json';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import { version } from '/packages/summernote/package.json';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('HelpDialog', () => {
   it('should show the package version', () => {

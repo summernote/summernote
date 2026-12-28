@@ -1,9 +1,9 @@
-import env from '../core/env';
-import lists from '../core/lists';
-import dom from '../core/dom';
-import { discard } from '../core/contents';
-import { getStyle, hide } from '../core/css';
-import { belowOf } from '../core/geometry';
+import env from '@summernote/core/env';
+import lists from '@summernote/core/lists';
+import dom from '@summernote/core/dom';
+import { discard } from '@summernote/core/contents';
+import { getStyle, hide } from '@summernote/core/css';
+import { belowOf } from '@summernote/core/geometry';
 import { getHost } from '../host';
 import { find, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';

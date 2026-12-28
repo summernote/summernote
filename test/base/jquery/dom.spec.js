@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import '@/styles/lite/summernote-lite';
-import Context from '@/js/Context';
-import { stripBlockLinebreaks } from '@/js/core/serialize';
+import '/packages/summernote/src/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import { stripBlockLinebreaks } from '@summernote/core/serialize';
 
 // What plugins and sites call on `$.summernote`, with jQuery objects.
 describe('$.summernote.dom', () => {

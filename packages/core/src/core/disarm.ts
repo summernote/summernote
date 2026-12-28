@@ -1,4 +1,4 @@
-import type { Settings } from '../types';
+import type { CodeviewFilterOptions } from './types';
 
 // No shorter names: "on", "once" and "only" are options of custom elements.
 const HANDLER = /^on[a-z]{3,}$/;
@@ -63,13 +63,13 @@ function isScriptAttribute(tagName: string, name: string, value: string) {
 }
 
 /** Whether a site turned the filter off, or lets scripts through with its own regex. */
-export function isScriptAllowed({ codeviewFilter, codeviewFilterRegex }: Settings): boolean {
+export function isScriptAllowed({ codeviewFilter, codeviewFilterRegex }: CodeviewFilterOptions): boolean {
   return !codeviewFilter || ['<script src="a.js"></script>', '<script>a()</script>']
     .some((script) => /<script/i.test(script.replace(codeviewFilterRegex, '')));
 }
 
 /** Whether the filter of the code view would remove the URL from a link. */
-export function isForbiddenLink(url: unknown, options: Settings): boolean {
+export function isForbiddenLink(url: unknown, options: CodeviewFilterOptions): boolean {
   return isScriptAttribute('a', 'href', String(url)) && !isScriptAllowed(options);
 }
 

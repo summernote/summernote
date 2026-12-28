@@ -1,4 +1,4 @@
-import '@/js/settings';
+import '../../js/settings';
 import { bootstrap, closeButton, register } from '../shared/bootstrap';
 
 import './summernote-bs3.scss';

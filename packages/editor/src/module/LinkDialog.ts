@@ -1,11 +1,11 @@
-import env from '../core/env';
-import key from '../core/key';
-import func from '../core/func';
-import { discard } from '../core/contents';
+import env from '@summernote/core/env';
+import key from '@summernote/core/key';
+import func from '@summernote/core/func';
+import { discard } from '@summernote/core/contents';
 import { find, getValue, setValues } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
-import type { WrappedRange } from '../core/range';
+import type { WrappedRange } from '@summernote/core/range';
 import type { LangInfo, Settings, UI } from '../types';
 
 const MAILTO_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;

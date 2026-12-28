@@ -8,10 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from '/test/util';
 import { formatCases, formatWithCSSCases, runFormatCase, textOfFormatCase } from '/test/support/format-cases';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import range from '@/js/core/range';
-import * as format from '@/js/editing/Format';
-import '@/styles/lite/summernote-lite';
+import Context from '@summernote/editor/Context';
+import range from '@summernote/core/range';
+import * as format from '@summernote/core/editing/Format';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Format', () => {
   let context, editor, editable;

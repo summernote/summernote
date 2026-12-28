@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import range from '@/js/core/range';
+import range from '@summernote/core/range';
 
 /**
  * Pastes at every caret and over many selections of small documents, and checks

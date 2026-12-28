@@ -1,8 +1,8 @@
 import $ from 'jquery';
-import disarmFor from '../core/disarm';
-import type { IsForbidden, MarkupParser } from '../core/disarm';
+import disarmFor from '@summernote/core/disarm';
+import type { IsForbidden, MarkupParser } from '@summernote/core/disarm';
 
-export { isScriptAllowed } from '../core/disarm';
+export { isScriptAllowed } from '@summernote/core/disarm';
 
 /**
  * What .html() of jQuery does to markup. Before 1.12 and 2.2 that has no name:

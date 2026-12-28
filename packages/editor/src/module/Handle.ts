@@ -1,8 +1,8 @@
-import dom from '../core/dom';
-import { discard } from '../core/contents';
-import { hide, setStyles } from '../core/css';
-import { heightOf, offsetOf, widthOf } from '../core/geometry';
-import { createElementFrom } from '../core/markup';
+import dom from '@summernote/core/dom';
+import { discard } from '@summernote/core/contents';
+import { hide, setStyles } from '@summernote/core/css';
+import { heightOf, offsetOf, widthOf } from '@summernote/core/geometry';
+import { createElementFrom } from '@summernote/core/markup';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, LangInfo, Settings } from '../types';

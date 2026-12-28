@@ -1,7 +1,7 @@
-import env from '../core/env';
-import { discard } from '../core/contents';
-import { setStyles } from '../core/css';
-import { createElementFrom } from '../core/markup';
+import env from '@summernote/core/env';
+import { discard } from '@summernote/core/contents';
+import { setStyles } from '@summernote/core/css';
+import { createElementFrom } from '@summernote/core/markup';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings, UI } from '../types';

@@ -1,7 +1,7 @@
-import { getStyle } from '@/js/core/css';
-import { isVisible } from '@/js/core/geometry';
-import { getHost } from '@/js/host';
-import { findAll } from '@/js/elements';
+import { getStyle } from '@summernote/core/css';
+import { isVisible } from '@summernote/core/geometry';
+import { getHost } from '@summernote/editor/host';
+import { findAll } from '@summernote/editor/elements';
 
 /**
  * The keyboard in the toolbar, after the toolbar and the menu button patterns of

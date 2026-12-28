@@ -1,4 +1,4 @@
-import { offsetOf, setHeight } from '../core/geometry';
+import { offsetOf, setHeight } from '@summernote/core/geometry';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { Settings } from '../types';

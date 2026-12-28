@@ -6,10 +6,10 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import $ from 'jquery';
-import env from '@/js/core/env';
-import key from '@/js/core/key';
-import Context from '@/js/Context';
-import '@/styles/lite/summernote-lite';
+import env from '@summernote/core/env';
+import key from '@summernote/core/key';
+import Context from '@summernote/editor/Context';
+import '/packages/summernote/src/styles/lite/summernote-lite';
 
 describe('Dialogs', () => {
   const names = ['linkDialog', 'imageDialog', 'videoDialog', 'helpDialog'];

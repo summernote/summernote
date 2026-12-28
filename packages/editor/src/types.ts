@@ -4,13 +4,13 @@
  */
 import type Context from './Context';
 import type dom from './jquery/dom';
-import type lists from './core/lists';
-import type range from './core/range';
+import type lists from '@summernote/core/lists';
+import type range from '@summernote/core/range';
 import type { CodeMirrorEditor } from './module/Codeview';
 import type Editor from './module/Editor';
 
 export type { Context };
-export type { WrappedRange } from './core/range';
+export type { WrappedRange } from '@summernote/core/range';
 
 /** The texts of the editor. Every language is merged into the English ones. */
 export interface LangInfo {

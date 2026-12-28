@@ -1,6 +1,6 @@
-import env from '../core/env';
-import cleanOffice, { cleanPage } from '../core/cleanPaste';
-import { findLineStart, watchLineEnd } from '../core/lineEnd';
+import env from '@summernote/core/env';
+import cleanOffice, { cleanPage } from '@summernote/core/cleanPaste';
+import { findLineStart, watchLineEnd } from '@summernote/core/lineEnd';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { Settings } from '../types';

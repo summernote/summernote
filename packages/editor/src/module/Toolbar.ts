@@ -1,6 +1,6 @@
-import { discard } from '../core/contents';
-import { setStyles } from '../core/css';
-import { heightOf, offsetOf, outerHeightOf, widthOf } from '../core/geometry';
+import { discard } from '@summernote/core/contents';
+import { setStyles } from '@summernote/core/css';
+import { heightOf, offsetOf, outerHeightOf, widthOf } from '@summernote/core/geometry';
 import { find } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';

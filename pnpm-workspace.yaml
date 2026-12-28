@@ -1,3 +1,6 @@
+packages:
+  - 'packages/*'
+
 # Install scripts run only for the packages allowed here.
 onlyBuiltDependencies:
   - esbuild

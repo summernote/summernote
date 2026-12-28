@@ -1,6 +1,6 @@
 import $ from 'jquery';
-import '@/js/settings';
-import { addClass } from '@/js/core/attributes';
+import '../../js/settings';
+import { addClass } from '@summernote/core/attributes';
 import { bootstrap, card, register, styleTags } from '../shared/bootstrap';
 
 import './summernote-bs4.scss';

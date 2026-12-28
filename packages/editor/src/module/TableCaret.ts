@@ -1,12 +1,12 @@
-import { isSection } from '../core/blocks';
-import dom from '../core/dom';
-import key from '../core/key';
-import lists from '../core/lists';
-import { createElementFrom } from '../core/markup';
-import range from '../core/range';
+import { isSection } from '@summernote/core/blocks';
+import dom from '@summernote/core/dom';
+import key from '@summernote/core/key';
+import lists from '@summernote/core/lists';
+import { createElementFrom } from '@summernote/core/markup';
+import range from '@summernote/core/range';
 import type Context from '../Context';
 import type { EventHandler } from '../types';
-import type { WrappedRange } from '../core/range';
+import type { WrappedRange } from '@summernote/core/range';
 import type Editor from './Editor';
 
 /** Whether a node shows nothing between two blocks, so that no caret fits there. */

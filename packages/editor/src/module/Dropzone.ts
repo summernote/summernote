@@ -1,7 +1,7 @@
-import { discard } from '../core/contents';
-import { heightOf, setHeight, setWidth, widthOf } from '../core/geometry';
-import { createElementFrom } from '../core/markup';
-import sanitize from '../core/sanitize';
+import { discard } from '@summernote/core/contents';
+import { heightOf, setHeight, setWidth, widthOf } from '@summernote/core/geometry';
+import { createElementFrom } from '@summernote/core/markup';
+import sanitize from '@summernote/core/sanitize';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { LangInfo, Settings } from '../types';

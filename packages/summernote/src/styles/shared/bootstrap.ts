@@ -1,5 +1,5 @@
 import $ from 'jquery';
-import { addClass, setAttribute } from '@/js/core/attributes';
+import { addClass, setAttribute } from '@summernote/core/attributes';
 import createUI, { type StyleAdapter } from './createUI';
 
 export const TOOLTIP: BootstrapTooltipOptions = { trigger: 'hover', placement: 'bottom' };

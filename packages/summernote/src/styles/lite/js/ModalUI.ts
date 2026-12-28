@@ -1,6 +1,6 @@
-import { createElementFrom } from '@/js/core/markup';
-import { getHost } from '@/js/host';
-import type { DialogOptions, EventHandler } from '@/js/types';
+import { createElementFrom } from '@summernote/core/markup';
+import { getHost } from '@summernote/editor/host';
+import type { DialogOptions, EventHandler } from '@summernote/editor/types';
 
 class ModalUI {
   $modal: JQuery;

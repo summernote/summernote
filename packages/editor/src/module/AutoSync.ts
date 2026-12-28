@@ -1,4 +1,4 @@
-import dom from '../core/dom';
+import dom from '@summernote/core/dom';
 import type Context from '../Context';
 import type { EventHandler } from '../types';
 

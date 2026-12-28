@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import $ from 'jquery';
-import Context from '@/js/Context';
-import LinkPopover from '@/js/module/LinkPopover';
-import '@/styles/lite/summernote-lite';
-import '@/styles/lite/summernote-lite.scss';
+import Context from '@summernote/editor/Context';
+import LinkPopover from '@summernote/editor/module/LinkPopover';
+import '/packages/summernote/src/styles/lite/summernote-lite';
+import '/packages/summernote/src/styles/lite/summernote-lite.scss';
 
 /** The number of handlers that jQuery holds for the node, also those of `summernote.*`. */
 function countHandlers(node, type) {

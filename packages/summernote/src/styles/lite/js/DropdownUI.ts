@@ -1,8 +1,8 @@
-import { getStyle, setStyle, setStyles } from '@/js/core/css';
-import func from '@/js/core/func';
-import { offsetOf, outerWidthOf } from '@/js/core/geometry';
-import { getHost } from '@/js/host';
-import type { Settings } from '@/js/types';
+import { getStyle, setStyle, setStyles } from '@summernote/core/css';
+import func from '@summernote/core/func';
+import { offsetOf, outerWidthOf } from '@summernote/core/geometry';
+import { getHost } from '@summernote/editor/host';
+import type { Settings } from '@summernote/editor/types';
 
 export interface DropdownUIOptions {
   container?: Settings['container'];

@@ -9,8 +9,11 @@ export const root = fileURLToPath(new URL('../../../', import.meta.url));
 // collide. localhost makes the page a secure context, as the clipboard needs.
 export const origin = 'http://localhost';
 
+/** The assembled package, which is what users get. */
+export const dist = 'packages/summernote/build/dist';
+
 // Only these directories are reachable from a test page.
-const served = ['dist', `node_modules/${jqueryPackage}/dist`, 'node_modules/bootstrap/dist',
+const served = [dist, `node_modules/${jqueryPackage}/dist`, 'node_modules/bootstrap/dist',
   'node_modules/bootstrap3/dist', 'node_modules/bootstrap4/dist'];
 
 const contentTypes = {
@@ -34,8 +37,8 @@ function pageHtml({ file, css, js }, isQuirky) {
     '<meta charset="utf-8">',
     '<title>summernote</title>',
     '<link rel="icon" href="data:,">',
-    ...[...css, `dist/${file}.css`].map(styleTag),
-    ...[`node_modules/${jqueryPackage}/dist/jquery.js`, ...js, `dist/${file}.js`].map(scriptTag),
+    ...[...css, `${dist}/${file}.css`].map(styleTag),
+    ...[`node_modules/${jqueryPackage}/dist/jquery.js`, ...js, `${dist}/${file}.js`].map(scriptTag),
     '</head>',
     '<body>',
     '<div id="summernote"></div>',

@@ -4,9 +4,9 @@ import range from '../core/range';
 import { isSection } from '../core/blocks';
 import { createElementFrom } from '../core/markup';
 import Bullet from '../editing/Bullet';
-import type Context from '../Context';
+import type { EditingContext } from '../core/types';
 import type { WrappedRange } from '../core/range';
-import type { Settings } from '../types';
+import type { EditingOptions } from '../core/types';
 
 function isBehind(node: Node, rng: WrappedRange): boolean {
   return dom.position(node) >= rng.so && node.parentNode === rng.sc ||
@@ -21,9 +21,9 @@ function isBehind(node: Node, rng: WrappedRange): boolean {
  */
 export default class Typing {
   bullet: Bullet;
-  options: Settings;
+  options: EditingOptions;
 
-  constructor(context: Context) {
+  constructor(context: EditingContext) {
     // a Bullet instance to toggle lists off
     this.bullet = new Bullet();
     this.options = context.options;

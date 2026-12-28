@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import $ from 'jquery';
-import lists from '@/js/core/lists';
+import lists from '@summernote/core/lists';
 
 describe('base:core.lists', () => {
   describe('head', () => {

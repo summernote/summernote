@@ -1,6 +1,6 @@
-import { discard } from '../core/contents';
-import { hide, show } from '../core/css';
-import { createElementFrom } from '../core/markup';
+import { discard } from '@summernote/core/contents';
+import { hide, show } from '@summernote/core/css';
+import { createElementFrom } from '@summernote/core/markup';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler, Settings } from '../types';

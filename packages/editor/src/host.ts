@@ -1,4 +1,4 @@
-import type { IsForbidden } from './core/disarm';
+import type { IsForbidden } from '@summernote/core/disarm';
 import type { EventHandler, SummernoteStatic } from './types';
 
 /** What a site can give for elements: a selector, an element, a jQuery object. */

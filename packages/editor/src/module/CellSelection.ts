@@ -1,11 +1,11 @@
-import dom from '../core/dom';
-import key from '../core/key';
-import { createElementFrom } from '../core/markup';
-import range from '../core/range';
+import dom from '@summernote/core/dom';
+import key from '@summernote/core/key';
+import { createElementFrom } from '@summernote/core/markup';
+import range from '@summernote/core/range';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { EventHandler } from '../types';
-import type { StyleInfo } from '../editing/Style';
+import type { StyleInfo } from '@summernote/core/editing/Style';
 import type Editor from './Editor';
 
 /** Commands that format text, so that they have nothing to do in a blank cell. */

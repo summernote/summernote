@@ -1,8 +1,8 @@
-import { hide, setStyle, setStyles } from '@/js/core/css';
-import { offsetOf } from '@/js/core/geometry';
-import { find, findAll } from '@/js/elements';
-import { getHost } from '@/js/host';
-import { setAttribute } from '@/js/core/attributes';
+import { hide, setStyle, setStyles } from '@summernote/core/css';
+import { offsetOf } from '@summernote/core/geometry';
+import { find, findAll } from '@summernote/editor/elements';
+import { getHost } from '@summernote/editor/host';
+import { setAttribute } from '@summernote/core/attributes';
 import type {
   Component,
   ComponentOptions,
@@ -11,7 +11,7 @@ import type {
   LangInfo,
   Settings,
   UI,
-} from '@/js/types';
+} from '@summernote/editor/types';
 
 /** What the buttons with a dropdown have in common. */
 interface DropdownButtonOptions {

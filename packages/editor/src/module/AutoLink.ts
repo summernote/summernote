@@ -1,8 +1,8 @@
-import lists from '../core/lists';
-import key from '../core/key';
-import { isForbiddenLink } from '../core/disarm';
+import lists from '@summernote/core/lists';
+import key from '@summernote/core/key';
+import { isForbiddenLink } from '@summernote/core/disarm';
 import type Context from '../Context';
-import range from '../core/range';
+import range from '@summernote/core/range';
 import type { EventHandler, Settings } from '../types';
 
 const defaultScheme = 'http://';

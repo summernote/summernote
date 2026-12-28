@@ -1,4 +1,4 @@
-import type Context from '../Context';
+import type { EditingContext } from '../core/types';
 import type { Bookmark } from '../core/range';
 import range from '../core/range';
 import dom from '../core/dom';
@@ -120,7 +120,7 @@ function patch(root: HTMLElement, from: string, to: string): boolean {
 export default class History {
   stack: Step[];
   stackOffset: number;
-  context: Context;
+  context: EditingContext;
   editable: HTMLElement;
   /** The contents of the record at stackOffset. */
   contents: string;
@@ -133,7 +133,7 @@ export default class History {
   /** The current contents, or null after a change. */
   current: string | null;
 
-  constructor(context: Context) {
+  constructor(context: EditingContext) {
     this.stack = [];
     this.stackOffset = -1;
     this.context = context;

@@ -1,0 +1,38 @@
+{
+  "name": "summernote",
+  "private": true,
+  "description": "Super simple WYSIWYG editor",
+  "version": "0.10.2",
+  "license": "MIT",
+  "keywords": [
+    "editor",
+    "WYSIWYG"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/summernote/summernote.git"
+  },
+  "author": {
+    "name": "hackerwins",
+    "email": "susukang98@gmail.com"
+  },
+  "main": "dist/summernote.js",
+  "types": "dist/summernote.d.ts",
+  "type": "module",
+  "peerDependencies": {
+    "@types/jquery": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "@types/jquery": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@summernote/core": "workspace:*",
+    "@summernote/editor": "workspace:*",
+    "@summernote/lang": "workspace:*",
+    "@summernote/plugin-databasic": "workspace:*",
+    "@summernote/plugin-hello": "workspace:*",
+    "@summernote/plugin-specialchars": "workspace:*"
+  }
+}

@@ -1,13 +1,13 @@
-import lists from '../core/lists';
-import func from '../core/func';
-import { discard } from '../core/contents';
-import { hide } from '../core/css';
+import lists from '@summernote/core/lists';
+import func from '@summernote/core/func';
+import { discard } from '@summernote/core/contents';
+import { hide } from '@summernote/core/css';
 import { getHost } from '../host';
 import { find, offsetOfContainer, setAllStyles } from '../elements';
 import type Context from '../Context';
-import type { WrappedRange } from '../core/range';
+import type { WrappedRange } from '@summernote/core/range';
 import type { EventHandler, Settings, UI } from '../types';
-import type { StyleInfo } from '../editing/Style';
+import type { StyleInfo } from '@summernote/core/editing/Style';
 
 const AIRMODE_POPOVER_X_OFFSET = -5;
 const AIRMODE_POPOVER_Y_OFFSET = 5;

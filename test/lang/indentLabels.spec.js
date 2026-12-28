@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 window.jQuery = $;
 $.summernote = $.summernote || { lang: {} };
-await import('../../public/lang/summernote-az-AZ.js');
-await import('../../public/lang/summernote-tr-TR.js');
+await import('/packages/lang/src/summernote-az-AZ.js');
+await import('/packages/lang/src/summernote-tr-TR.js');
 
 describe('indent and outdent labels', () => {
   it('az-AZ does not swap them', () => {

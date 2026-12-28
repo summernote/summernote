@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import $ from 'jquery';
-import sanitize from '@/js/core/sanitize';
+import sanitize from '@summernote/core/sanitize';
 
 const RUN = 'window.executed=true';
 

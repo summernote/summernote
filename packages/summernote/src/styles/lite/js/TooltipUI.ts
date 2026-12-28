@@ -1,11 +1,11 @@
-import { discard } from '@/js/core/contents';
-import { setStyles } from '@/js/core/css';
-import func from '@/js/core/func';
-import { offsetOf, outerHeightOf, outerWidthOf } from '@/js/core/geometry';
-import { createElementFrom } from '@/js/core/markup';
-import { getHost } from '@/js/host';
-import { addClass } from '@/js/core/attributes';
-import type { Settings } from '@/js/types';
+import { discard } from '@summernote/core/contents';
+import { setStyles } from '@summernote/core/css';
+import func from '@summernote/core/func';
+import { offsetOf, outerHeightOf, outerWidthOf } from '@summernote/core/geometry';
+import { createElementFrom } from '@summernote/core/markup';
+import { getHost } from '@summernote/editor/host';
+import { addClass } from '@summernote/core/attributes';
+import type { Settings } from '@summernote/editor/types';
 
 export interface TooltipUIOptions {
   container: NonNullable<Settings['container']>;

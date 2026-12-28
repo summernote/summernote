@@ -1,16 +1,16 @@
-import func from '../core/func';
-import lists from '../core/lists';
-import dom from '../core/dom';
-import { discard, setContents } from '../core/contents';
-import { hide, show } from '../core/css';
-import { innerHeightOf, isVisible, outerHeightOf } from '../core/geometry';
-import { createElementFrom } from '../core/markup';
+import func from '@summernote/core/func';
+import lists from '@summernote/core/lists';
+import dom from '@summernote/core/dom';
+import { discard, setContents } from '@summernote/core/contents';
+import { hide, show } from '@summernote/core/css';
+import { innerHeightOf, isVisible, outerHeightOf } from '@summernote/core/geometry';
+import { createElementFrom } from '@summernote/core/markup';
 import { getHost } from '../host';
 import { find, findAll, offsetOfContainer, setAllStyles } from '../elements';
-import range from '../core/range';
-import key from '../core/key';
+import range from '@summernote/core/range';
+import key from '@summernote/core/key';
 import type Context from '../Context';
-import type { WrappedRange } from '../core/range';
+import type { WrappedRange } from '@summernote/core/range';
 import type { EventHandler, Hint, HintItem, Settings, UI } from '../types';
 
 const POPOVER_DIST = 5;

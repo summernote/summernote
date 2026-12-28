@@ -10,7 +10,7 @@ import 'bootstrap4/dist/css/bootstrap.css';
 import 'bootstrap4/dist/js/bootstrap.bundle';
 import describeStyle from './smoke';
 import describeMarkup from './markup';
-import '@/styles/bs4/summernote-bs4';
+import '/packages/summernote/src/styles/bs4/summernote-bs4';
 
 describeStyle('bs4', { editor: 'card', toolbar: 'card-header', button: 'btn-light', dialog: '.modal-content' });
 describeMarkup('bs4');

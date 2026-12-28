@@ -1,7 +1,7 @@
 import $ from 'jquery';
-import dom from '../core/dom';
-import { markupOf, prettyMarkupOf } from '../core/serialize';
-import { belowOf, type Offset } from '../core/geometry';
+import dom from '@summernote/core/dom';
+import { markupOf, prettyMarkupOf } from '@summernote/core/serialize';
+import { belowOf, type Offset } from '@summernote/core/geometry';
 import type { EventHandler } from '../types';
 
 /** @see markupOf */

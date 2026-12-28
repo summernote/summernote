@@ -1,14 +1,14 @@
-import func from '../core/func';
-import lists from '../core/lists';
-import env from '../core/env';
-import { addClass, setAttribute } from '../core/attributes';
-import { setStyle, setStyles } from '../core/css';
-import { offsetOf } from '../core/geometry';
+import func from '@summernote/core/func';
+import lists from '@summernote/core/lists';
+import env from '@summernote/core/env';
+import { addClass, setAttribute } from '@summernote/core/attributes';
+import { setStyle, setStyles } from '@summernote/core/css';
+import { offsetOf } from '@summernote/core/geometry';
 import { find, findAll } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';
 import type { ButtonOptions, Component, LangInfo, Settings, StyleTag, ToolbarGroup, UI } from '../types';
-import type { StyleInfo } from '../editing/Style';
+import type { StyleInfo } from '@summernote/core/editing/Style';
 
 /** Gives a custom color to a chip of the palette. */
 const paintChip = (chip: HTMLElement, color: string): void => {

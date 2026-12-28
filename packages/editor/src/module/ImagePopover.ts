@@ -1,8 +1,8 @@
-import lists from '../core/lists';
-import dom from '../core/dom';
-import { discard } from '../core/contents';
-import { hide } from '../core/css';
-import { offsetOf, type Offset } from '../core/geometry';
+import lists from '@summernote/core/lists';
+import dom from '@summernote/core/dom';
+import { discard } from '@summernote/core/contents';
+import { hide } from '@summernote/core/css';
+import { offsetOf, type Offset } from '@summernote/core/geometry';
 import { find, offsetOfContainer, setAllStyles } from '../elements';
 import { getHost } from '../host';
 import type Context from '../Context';

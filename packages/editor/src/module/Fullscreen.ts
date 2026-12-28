@@ -1,5 +1,5 @@
-import { getStyle, setStyle } from '../core/css';
-import { heightOf, outerHeightOf } from '../core/geometry';
+import { getStyle, setStyle } from '@summernote/core/css';
+import { heightOf, outerHeightOf } from '@summernote/core/geometry';
 import { getHost } from '../host';
 import type Context from '../Context';
 

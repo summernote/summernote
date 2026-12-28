@@ -1,6 +1,6 @@
 import $ from 'jquery';
-import '@/js/settings';
-import { setAttribute } from '@/js/core/attributes';
+import '../../js/settings';
+import { setAttribute } from '@summernote/core/attributes';
 import { bootstrap, card, register, styleTags, TOOLTIP } from '../shared/bootstrap';
 import { precedeBootstrap } from '../shared/keyboard';
 

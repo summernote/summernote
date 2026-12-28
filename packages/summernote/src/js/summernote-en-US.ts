@@ -1,5 +1,5 @@
 import $ from 'jquery';
-import type { LangInfo } from './types';
+import type { LangInfo } from '@summernote/editor/types';
 
 $.summernote = $.summernote || {
   lang: {},
