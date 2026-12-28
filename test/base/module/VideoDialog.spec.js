@@ -45,11 +45,11 @@ describe('VideoDialog', () => {
       // v.qq.com
       expectUrl(
         'http://v.qq.com/cover/6/640ewqy2v071ppd.html?vid=f0196y2b2cx',
-        '//v.qq.com/txp/iframe/player.html?vid=f0196y2b2cx&amp;auto=0',
+        '//v.qq.com/txp/iframe/player.html?vid=f0196y2b2cx&auto=0',
       );
       expectUrl(
         'http://v.qq.com/x/page/p0330y279lm.html',
-        '//v.qq.com/txp/iframe/player.html?vid=p0330y279lm&amp;auto=0',
+        '//v.qq.com/txp/iframe/player.html?vid=p0330y279lm&auto=0',
       );
       // Facebook
       expectUrl(

@@ -194,7 +194,7 @@ describe('Dialogs', () => {
       ['https://www.dailymotion.com/video/x1', frame('frameborder="0" src="//www.dailymotion.com/embed/video/x1" width="640" height="360"')],
       ['http://v.youku.com/v_show/id_XMg==.html', frame(`${allow} frameborder="0" height="498" width="510" src="//player.youku.com/embed/XMg"`)],
       ['https://a.example/videos/watch/1?start=5&loop=1', frame('allowfullscreen="" sandbox="allow-same-origin allow-scripts allow-popups" frameborder="0" src="//a.example/videos/embed/1?start=5&amp;loop=1" width="560" height="315"')],
-      ['http://v.qq.com/x/page/p03.html', frame(`${allow} frameborder="0" height="310" width="500" src="https://v.qq.com/txp/iframe/player.html?vid=p03&amp;amp;auto=0"`)],
+      ['http://v.qq.com/x/page/p03.html', frame(`${allow} frameborder="0" height="310" width="500" src="https://v.qq.com/txp/iframe/player.html?vid=p03&amp;auto=0"`)],
       ['http://localhost/a.mp4', '<video controls="" src="http://localhost/a.mp4" width="640" height="360" class="note-video-clip"></video>'],
       ['https://www.facebook.com/a/videos/1/', frame(`frameborder="0" src="https://www.facebook.com/plugins/video.php?href=www.facebook.com%2Fa%2Fvideos%2F1&amp;show_text=0&amp;width=560" width="560" height="301" ${extra}`)],
     ])('should keep the markup for %s', (url, markup) => {

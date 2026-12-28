@@ -195,7 +195,7 @@ export default class VideoDialog {
         frameborder: '0',
         height: '310',
         width: '500',
-        src: 'https://v.qq.com/txp/iframe/player.html?vid=' + vid + '&amp;auto=0',
+        src: 'https://v.qq.com/txp/iframe/player.html?vid=' + vid + '&auto=0',
       });
     } else if (mp4Match || oggMatch || webmMatch) {
       video = createVideo('<video controls>', {
