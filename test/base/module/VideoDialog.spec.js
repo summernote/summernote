@@ -70,6 +70,22 @@ describe('VideoDialog', () => {
       expect(src(watch + '?muted=1&stop=18')).to.equal(embed + '?stop=18&muted=1');
     });
 
+    it('should keep the hash of an unlisted Vimeo video', () => {
+      const src = (url) => $video.createVideoNode(url).getAttribute('src');
+      const embed = '//player.vimeo.com/video/123456789';
+
+      expect(src('https://vimeo.com/123456789/0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://vimeo.com/123456789/0a1b2c3d4e?share=copy')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://player.vimeo.com/video/123456789?h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://player.vimeo.com/video/123456789/?h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+      expect(src('https://player.vimeo.com/video/123456789?title=0&h=0a1b2c3d4e')).to.equal(embed + '?h=0a1b2c3d4e');
+
+      expect(src('https://vimeo.com/123456789')).to.equal(embed);
+      expect(src('https://vimeo.com/channels/staffpicks/123456789')).to.equal(embed);
+      expect(src('https://vimeo.com/123456789?share=copy')).to.equal(embed);
+      expect(src('https://vimeo.com/123456789/settings')).to.equal(embed);
+    });
+
     it('should be embedded start parameter when insert YouTube video with t', () => {
       expectUrl('https://youtu.be/wZZ7oFKsKzY?t=4h2m42s', '//www.youtube.com/embed/wZZ7oFKsKzY?start=14562');
     });
