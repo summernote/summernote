@@ -13,5 +13,7 @@ as a normal pull request.
   step by step without breaking `$().summernote()`
 - [Block rules](block-rules.md) (Done): which elements are paragraphs, which hold
   paragraphs, and which are inline
+- [Collaborative editor](collaborative-editor.md) (Proposed): an editor with a
+  document model that the service defines, for several people at once, on Yorkie
 - [Monorepo](monorepo.md) (Done): split the source into packages and publish
   the same `summernote` package

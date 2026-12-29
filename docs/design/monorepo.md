@@ -49,6 +49,8 @@ assembled tree.
 ```text
 summernote/                    private root: tooling, tests, examples, docs
 ├─ packages/
+│  ├─ collab/                  @summernote/collab, an experiment, see
+│  │                           collaborative-editor.md
 │  ├─ core/                    @summernote/core
 │  │  └─ src/{core,editing}/
 │  ├─ editor/                  @summernote/editor

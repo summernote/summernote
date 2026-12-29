@@ -30,6 +30,7 @@ be built before the tests, the type check or the dev server.
 | `packages/editor` (`@summernote/editor`) | `Context`, `module` (editor, toolbar, dialogs, popovers), `renderer.ts`, `host.ts`, `types.ts`, `jquery` | `core` |
 | `packages/summernote` (`summernote`) | `js`: the entry files and `settings.ts`. `styles`: the four styles. `font`: icons | `core`, `editor` |
 | `packages/lang`, `packages/plugin-*` | languages and plugins, plain scripts that use the global `jQuery` | nothing |
+| `packages/collab` (`@summernote/collab`) | an experiment that is not published: a collaborative editor with a fixed document model on Yorkie, see [the design](docs/design/collaborative-editor.md) | nothing |
 
 - Imports go one way: `core` <- `editing` <- `packages/editor` <-
   `packages/summernote`, whose `src/js` never imports `src/styles`. Import another
