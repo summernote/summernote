@@ -28,6 +28,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@popperjs/core": "^2.9.2",
+    "@summernote/collab": "workspace:*",
     "@summernote/core": "workspace:*",
     "@summernote/editor": "workspace:*",
     "@types/jquery": "^3.5.34",

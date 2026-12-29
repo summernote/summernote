@@ -15,6 +15,12 @@ export default defineConfig({
   use: {
     trace: 'retain-on-failure',
   },
+  // Only for collab.e2e.js. That package has no build, so its example is tested.
+  webServer: {
+    command: 'pnpm dev --port 4174 --strictPort',
+    url: 'http://localhost:4174/examples/collab.html',
+    reuseExistingServer: !process.env.CI,
+  },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
     { name: 'firefox', use: { browserName: 'firefox' } },

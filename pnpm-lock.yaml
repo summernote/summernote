@@ -17,6 +17,9 @@ importers:
       '@popperjs/core':
         specifier: ^2.9.2
         version: 2.11.8
+      '@summernote/collab':
+        specifier: workspace:*
+        version: link:packages/collab
       '@summernote/core':
         specifier: workspace:*
         version: link:packages/core
@@ -87,6 +90,12 @@ importers:
         specifier: ^11.1.1
         version: 11.2.26
 
+  packages/collab:
+    dependencies:
+      '@yorkie-js/sdk':
+        specifier: 0.7.34
+        version: 0.7.34
+
   packages/core: {}
 
   packages/editor:
@@ -140,6 +149,20 @@ packages:
 
   '@blazediff/core@1.9.1':
     resolution: {integrity: sha512-ehg3jIkYKulZh+8om/O25vkvSsXXwC+skXmyA87FFx6A/45eqOkZsBltMw/TVteb0mloiGT8oGRTcjRAz66zaA==}
+
+  '@bufbuild/protobuf@2.17.0':
+    resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
+
+  '@connectrpc/connect-web@2.4.2':
+    resolution: {integrity: sha512-HTWIF8yQkJJ0vK1bBNfVultO7dnmKkc3xuG6ByOhqtCld3BEfntAJzFDRInDEDgey3+kh1s/87EV8sfWCdWRjg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
+      '@connectrpc/connect': 2.4.2
+
+  '@connectrpc/connect@2.4.2':
+    resolution: {integrity: sha512-ohZcxVOCxUsBfb7j6odZFsJivykWRkqCQLv76tOlBp+3ni35SRiIqLcFZoUjB1NmzHLzuYNE5lzx5Q2Jg0QEqg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -727,6 +750,13 @@ packages:
   '@xmldom/xmldom@0.9.12':
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
     engines: {node: '>=14.6'}
+
+  '@yorkie-js/schema@0.7.34':
+    resolution: {integrity: sha512-nlDq8KM2M30dYmTOTrNpGnx3YPBBCh+N9/Zz0qteasMGIQMwjLWOJqNOHkC9/mTNtRNItoC6mxh5ng6wOdviGw==}
+
+  '@yorkie-js/sdk@0.7.34':
+    resolution: {integrity: sha512-n4tkqfDXa8s7SUCcHRUsmr1ObUFuqj6tCZ2t5iPbK9Zo563WTdwO4hFkPVnMXr8M8F4UMCsrk9LUbylIUFp1AQ==}
+    engines: {node: ^20.19.0 || >=22.12.0, npm: '>=7.1.0', pnpm: '>=9.6.0'}
 
   a-sync-waterfall@1.0.1:
     resolution: {integrity: sha512-RYTOHHdWipFUliRFMCS4X2Yn2X8M87V/OpSqWzKKOGhzqyUxzyVmhHDH9sAvG+ZuQf/TAOFsLCpMw09I1ufUnA==}
@@ -1883,6 +1913,17 @@ snapshots:
 
   '@blazediff/core@1.9.1': {}
 
+  '@bufbuild/protobuf@2.17.0': {}
+
+  '@connectrpc/connect-web@2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.4.2(@bufbuild/protobuf@2.17.0)
+
+  '@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0)':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
+
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
 
@@ -2357,6 +2398,15 @@ snapshots:
       tinyrainbow: 3.2.1
 
   '@xmldom/xmldom@0.9.12': {}
+
+  '@yorkie-js/schema@0.7.34': {}
+
+  '@yorkie-js/sdk@0.7.34':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.4.2(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect-web': 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
+      '@yorkie-js/schema': 0.7.34
 
   a-sync-waterfall@1.0.1: {}
 
