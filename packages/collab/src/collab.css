@@ -1,0 +1,260 @@
+.sn-collab {
+  --sn-collab-indent: 1.75em;
+  min-height: 6em;
+  padding: 0.75em 1em;
+  outline: none;
+  counter-reset: sn-l0 sn-l1 sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.sn-collab:focus-visible {
+  box-shadow: inset 0 0 0 2px #3b82f6;
+}
+
+.sn-collab > * {
+  margin: 0 0 0.5em;
+}
+
+/* The items of lists are flat, so each level has a counter. An item resets those
+   of the levels below, an item with a bullet its own as well, and any other block
+   resets all. With `counter-reset` on the blocks, Chrome would go on counting. */
+
+.sn-collab > :not([role="listitem"]) {
+  counter-set: sn-l0 sn-l1 sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [role="listitem"] {
+  position: relative;
+  margin-bottom: 0.25em;
+  padding-left: calc((var(--sn-collab-level, 0) + 1) * var(--sn-collab-indent));
+}
+
+.sn-collab > [role="listitem"]::before {
+  position: absolute;
+  left: calc(var(--sn-collab-level, 0) * var(--sn-collab-indent));
+  width: calc(var(--sn-collab-indent) - 0.4em);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sn-collab > [data-kind="bullet"]::before {
+  content: "\25aa";
+}
+
+.sn-collab > [data-kind="bullet"][data-level="0"]::before {
+  content: "\2022";
+}
+
+.sn-collab > [data-kind="bullet"][data-level="1"]::before {
+  content: "\25e6";
+}
+
+.sn-collab > [data-level="0"] {
+  --sn-collab-level: 0;
+  counter-set: sn-l0 sn-l1 sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="0"] {
+  counter-set: sn-l1 sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+  counter-increment: sn-l0;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="0"]::before {
+  content: counter(sn-l0) ".";
+}
+
+.sn-collab > [data-level="1"] {
+  --sn-collab-level: 1;
+  counter-set: sn-l1 sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="1"] {
+  counter-set: sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+  counter-increment: sn-l1;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="1"]::before {
+  content: counter(sn-l1) ".";
+}
+
+.sn-collab > [data-level="2"] {
+  --sn-collab-level: 2;
+  counter-set: sn-l2 sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="2"] {
+  counter-set: sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+  counter-increment: sn-l2;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="2"]::before {
+  content: counter(sn-l2) ".";
+}
+
+.sn-collab > [data-level="3"] {
+  --sn-collab-level: 3;
+  counter-set: sn-l3 sn-l4 sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="3"] {
+  counter-set: sn-l4 sn-l5 sn-l6 sn-l7;
+  counter-increment: sn-l3;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="3"]::before {
+  content: counter(sn-l3) ".";
+}
+
+.sn-collab > [data-level="4"] {
+  --sn-collab-level: 4;
+  counter-set: sn-l4 sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="4"] {
+  counter-set: sn-l5 sn-l6 sn-l7;
+  counter-increment: sn-l4;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="4"]::before {
+  content: counter(sn-l4) ".";
+}
+
+.sn-collab > [data-level="5"] {
+  --sn-collab-level: 5;
+  counter-set: sn-l5 sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="5"] {
+  counter-set: sn-l6 sn-l7;
+  counter-increment: sn-l5;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="5"]::before {
+  content: counter(sn-l5) ".";
+}
+
+.sn-collab > [data-level="6"] {
+  --sn-collab-level: 6;
+  counter-set: sn-l6 sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="6"] {
+  counter-set: sn-l7;
+  counter-increment: sn-l6;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="6"]::before {
+  content: counter(sn-l6) ".";
+}
+
+.sn-collab > [data-level="7"] {
+  --sn-collab-level: 7;
+  counter-set: sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="7"] {
+  counter-set: none;
+  counter-increment: sn-l7;
+}
+
+.sn-collab > [data-kind="ordered"][data-level="7"]::before {
+  content: counter(sn-l7) ".";
+}
+
+.sn-collab-empty[data-placeholder]::before {
+  float: left;
+  height: 0;
+  color: #6b7280;
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+/* The selections of others. The view places them. */
+
+.sn-collab-peers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sn-collab-peer-selection {
+  position: absolute;
+  opacity: 0.25;
+}
+
+.sn-collab-peer-caret {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+}
+
+.sn-collab-peer-label {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding: 0 4px;
+  border-radius: 3px 3px 3px 0;
+  font: 11px/1.5 sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 12em;
+  text-overflow: ellipsis;
+}
+
+.sn-collab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.sn-collab-button,
+.sn-collab-select {
+  min-width: 2em;
+  height: 2em;
+  padding: 0 0.5em;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sn-collab-select {
+  border-color: #d1d5db;
+}
+
+.sn-collab-button:hover {
+  background: rgb(0 0 0 / 6%);
+}
+
+.sn-collab-button[aria-pressed="true"] {
+  border-color: #3b82f6;
+  background: rgb(59 130 246 / 15%);
+}
+
+.sn-collab-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sn-collab-button:focus-visible,
+.sn-collab-select:focus-visible {
+  outline: 2px solid #3b82f6;
+}
+
+.sn-collab-button-bold {
+  font-weight: bold;
+}
+
+.sn-collab-button-italic {
+  font-style: italic;
+}
+
+.sn-collab-button-underline {
+  text-decoration: underline;
+}
