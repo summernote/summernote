@@ -123,6 +123,15 @@
       }
     },
     {
+      "files": ["packages/collab/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {"patterns": [
+          {"group": ["@summernote/*", "summernote", "jquery"], "message": "packages/collab works without the editor and jQuery. See docs/design/collaborative-editor.md."}
+        ]}],
+        "no-restricted-globals": ["error", "$", "jQuery", "JQuery", "JQueryStatic"]
+      }
+    },
+    {
       "files": ["packages/core/src/**/*.ts"],
       "rules": {
         // these also find the types

@@ -8,6 +8,8 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "types": ["jquery"],
+    // the declarations of @yorkie-js/sdk have errors
+    "skipLibCheck": true,
 
     // esbuild compiles each file on its own
     "isolatedModules": true,
