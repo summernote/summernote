@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Summernote - Collaborative Editor</title>
+    <style>
+      body {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 20px;
+        font: 16px/1.5 sans-serif;
+      }
+
+      #editors {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+      }
+
+      .panel {
+        flex: 1 1 320px;
+        min-width: 0;
+      }
+
+      .panel > h2 {
+        margin: 0 0 4px;
+        font-size: 1em;
+      }
+
+      .toolbar {
+        border: 1px solid #d1d5db;
+      }
+
+      .editor {
+        border: 1px solid #d1d5db;
+        border-top: 0;
+      }
+    </style>
+
+    <script type="module" src="/packages/collab/example/main.js"></script>
+  </head>
+  <body>
+    <h1>Collaborative Editor</h1>
+    <p id="local" hidden>
+      <label><input type="checkbox" id="offline"> Offline</label>
+    </p>
+    <p id="status" role="status">Loading</p>
+    <div id="editors"></div>
+    <p>
+      This page needs no server. To edit with others, run <code>yorkie server</code> and open
+      <a href="?server=http://localhost:8080&amp;key=example">?server=http://localhost:8080&amp;key=example</a>
+      in two windows.
+    </p>
+    <p><a href="./index.html">Visit examples page</a></p>
+  </body>
+</html>
