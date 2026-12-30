@@ -504,7 +504,7 @@ describe('Buttons', () => {
         toolbar: [['font', ['fontname']]],
         addDefaultFonts: false,
         fontNames: ['Arial'],
-        fontNamesIgnoreCheck: ['Arial', 'Roboto'],
+        fontNamesIgnoreCheck: ['Arial', 'arial', 'Roboto'],
       }));
       const { editable, toolbar } = ctx.layoutInfo;
       const $name = toolbar.find('.note-current-fontname');
@@ -516,6 +516,10 @@ describe('Buttons', () => {
 
       show('Arial');
       expect($name.text()).to.equal('Arial');
+      show('arial');
+      expect($name.text()).to.equal('Arial');
+      expect($name[0].style.fontFamily).to.equal('Arial');
+      expect(toolbar.find('.dropdown-fontname a.checked').attr('data-value')).to.equal('Arial');
       show('Roboto, Arial');
       expect($name.text()).to.equal('');
       expect($name[0].style.fontFamily).to.equal('');

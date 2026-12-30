@@ -945,10 +945,12 @@ export default class Buttons {
           .replace(/\s+$/, '')
           .replace(/^\s+/, '');
       });
-      const installed = lists.find(fontNames, this.isFontInstalled.bind(this));
       // A later font in the stack isn't in use just because it's in the menu.
-      const fontName = installed && (this.options.addDefaultFonts || this.options.fontNames.includes(installed))
-        ? installed : '';
+      let fontName = lists.find(fontNames, this.isFontInstalled.bind(this)) || '';
+      if (fontName && !this.options.addDefaultFonts) {
+        const family = fontName.toLowerCase();
+        fontName = this.options.fontNames.find((name) => name.toLowerCase() === family) || '';
+      }
 
       // always compare strings, as the data may be a number
       checkItems(findAll($cont, '.dropdown-fontname a'), (value) => String(value) === String(fontName));
