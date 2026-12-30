@@ -60,7 +60,7 @@ exports[`Markup of bs5 > should render an editor with { airMode: false } 1`] = `
         <i class="note-icon-eraser">
       <div class="note-btn-group btn-group">
         <button aria-expanded="false" aria-label="Font Family" class="note-btn btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" tabindex="-1" title="Font Family" type="button">
-          <span class="note-current-fontname" style="">
+          <span class="note-current-fontname">
             CURRENT
         <div aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="menu">
           <a aria-checked="false" aria-label="Font" class="dropdown-item" data-value="Font" href="#" role="menuitemradio">

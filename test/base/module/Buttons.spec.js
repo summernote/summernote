@@ -498,6 +498,30 @@ describe('Buttons', () => {
   });
 
   describe('current font name', () => {
+    it('should clear an installed font outside the list when addDefaultFonts is false', () => {
+      const $note = $('<div><p>hello</p></div>').appendTo('body');
+      const ctx = new Context($note, $.extend({}, $.summernote.options, {
+        toolbar: [['font', ['fontname']]],
+        addDefaultFonts: false,
+        fontNames: ['Arial'],
+        fontNamesIgnoreCheck: ['Arial', 'Roboto'],
+      }));
+      const { editable, toolbar } = ctx.layoutInfo;
+      const $name = toolbar.find('.note-current-fontname');
+      const show = (fonts) => {
+        editable.css('font-family', fonts);
+        ctx.invoke('editor.setLastRange', range.createFromNode(editable.find('p')[0]).normalize().select());
+        ctx.invoke('buttons.updateCurrentStyle');
+      };
+
+      show('Arial');
+      expect($name.text()).to.equal('Arial');
+      show('Roboto, Arial');
+      expect($name.text()).to.equal('');
+      expect($name[0].style.fontFamily).to.equal('');
+      expect(toolbar.find('.dropdown-fontname a.checked')).to.have.length(0);
+    });
+
     it('should not keep the previous font if none of the selection is installed', () => {
       const $name = $toolbar.find('.note-current-fontname');
       const buttons = context.modules.buttons;
