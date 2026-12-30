@@ -945,13 +945,18 @@ export default class Buttons {
           .replace(/\s+$/, '')
           .replace(/^\s+/, '');
       });
-      const fontName = lists.find(fontNames, this.isFontInstalled.bind(this));
+      // A later font in the stack isn't in use just because it's in the menu.
+      let fontName = lists.find(fontNames, this.isFontInstalled.bind(this)) || '';
+      if (fontName && !this.options.addDefaultFonts) {
+        const family = fontName.toLowerCase();
+        fontName = this.options.fontNames.find((name) => name.toLowerCase() === family) || '';
+      }
 
       // always compare strings, as the data may be a number
       checkItems(findAll($cont, '.dropdown-fontname a'), (value) => String(value) === String(fontName));
       const currents = findAll($cont, '.note-current-fontname');
-      currents.forEach((node) => setStyle(node, 'font-family', fontName || ''));
-      this.showCurrent(getHost().wrap(currents), this.lang.font.name, fontName || '');
+      currents.forEach((node) => setStyle(node, 'font-family', fontName));
+      this.showCurrent(getHost().wrap(currents), this.lang.font.name, fontName);
     }
 
     if (styleInfo['font-size']) {

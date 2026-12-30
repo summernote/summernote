@@ -63,7 +63,7 @@ exports[`Markup of bs3 > should render an editor with { airMode: false } 1`] = `
         <i class="note-icon-eraser">
       <div class="note-btn-group btn-group">
         <button aria-expanded="false" aria-label="Font Family" class="note-btn btn btn-default btn-sm dropdown-toggle" data-original-title="Font Family" data-toggle="dropdown" tabindex="-1" title="" type="button">
-          <span class="note-current-fontname" style="">
+          <span class="note-current-fontname">
             CURRENT
           <span class="note-icon-caret">
         <ul aria-label="Font Family" class="note-dropdown-menu dropdown-menu note-check dropdown-fontname" role="menu">

@@ -72,7 +72,7 @@ exports[`Markup of lite > should render an editor with { airMode: false } 1`] = 
         <i class="note-icon-eraser">
       <div class="note-btn-group">
         <button aria-expanded="false" aria-label="Font Family" class="note-btn dropdown-toggle" data-toggle="dropdown" tabindex="-1" type="button">
-          <span class="note-current-fontname" style="">
+          <span class="note-current-fontname">
             CURRENT
           <span class="note-icon-caret">
         <div aria-label="Font Family" class="note-dropdown-menu note-check dropdown-fontname" role="menu">
