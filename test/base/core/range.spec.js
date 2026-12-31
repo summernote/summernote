@@ -298,6 +298,12 @@ describe('base:core.range', () => {
       rng.insertNode($u[0]);
       expect($cont.html()).to.equalsIgnoreCase('<p><b>bo</b><u>u</u><b>ld</b></p>');
     });
+
+    it('should keep the side of an icon when it wraps the line in a paragraph', () => {
+      const $cont = $('<div class="note-editable"><b><i class="icon"></i>bold</b></div>');
+      range.create($cont.find('b')[0], 0).insertNode(document.createTextNode('text'));
+      expect($cont.html()).toBe('<p>text<b><i class="icon"></i>bold</b></p>');
+    });
   });
 
   describe('pasteHTML', () => {
