@@ -169,11 +169,11 @@ function leaveStructure(rng: WrappedRange): WrappedRange {
 
 /**
  * Normalizing a caret behind an empty node, such as an icon, puts it in there,
- * and what is inserted would go before the node. Was it behind the node?
+ * and what is inserted would go before the node. The node if the caret was behind it.
  */
-function isBehindNode(caret: WrappedRange): boolean {
+function nodeBefore(caret: WrappedRange): Node | null {
   const node = caret.normalize().sc;
-  return !!node.parentNode && caret.nativeRange().comparePoint(node.parentNode, dom.position(node)) < 0;
+  return node.parentNode && caret.nativeRange().comparePoint(node.parentNode, dom.position(node)) < 0 ? node : null;
 }
 
 /**
@@ -680,10 +680,10 @@ class WrappedRange {
     let rng: WrappedRange = this;
 
     if (dom.isText(node) || dom.isInline(node)) {
-      // wrapping moves the nodes, so look first
-      const isBehind = this.isCollapsed() && isBehindNode(this);
+      // wrapping moves the nodes, so look first; it can also move the caret, to another cell
+      const before = this.isCollapsed() ? nodeBefore(this) : null;
       rng = this.wrapBodyInlineWithPara().deleteContents();
-      if (isBehind) {
+      if (before && before === rng.sc) {
         rng = leaveEmptyNode(rng);
       }
     }
@@ -750,7 +750,7 @@ class WrappedRange {
     let rng: WrappedRange = isReplaced || inlines.length ? this.normalize() : this;
     if (isReplaced) {
       rng = rng.deleteContents();
-    } else if (inlines.length && this.isCollapsed() && isBehindNode(this)) {
+    } else if (inlines.length && this.isCollapsed() && nodeBefore(this)) {
       rng = leaveEmptyNode(rng);
     }
     let point = rng.getStartPoint();

@@ -317,6 +317,14 @@ describe('Editor', () => {
       });
     });
 
+    it('should insert in front of an icon at the start of the next cell', () => {
+      context.layoutInfo.editor.appendTo('body');
+      $editable.html('<table><tbody><tr>\n<td><i class="icon"></i>text</td></tr></tbody></table>');
+      editor.setLastRange(range.create($editable.find('tr')[0], 1).select());
+      editor.insertText('new');
+      expect($editable.find('td').html()).to.equal('<p>new<i class="icon"></i>text</p>');
+    });
+
     it('should not add empty paragraph when pasting paragraphs', async() => {
       editor.pasteHTML('<p><span>whatever</span><br></p><p><span>it has</span><br></p>');
       await expectContentsAwait(context, '<p>hello</p><p><span>whatever</span><br></p><p><span>it has</span><br></p>');
