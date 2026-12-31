@@ -168,6 +168,27 @@ function leaveStructure(rng: WrappedRange): WrappedRange {
 }
 
 /**
+ * Normalizing a caret behind an empty node, such as an icon, puts it in there,
+ * and what is inserted would go before the node. The node if the caret was behind it.
+ */
+function nodeBefore(caret: WrappedRange): Node | null {
+  const node = caret.normalize().sc;
+  return node.parentNode && caret.nativeRange().comparePoint(node.parentNode, dom.position(node)) < 0 ? node : null;
+}
+
+/**
+ * Move a normalized caret out of an empty node again, behind it.
+ */
+function leaveEmptyNode(rng: WrappedRange): WrappedRange {
+  const node = rng.sc;
+  if (!node.parentNode || !dom.isInline(node) || dom.isText(node) || dom.isVoid(node) || node.hasChildNodes()) {
+    return rng;
+  }
+  const offset = dom.position(node) + 1;
+  return new WrappedRange(node.parentNode, offset, node.parentNode, offset);
+}
+
+/**
    * Wrapped Range
    *
    * @constructor
@@ -659,7 +680,12 @@ class WrappedRange {
     let rng: WrappedRange = this;
 
     if (dom.isText(node) || dom.isInline(node)) {
+      // wrapping moves the nodes, so look first; it can also move the caret, to another cell
+      const before = this.isCollapsed() ? nodeBefore(this) : null;
       rng = this.wrapBodyInlineWithPara().deleteContents();
+      if (before && before === rng.sc) {
+        rng = leaveEmptyNode(rng);
+      }
     }
 
     const info = dom.splitPoint(rng.getStartPoint(), dom.isInline(node));
@@ -724,6 +750,8 @@ class WrappedRange {
     let rng: WrappedRange = isReplaced || inlines.length ? this.normalize() : this;
     if (isReplaced) {
       rng = rng.deleteContents();
+    } else if (inlines.length && this.isCollapsed() && nodeBefore(this)) {
+      rng = leaveEmptyNode(rng);
     }
     let point = rng.getStartPoint();
     let isPlaceholder = false;

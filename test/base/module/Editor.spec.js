@@ -293,6 +293,38 @@ describe('Editor', () => {
       await expectContentsAwait(context, '<p>hello<span> world</span></p>');
     });
 
+    ['<i class="icon"></i>', '<custom-tag id="tag"></custom-tag>', '<!-- comment -->'].forEach((markup) => {
+      it(`should insert text after ${markup}`, () => {
+        context.layoutInfo.editor.appendTo('body');
+        editor.setLastRange(range.create($editable.find('p')[0].firstChild, 5).select());
+        editor.pasteHTML(markup);
+        editor.insertText(' one');
+        editor.insertNode($(`<div>${markup}</div>`)[0].firstChild);
+        editor.insertText(' two');
+        expectContents(context, `<p>hello${markup} one${markup} two</p>`);
+      });
+
+      it(`should insert next to ${markup} on the side of the caret`, () => {
+        context.layoutInfo.editor.appendTo('body');
+        $editable.html(`<p>${markup}world</p>`);
+        editor.setLastRange(range.create($editable.find('p')[0], 0).select());
+        editor.insertText('hello');
+        expectContents(context, `<p>hello${markup}world</p>`);
+
+        editor.setLastRange(range.create($editable.find('p')[0].lastChild, 0).select());
+        editor.pasteHTML('<b>new</b>');
+        expectContents(context, `<p>hello${markup}<b>new</b>world</p>`);
+      });
+    });
+
+    it('should insert in front of an icon at the start of the next cell', () => {
+      context.layoutInfo.editor.appendTo('body');
+      $editable.html('<table><tbody><tr>\n<td><i class="icon"></i>text</td></tr></tbody></table>');
+      editor.setLastRange(range.create($editable.find('tr')[0], 1).select());
+      editor.insertText('new');
+      expect($editable.find('td').html()).to.equal('<p>new<i class="icon"></i>text</p>');
+    });
+
     it('should not add empty paragraph when pasting paragraphs', async() => {
       editor.pasteHTML('<p><span>whatever</span><br></p><p><span>it has</span><br></p>');
       await expectContentsAwait(context, '<p>hello</p><p><span>whatever</span><br></p><p><span>it has</span><br></p>');
