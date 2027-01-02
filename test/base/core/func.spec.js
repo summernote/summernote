@@ -131,6 +131,8 @@ describe('base:core.func', () => {
       expect(func.isValidUrl('https://www.summernote.org')).to.be.ok;
       expect(func.isValidUrl('http://summernote.org')).to.be.ok;
       expect(func.isValidUrl('summernote.org')).to.be.ok;
+      expect(func.isValidUrl('example.technology')).to.be.ok;
+      expect(func.isValidUrl('https://example.photography/path')).to.be.ok;
     });
 
     it('should return false with invalid URLs', () => {
